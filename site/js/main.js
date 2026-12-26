@@ -1,5 +1,5 @@
 import { $, date, el, number, REFERENCE, segmented, share } from './ui.js';
-import { byCategory, describe, projects } from './engines.js';
+import { arrange, byCategory, describe, projects } from './engines.js';
 import { engineSwitches } from './filters.js';
 import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
@@ -36,7 +36,11 @@ const { hidden, draw: drawSwitches, showOnly } = engineSwitches(() => [...availa
 /** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
 let edition = 'all';
 const editionNames = summary.editions.map(({ name }) => name);
+let grouped = true;
 const state = {
+  /** The places of sorted engines, by default with the targets of a project together. */
+  arrange: (some, known) => arrange(some, grouped, known),
+  group: together => { grouped = together; drawAll(); },
   engines,
   shown: () => available().filter(e => e.ran && !hidden.has(e.id)),
   missing: () => byCategory([...available().filter(e => !e.ran), ...planned].filter(e => !hidden.has(e.id)), state.stars).flatMap(([, some]) => some),

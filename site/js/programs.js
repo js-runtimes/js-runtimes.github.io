@@ -48,9 +48,9 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
     $('programs-details').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Engine' }), ...columns.map(([title], i) => el('th', { scope: 'col', 'aria-sort': i === sortBy && 'ascending' },
         el('button', { type: 'button', title: `Lowest ${title.toLowerCase()} first`, text: title, onclick: () => { sortBy = i; details(); } }))))),
-      el('tbody', {}, ...engines().filter(e => results[e.id]).sort((a, b) => value(a.id) - value(b.id)).map(e => {
+      el('tbody', {}, ...state.arrange(engines().filter(e => results[e.id]).sort((a, b) => value(a.id) - value(b.id))).map(([e, place]) => {
         const result = results[e.id];
-        const head = el('th', { scope: 'row' }, el('span', { title: e.about }, swatch(e), ` ${e.name}`));
+        const head = el('th', { scope: 'row', class: place === '↳' && 'member' }, el('span', { title: e.about }, swatch(e), ` ${e.name}`));
         if (result.status !== 'right') return el('tr', {}, head, el('td', { class: 'reason', colspan: columns.length }, el('b', { text: { fails: 'Fails', 'wrong result': 'Wrong result', 'does not compile': 'Does not compile' }[result.status] }), ` ${result.reason}`));
         return el('tr', {}, head, ...columns.map(([, number, text, second], i) => {
           if (number(result) === undefined) return el('td', { class: 'unknown', title: 'Compiles while it runs', text: '–' });

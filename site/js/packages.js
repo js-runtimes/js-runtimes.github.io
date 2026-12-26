@@ -10,11 +10,11 @@ export const packages = (state, { packages: { packages: list, engines: results, 
 
   $('packages-note').textContent = `${list.length} packages · newest results of ${date(generatedAt)}`;
   return () => {
-    const engines = ranked.filter(({ id }) => state.visible(id));
-    $('packages-board').replaceChildren(...engines.map((e, i) => {
+    const places = state.arrange(ranked.filter(({ id }) => state.visible(id))), engines = places.map(([e]) => e);
+    $('packages-board').replaceChildren(...places.map(([e, place]) => {
       const bar = el('i', { colour: e.colour });
       bar.style.width = `${(100 * e.works) / list.length}%`;
-      return el('li', {}, ...engineCells(e, i + 1), el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: e.works }, el('small', { text: `of ${list.length}` })));
+      return el('li', {}, ...engineCells(e, place), el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: e.works }, el('small', { text: `of ${list.length}` })));
     }));
     $('packages-table').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Package, most downloaded first' }), ...engines.map(e => el('th', { scope: 'col' }, el('span', { title: e.name }, swatch(e), e.short))))),

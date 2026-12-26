@@ -16,9 +16,9 @@ export const speed = (state, { summary }) => {
     // an engine without ahead-of-time compilation has no time for that step
     const rows = state.shown().filter(e => step !== 'compile' || typical(e, step) || (!times.engines[e.id] && e.groups.runs?.includes('aot'))).sort((a, b) => (shownValue(a, step) ?? Infinity) - (shownValue(b, step) ?? Infinity));
     const most = Math.max(...rows.map(e => shownValue(e, step) ?? 0));
-    $(`speed-${step}`).replaceChildren(...rows.map((e, i) => {
+    $(`speed-${step}`).replaceChildren(...state.arrange(rows, e => shownValue(e, step) !== undefined).map(([e, place]) => {
       const { [step]: value, start, files, version, measured } = times.engines[e.id] ?? {};
-      const cells = engineCells(e, value ? i + 1 : '–', value && measured.at ? `${when(measured.at)}, ${measured.systems.map(processor).join(' and ')}${step === 'run' && start ? ', without the start of the process' : ''}` : undefined);
+      const cells = engineCells(e, place, value && measured.at ? `${when(measured.at)}, ${measured.systems.map(processor).join(' and ')}${step === 'run' && start ? ', without the start of the process' : ''}` : undefined);
       if (!value) return el('li', {}, ...cells, el('span', { class: 'none', text: e.experimental ? 'Not measured with flags' : 'Not measured yet' }));
       const line = el('i', { class: step === 'total' ? 'mixed' : step });
       line.style.width = `${(100 * shownValue(e, step)) / most}%`;

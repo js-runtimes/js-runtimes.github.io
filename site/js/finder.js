@@ -103,7 +103,7 @@ export const finder = (state, { summary, programs, packages }, showOnly) => {
         ...Object.entries(columns).map(([id, { name, title }]) => choice(`find-by-${id}`, sortBy === id, name, () => { sortBy = id; draw(); }, title))));
 
     const { value, more } = columns[sortBy];
-    const fits = fitting(answers).sort((a, b) => (value(b) !== undefined) - (value(a) !== undefined) || (value(a) !== undefined ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || a.name.localeCompare(b.name));
+    const places = state.arrange(fitting(answers).sort((a, b) => (value(b) !== undefined) - (value(a) !== undefined) || (value(a) !== undefined ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || a.name.localeCompare(b.name))), fits = places.map(([e]) => e);
     const shown = all ? fits : fits.slice(0, FEW);
     const best = Object.fromEntries(Object.entries(columns).map(([id, column]) => { const values = shown.map(column.value).filter(x => x !== undefined); return [id, values.length > 1 ? Math[column.more ? 'max' : 'min'](...values) : undefined]; }));
 
@@ -115,7 +115,7 @@ export const finder = (state, { summary, programs, packages }, showOnly) => {
     $('finder-table').parentElement.hidden = !fits.length;
     $('finder-table').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...Object.entries(columns).map(([id, { name, title }]) => el('th', { scope: 'col', title, 'aria-sort': id === sortBy && 'descending', text: name })))),
-      el('tbody', {}, ...shown.map(e => el('tr', {}, el('th', { scope: 'row' }, el('div', { class: 'pick' }, logo(e), el('span', {}, el('a', { href: state.address(e.id), text: e.name }), el('small', { title: e.about, text: e.about })))),
+      el('tbody', {}, ...places.slice(0, shown.length).map(([e, place]) => el('tr', {}, el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, logo(e), el('span', {}, el('a', { href: state.address(e.id), text: e.name }), el('small', { title: e.about, text: e.about })))),
         ...Object.entries(columns).map(([id, column]) => {
           const x = column.value(e);
           return x === undefined ? el('td', { class: 'unknown', title: e.reason ?? 'Not measured yet', text: '–' }) : el('td', { class: x === best[id] && 's4', title: x === best[id] && 'The best of these', text: column.text(x) });

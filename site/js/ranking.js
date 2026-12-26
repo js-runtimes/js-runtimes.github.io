@@ -37,11 +37,11 @@ export const ranking = (state, { summary, history, programs }) => {
     const rows = [...state.shown(), ...state.missing()].sort((a, b) => known(b) - known(a) || (known(a) ? (value(a) - value(b)) * (mostFirst ? -1 : 1) : 0));
     const most = Math.max(...rows.filter(known).map(value));
     $('ranking-note').textContent = note;
-    $('board').replaceChildren(...rows.map((e, i) => {
-      if (!known(e)) return el('li', {}, ...engineCells(e, '–'), el('span', { class: 'none', text: missing }));
+    $('board').replaceChildren(...state.arrange(rows, known).map(([e, place]) => {
+      if (!known(e)) return el('li', {}, ...engineCells(e, place), el('span', { class: 'none', text: missing }));
       const bar = el('i', { colour: e.colour });
       bar.style.width = `${(100 * value(e)) / most}%`;
-      return el('li', {}, ...engineCells(e, i + 1, aboutRow(e)), el('span', { class: 'bar' }, bar),
+      return el('li', {}, ...engineCells(e, place, aboutRow(e)), el('span', { class: 'bar' }, bar),
         el('span', { class: 'v' }, ...(live ? state.signal(e.id) : [text(value(e))]), ...(second ? [el('small', { text: second(e) })] : [])));
     }));
   };
@@ -52,9 +52,15 @@ export const ranking = (state, { summary, history, programs }) => {
     const sampled = e => ranIn(scope, e) < scope.total;
     const most = Math.max(...rows.filter(e => !sampled(e)).map(e => scope.total - scope.pass[e.index]));
     $('ranking-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
-    $('board').replaceChildren(...rows.map((e, i) => {
+    const missing = new Set(state.missing());
+    $('board').replaceChildren(...state.arrange([...rows, ...missing], e => !missing.has(e)).map(([e, place]) => {
+      if (missing.has(e)) {
+        const last = lastResult(e.id);
+        return el('li', {}, ...engineCells(e, place),
+          el('span', { class: 'none', text: last ? `No result in this run. ${percent(last.pass, last.total)} on ${date(last.day)}.` : e.reason ?? 'Not measured yet' }));
+      }
       const pass = scope.pass[e.index], total = ranIn(scope, e), left = total - pass;
-      const cells = engineCells(e, i + 1, sampled(e) ? `${number(total)} of the tests` : undefined, state.signal(e.id));
+      const cells = engineCells(e, place, sampled(e) ? `${number(total)} of the tests` : undefined, state.signal(e.id));
       // the failures in a sample can't be compared with those in all tests
       if (!total || (sampled(e) && measure === 'fail')) return el('li', {}, ...cells, el('span', { class: 'none', text: total ? `${number(left)} of the ${number(total)} tests in our sample` : scope.total ? 'None of these tests are in our sample.' : 'There are no such tests.' }));
       const bar = el('i', { class: e.experimental && 'exp', colour: e.colour });
@@ -67,10 +73,6 @@ export const ranking = (state, { summary, history, programs }) => {
       }, ...cells,
       el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: measure === 'pass' ? percent(pass, total) : number(left) },
         el('small', { text: e.id === REFERENCE ? 'reference' : `${ofReference(scope, e)} of V8` })));
-    }), ...state.missing().map(e => {
-      const last = lastResult(e.id);
-      return el('li', {}, ...engineCells(e, '–'),
-        el('span', { class: 'none', text: last ? `No result in this run. ${percent(last.pass, last.total)} on ${date(last.day)}.` : e.reason ?? 'Not measured yet' }));
     }));
   };
 
@@ -81,6 +83,7 @@ export const ranking = (state, { summary, history, programs }) => {
     state.refreshSignals();
   };
 
+  segmented($('grouping'), [[true, 'Grouped by project'], [false, 'Ungrouped']], true, state.group);
   segmented($('area'), [['all', 'Everything'], ['core', 'Without Intl and staging'], ...Object.entries(areaNames).filter(([name]) => summary.areas.some(a => a.name === name))], area, v => { area = v; draw(); });
   segmented($('measure'), [['pass', 'Passing'], ['fail', 'Still failing'], ...Object.entries(others).map(([key, { title }]) => [key, title])], measure, v => { measure = v; draw(); });
   return draw;

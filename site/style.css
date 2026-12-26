@@ -133,6 +133,8 @@ input[type=search] { flex: 0 1 380px; appearance: none }
 .board li:hover { background: var(--raise) }
 .board .n { font: 13px var(--mono); color: var(--faint) }
 .board .who { display: flex; flex-wrap: wrap; align-items: center; gap: 1px 7px; white-space: nowrap }
+.board .who.member { padding-left: 18px }
+.matrix .member { padding-left: 28px }
 .board .who b { flex: none; font-weight: 500 }
 .board .who span { flex: 0 0 100%; padding-left: 18px; overflow: hidden; text-overflow: ellipsis; color: var(--faint); font-size: 13px }
 time.commit { white-space: nowrap }

@@ -145,6 +145,18 @@ export const byCategory = (engines, stars) => Object.entries(lists)
   .map(([key, title]) => [title, engines.filter(e => e.list === key).sort((a, b) => (stars(b.id) ?? 0) - (stars(a.id) ?? 0) || a.name.localeCompare(b.name))])
   .filter(([, some]) => some.length);
 
+/** Modes and targets of one project have the same: js2's targets, Bun with and without AOT, V8's tiers, and an engine with flags on. */
+const familyOf = id => id.replace(/_exp$/, '').replace(/^(js2|bun|v8)_.*/, '$1');
+/**
+ * Gives sorted engines their places as [ engine, place ]. With `grouped`, a family stands together at the place of its best
+ * one and the others have ↳ instead of a number. Engines without a value (`known`) have no place.
+ */
+export const arrange = (engines, grouped, known = () => true) => {
+  const families = Map.groupBy(engines, ({ id }) => (grouped ? familyOf(id) : id));
+  let place = 0;
+  return [...families.values()].flatMap(([best, ...others]) => [[best, known(best) ? ++place : '–'], ...others.map(e => [e, '↳'])]);
+};
+
 export const describe = id => {
   const experimental = id.endsWith('_exp');
   const base = experimental ? id.slice(0, -4) : id;

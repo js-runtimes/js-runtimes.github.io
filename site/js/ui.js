@@ -48,7 +48,7 @@ export const categories = {
 /** The first two cells of an engine's row on a board. */
 export const engineCells = (engine, place, about = engine.about, more = []) => [
   el('span', { class: 'n', text: place }),
-  el('span', { class: 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about }, ...more)),
+  el('span', { class: place === '↳' ? 'who member' : 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about }, ...more)),
 ];
 
 export const number = n => n.toLocaleString('en-US');
