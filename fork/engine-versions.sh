@@ -10,8 +10,10 @@ for engine in "$@"; do
   entry=$(jq -c --arg engine "$engine" '.engines[$engine] // error("no engine \($engine)")' "$folder/engines.json")
   npm=$(jq -r '.npm // empty' <<< "$entry")
   github=$(jq -r '.github // empty' <<< "$entry")
+  commit=$(jq -r '.commit // empty' <<< "$entry")
   if [ -n "$npm" ]; then version=$(npm view "$npm" version)
     elif [ -n "$github" ]; then version=$(gh api "repos/$github/releases/latest" --jq '.tag_name | ltrimstr("v")')
+    elif [ -n "$commit" ]; then version=$(gh api "repos/$commit/commits/main" --jq .sha)
     else version=$(jq -r --arg engine "$engine" '.[$engine]' <<< "$official"); fi
   jq -nc --arg engine "$engine" --arg version "$version" '{($engine): $version}'
 done | jq -sc 'add // {}'

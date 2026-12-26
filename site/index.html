@@ -15,7 +15,7 @@
 <header>
   <a class="mark" href="#top" aria-label="Back to the top"><i class="js"></i></a>
   <nav aria-label="Sections">
-    <a href="#ranking">Ranking</a><a href="#about">Runtimes</a><a href="#programs" hidden>Programs</a><a href="#conformance">Conformance</a>
+    <a href="#ranking">Ranking</a><a href="#about">Runtimes</a><a href="#programs" hidden>Programs</a><a href="#packages" hidden>npm</a><a href="#conformance">Conformance</a>
   </nav>
   <a class="icon" href="https://github.com/test262-fyi/data" aria-label="Data source on GitHub">
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg>
@@ -64,6 +64,14 @@
     <div class="scroll panel"><table class="matrix figures" id="programs-details"></table></div>
     <p class="note" id="programs-about"></p>
     <p class="note">V8 compiles code that runs often again and again, each time with a better compiler: Ignition only interprets it, then come Sparkplug, Maglev and TurboFan. The rows of V8 up to a tier show what the ones above it add. In test262 they make no difference, because its tests end too soon.</p>
+  </section>
+
+  <section id="packages" hidden>
+    <div class="head"><h2>npm compatibility</h2><p id="packages-note"></p></div>
+    <p class="lead">A short program for each of the 50 most downloaded packages calls what the package is known for. It works if it prints the same as with Node.js.</p>
+    <ol class="board" id="packages-board"></ol>
+    <div class="scroll panel"><table class="matrix" id="packages-table"></table></div>
+    <p class="note">Every runtime gets the same file: the program and its packages in one bundle, with small stand-ins for the parts of Node.js that they load, such as a file system in memory. So this shows whether a runtime runs the code of the packages, not whether it installs them or has Node's modules. Packages that hold only types, and esbuild, which is an executable, are left out. The order is that of the downloads by npm-high-impact 1.14.0. Building may take 2 minutes and running 20 seconds.</p>
   </section>
 
   <section id="conformance">

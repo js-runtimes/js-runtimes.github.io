@@ -4,6 +4,7 @@ import { engineSwitches } from './filters.js';
 import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
+import { packages } from './packages.js';
 import { about } from './about.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
@@ -18,8 +19,8 @@ const get = async name => {
 };
 
 const orNull = promise => promise.catch(() => null); // there may be no such file yet
-const [summary, history, measured, known] = await Promise.all([get('summary'), get('history'), orNull(get('programs')), orNull(get('projects'))]);
-const data = { summary, history, programs: measured };
+const [summary, history, measured, checked, known] = await Promise.all([get('summary'), get('history'), orNull(get('programs')), orNull(get('packages')), orNull(get('projects'))]);
+const data = { summary, history, programs: measured, packages: checked };
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
 const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
@@ -60,9 +61,10 @@ const hasHistory = history.days.length > 1;
 for (const node of document.querySelectorAll('#history, [href="#history"]')) node.hidden = !hasHistory;
 
 for (const node of document.querySelectorAll('#programs, [href="#programs"]')) node.hidden = !measured;
+for (const node of document.querySelectorAll('#packages, [href="#packages"]')) node.hidden = !checked;
 for (const node of document.querySelectorAll('#speed, [href="#speed"]')) node.hidden = !summary.times;
 
-const sections = [ranking(state, data), about(state), ...(measured ? [programs(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+const sections = [ranking(state, data), about(state), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
 $('flags').hidden = !engines.some(e => e.experimental);

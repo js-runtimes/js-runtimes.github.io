@@ -4,6 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { $ } from '../../util.js';
+import { installedAs } from './engines.mjs';
 
 const [ prepared, versionsFile, ...wanted ] = process.argv.slice(2);
 const folder = resolve(prepared), file = resolve(versionsFile);
@@ -14,8 +15,7 @@ process.chdir(join(import.meta.dirname, '../../.test262-fyi'));
 /** Built from source with symbols, which an installed program doesn't have. */
 const BUILT_HERE = [ 'njs', 'xs' ];
 const versions = {};
-// v8_... is the same program as v8
-for (const engine of new Set([ 'v8', ...wanted.map(name => (name.startsWith('v8') ? 'v8' : name)) ])) {
+for (const engine of new Set([ 'v8', ...wanted.map(installedAs) ])) {
   if (engine === 'js2') {
     $(`npm install --no-fund --no-audit --prefix tools/js2 "${folder}/js2.tgz"`);
     versions.js2 = newest.js2;

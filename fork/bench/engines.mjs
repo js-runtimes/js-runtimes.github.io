@@ -11,6 +11,11 @@ const wasm = (compile, ...invoke) => ({ compile, module: program => `${program}.
 const adapter = engine => join(import.meta.dirname, '../../engines', engine, 'compile.mjs');
 const v8 = (...flags) => ({ runtime: [ 'v8/d8', 'v8/icudtl.dat', 'v8/snapshot_blob.bin' ], run: (_, source) => [ 'v8/d8', ...flags, source ] });
 
+const js2 = target => (source, program) => [ 'node', join(import.meta.dirname, '../js2-build.mjs'), target, source, program ];
+
+/** The engine that has to be installed: the tiers of V8 and the targets of js2 are one program each. */
+export const installedAs = name => /^(v8|js2)_/.exec(name)?.[1] ?? name;
+
 /** The source for a shell that may have `print` instead of a console that writes to the output. */
 const printing = source => {
   const copy = join(tmpdir(), `printing-${basename(source)}`);
@@ -31,7 +36,9 @@ export default {
   v8_maglev: v8('--no-turbofan'),
   v8_sparkplug: v8('--no-maglev', '--no-turbofan'),
   v8_ignition: v8('--no-sparkplug', '--no-maglev', '--no-turbofan'),
-  js2: wasm((source, program) => [ 'node', join(import.meta.dirname, 'js2.mjs'), source, program ]),
+  js2: wasm(js2('gc')),
+  js2_linear: wasm(js2('linear')),
+  js2_native: native(js2('native')),
   porffor: native((source, program) => [ './porf', 'native', source, '-o', program ]),
   bun_aot: native((source, program) => [ bin('bun_aot', 'bun'), 'compile', source, '--outfile', program ]),
   perry: native((source, program) => [ bin('perry', 'perry'), 'compile', source, '-q', '-o', program ]),
@@ -42,6 +49,7 @@ export default {
   chamois: native((source, program) => [ bin('chamois', 'chamois'), 'build', source, '--aot', '-o', program ]),
   nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'packages', program ], '--invoke', 'run()'),
   javy: wasm((source, program) => [ 'node', adapter('javy'), source, 'script', program ]),
+  bun: { runtime: [ bin('bun', 'bun') ], run: (_, source) => [ bin('bun', 'bun'), source ] },
   sm: withLibraries('sm', name => /\.so$/.test(name), shell('sm/js')),
   // its Linux build works only with the C library and the loader beside it
   jsc: withLibraries('jsc/lib', name => /\.so/.test(name), { ...shell('jsc/lib/ld-linux-x86-64.so.2', '--library-path', 'jsc/lib', 'jsc/bin/jsc'), runtime: [ 'jsc/bin/jsc' ] }),

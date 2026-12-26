@@ -97,6 +97,8 @@ h3 { font-size: 22px; font-weight: 600 }
 .cards h4 { display: flex; align-items: center; gap: 12px; font-size: 17px }
 .logo { flex: none; width: 40px; height: 40px; padding: 8px; background: #17171a; color: #fff; font: 500 15px/24px 'IBM Plex Mono', monospace; text-align: center }
 #about-list h3 { margin: 28px 0 12px }
+#packages .lead { margin-bottom: 16px }
+#packages-board { margin-bottom: 20px }
 #about-list h3:first-child { margin-top: 0 }
 .cards .tags { display: flex; gap: 5px }
 .cards .by { margin-top: auto; color: var(--soft); font-size: 13px }

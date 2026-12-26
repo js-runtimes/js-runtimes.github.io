@@ -1,0 +1,144 @@
+name: npm packages
+
+# Runs a small program for each of the most downloaded npm packages with every engine (fork/npm) and publishes the page
+# again with the results. An engine runs them again only if it or the programs changed. See fork/README.md.
+on:
+  schedule:
+    - cron: '37 2 * * *'
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: Names of engines of fork/bench/engines.mjs, separated by spaces (empty takes all that changed). With names they run in any case.
+      trial:
+        description: Neither keep nor publish the results
+        type: boolean
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: packages${{ inputs.trial && '-trial' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: loopdive/js2
+          path: js2
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: js2/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - id: plan
+        env:
+          ENGINES: ${{ inputs.engines }}
+        run: |
+          (cd fork/npm && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared")
+          engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => name !== 'js2' && x.installedAs(name) === name).join(' ')))")
+          bash fork/engine-versions.sh $engines | jq -c --arg js2 "$(git -C js2 rev-parse HEAD)" \
+            --arg wasmtime "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '. + {js2: $js2, wasmtime: $wasmtime}' | tee prepared/versions.json
+          bash fork/newest.sh packages newest
+          echo "jobs=$(node fork/npm/plan.mjs prepared prepared/versions.json newest/packages.json $ENGINES)" | tee -a "$GITHUB_OUTPUT"
+      - if: contains(steps.plan.outputs.jobs, 'js2')
+        run: bash fork/build-js2.sh js2 prepared/js2.tgz
+      - uses: actions/upload-artifact@v6
+        with:
+          name: prepared
+          path: prepared
+
+  check:
+    needs: prepare
+    if: needs.prepare.outputs.jobs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      # these runners are shared with the merge queue of loopdive/js2
+      max-parallel: 4
+      matrix:
+        engine: ${{ fromJSON(needs.prepare.outputs.jobs) }}
+    name: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          name: prepared
+          path: prepared
+      - if: matrix.engine == 'maligator'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y clang-19
+      - if: matrix.engine == 'njs'
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y libpcre2-dev
+      - run: |
+          version=$(jq -r .wasmtime prepared/versions.json)
+          mkdir "$RUNNER_TEMP/wasmtime"
+          curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
+          echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
+      - env:
+          GITHUB_TOKEN: ${{ github.token }} # for the downloads of Boa and Nova
+        run: |
+          mkdir results
+          node fork/bench/setup.mjs prepared results/versions.json ${{ matrix.engine }}
+          cd .test262-fyi
+          if [ "$(jq length ../results/versions.json)" -gt ${{ matrix.engine == 'v8' && '0' || '1' }} ]; then node ../fork/npm/check.mjs ../prepared ../results/results.json ${{ matrix.engine }}; fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: checked-${{ matrix.engine }}
+          path: results
+
+  keep:
+    needs: [ prepare, check ]
+    # an engine whose job failed does not hold up the others, the next run tries it again
+    if: ${{ !cancelled() && !inputs.trial && needs.prepare.outputs.jobs != '[]' && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          name: prepared
+          path: prepared
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: checked-*
+          path: checked
+      - env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          bash fork/newest.sh packages packages
+          mkdir -p packages
+          node fork/npm/merge.mjs prepared checked packages/packages.json "$RUN_URL"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: packages
+          path: packages
+
+  publish:
+    needs: keep
+    if: ${{ !cancelled() && needs.keep.result == 'success' }}
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write

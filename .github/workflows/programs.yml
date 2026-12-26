@@ -48,19 +48,13 @@ jobs:
           PROGRAMS: ${{ inputs.programs }}
         run: |
           (cd fork/bench && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared" $PROGRAMS)
-          engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => name !== 'js2' && !name.startsWith('v8_')).join(' ')))")
+          engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => name !== 'js2' && x.installedAs(name) === name).join(' ')))")
           bash fork/engine-versions.sh $engines | jq -c --arg js2 "$(git -C js2 rev-parse HEAD)" \
             --arg wasmtime "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '. + {js2: $js2, wasmtime: $wasmtime}' | tee prepared/versions.json
           bash fork/newest.sh programs newest
           echo "jobs=$(node fork/bench/plan.mjs prepared prepared/versions.json newest/programs.json ${PROGRAMS:+all})" | tee -a "$GITHUB_OUTPUT"
       - if: contains(steps.plan.outputs.jobs, 'js2')
-        working-directory: js2
-        run: |
-          pnpm install --frozen-lockfile --ignore-scripts
-          pnpm run build
-          pnpm run build:compiled-libraries
-          npm pack --ignore-scripts --pack-destination .
-          mv ./*.tgz ../prepared/js2.tgz
+        run: bash fork/build-js2.sh js2 prepared/js2.tgz
       - uses: actions/upload-artifact@v6
         with:
           name: prepared
@@ -103,7 +97,7 @@ jobs:
           node fork/bench/setup.mjs prepared results/versions.json ${{ matrix.engines }}
           installed=v8
           for engine in ${{ matrix.engines }}; do
-            name=${engine/#v8_*/v8}
+            name=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(x.installedAs('$engine')))")
             if jq -e --arg name "$name" 'has($name)' results/versions.json > /dev/null; then installed="$installed $engine"; fi
           done
           cd .test262-fyi

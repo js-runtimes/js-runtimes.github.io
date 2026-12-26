@@ -32,7 +32,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
-      engines: ${{ steps.plan.outputs.engines }}
+      divided: ${{ steps.plan.outputs.divided }}
       trial: ${{ steps.plan.outputs.trial }}
     steps:
       - uses: actions/checkout@v5
@@ -62,7 +62,7 @@ jobs:
           done
           {
             echo "trial=$trial"
-            echo "engines=$engines"
+            echo "divided=$(jq -c '[.[] | select(.parts > 1)]' <<< "$engines")"
             echo "parts=$(jq -c '[.[] | . as $e | range(.parts) | $e + {part: .}]' <<< "$engines")"
           } | tee -a "$GITHUB_OUTPUT"
 
@@ -88,6 +88,18 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 25
+      - if: startsWith(matrix.engine, 'js2_')
+        uses: actions/checkout@v5
+        with:
+          repository: loopdive/js2
+          ref: ${{ matrix.version }}
+          path: js2
+      - if: startsWith(matrix.engine, 'js2_')
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: js2/package.json
+      - if: startsWith(matrix.engine, 'js2_')
+        run: bash fork/build-js2.sh js2 .test262-fyi/js2.tgz
       - if: matrix.engine == 'porffor'
         # Porffor's C needs a newer tcc than Ubuntu's
         run: |
@@ -99,7 +111,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -qq -y libpcre2-dev
       - if: matrix.engine == 'maligator'
         run: sudo apt-get update -qq && sudo apt-get install -qq -y clang-19
-      - if: matrix.engine == 'javy' || matrix.engine == 'nightmonkey'
+      - if: contains(fromJSON('["javy", "nightmonkey", "js2_linear"]'), matrix.engine)
         run: |
           version=$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)
           mkdir "$RUNNER_TEMP/wasmtime"
@@ -117,7 +129,21 @@ jobs:
           node fork/run-part.mjs ${{ matrix.engine }} ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }}
           node fork/show-failures.mjs ${{ matrix.engine }}
           if [ -f "$RUNNER_TEMP/reference.json" ]; then mv "$RUNNER_TEMP/reference.json" .test262-fyi/results/; fi
-      - uses: actions/upload-artifact@v6
+      # an engine with one part is done here and does not wait for the others
+      - if: matrix.parts == 1 && needs.plan.outputs.trial == 'false'
+        env:
+          ABOUT: ${{ toJSON(matrix) }}
+        run: |
+          mkdir -p done/0
+          mv .test262-fyi/results/*.json done/0/
+          bash fork/about-engine.sh done
+      - if: matrix.parts == 1 && needs.plan.outputs.trial == 'false'
+        uses: actions/upload-artifact@v6
+        with:
+          name: engine-${{ matrix.engine }}
+          path: done
+      - if: matrix.parts > 1 || needs.plan.outputs.trial == 'true'
+        uses: actions/upload-artifact@v6
         with:
           name: some-${{ matrix.engine }}-${{ matrix.part }}
           path: .test262-fyi/results
@@ -125,32 +151,32 @@ jobs:
   keep:
     needs: [ plan, run ]
     # an engine whose run failed does not hold up the others
-    if: ${{ !cancelled() && needs.plan.outputs.parts != '[]' && needs.plan.outputs.trial == 'false' }}
+    if: ${{ !cancelled() && needs.plan.outputs.divided != '[]' && needs.plan.outputs.trial == 'false' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.engines) }}
+        include: ${{ fromJSON(needs.plan.outputs.divided) }}
     name: keep ${{ matrix.engine }}
     steps:
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v7
         with:
           pattern: some-${{ matrix.engine }}-*
           path: results
       - env:
           ABOUT: ${{ toJSON(matrix) }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           found=$(find results -name '${{ matrix.engine }}.json' | wc -l)
           [ "$found" = ${{ matrix.parts }} ] || { echo "$found of ${{ matrix.parts }} parts"; exit 1; }
-          jq --arg url "$RUN_URL" '{version, test262, every, reference, runUrl: $url}' <<< "$ABOUT" > results/about.json
+          bash fork/about-engine.sh results
       - uses: actions/upload-artifact@v6
         with:
           name: engine-${{ matrix.engine }}
           path: results
 
   publish:
-    needs: [ plan, keep ]
+    needs: [ plan, run, keep ]
     if: ${{ !cancelled() && needs.plan.outputs.parts != '[]' && needs.plan.outputs.trial == 'false' }}
     uses: ./.github/workflows/publish.yml
     permissions:

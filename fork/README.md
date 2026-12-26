@@ -62,16 +62,31 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - **Maligator** gets all optional parts of the language (`engines/maligator/setup.js`). It needs Clang 19.
 - **Chamois** compiles a program to machine code and has an interpreter for the rest, such as `eval`.
 - **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
-- NightMonkey's and Javy's programs run in Wasmtime. Compiling includes `wasmtime compile`.
+- **Bun** runs a script through an indirect `eval`, so that its `var` is a global variable, and a module directly.
+- **js2** counts three times: with Wasm GC (`results.yml`, all tests), and with linear memory and as machine code
+  (`engines.yml`, the newest commit of loopdive/js2, built by `fork/js2-build.mjs`).
+- NightMonkey's and Javy's programs, and those of js2 with linear memory, run in Wasmtime. Compiling includes `wasmtime compile`.
 
 ## Real programs
 
 `.github/workflows/programs.yml` looks once a day which engines or programs changed (`fork/bench/plan.mjs`) and
 measures only those, with V8 on the same machine. All others keep their newest results (`fork/bench/merge.mjs`). The
-programs in `fork/bench/programs` are made of npm
-packages: how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
+programs in `fork/bench/programs` are made of npm packages. Measured is how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
 bundles each into one file, the same for all engines, and the result must be V8's. V8 also runs with a lower tier as its
 highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a trial.
+
+## npm packages
+
+`fork/npm/uses.mjs` has a short program for each of the 50 most downloaded packages. `fork/npm/bundle.mjs` puts each
+into one file with its package and stand-ins for the parts of Node.js that it loads (`fork/npm/node`), and writes down
+what Node prints for it. `.github/workflows/packages.yml` lets every engine that changed run all of them once a day
+(`fork/npm/check.mjs`): a package works if the engine prints the same. "Run workflow" with names of engines runs those
+again, as a trial if you tick that. To take a newer version of a package, change `fork/npm/package.json`.
+
+## What the page says about the runtimes
+
+The texts are in `site/js/about.js`, compilers without results and the reason in `site/js/unscored.js`, white logos in
+`site/logos`.
 
 ## Start a run
 

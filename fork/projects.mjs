@@ -18,8 +18,8 @@ const commits = async (url, headers) => {
   const response = await ask(url, headers);
   const [ newest ] = await response.json();
   const last = /<([^>]+)>; rel="last"/.exec(response.headers.get('link'))?.[1];
-  const [ first ] = last ? await json(last, headers) : [ newest ];
-  return { commitAt: newest.commit.committer.date, firstCommitAt: first.commit.author.date };
+  const [ first ] = last ? await json(last, headers).catch(({ message }) => (console.log(`::warning::${message}`), [])) : [ newest ];
+  return { commitAt: newest.commit.committer.date, firstCommitAt: first?.commit.author.date };
 };
 
 const about = async ({ github: repository, codeberg, npm }) => {
