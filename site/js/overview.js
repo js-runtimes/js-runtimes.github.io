@@ -1,5 +1,5 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
-import { $, el, meter, percent, ranIn, size, sumOf } from './ui.js';
+import { $, compact, el, meter, percent, ranIn, size, sumOf } from './ui.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 import { resultOf, shippedBy } from './results.js';
@@ -20,7 +20,7 @@ export const overview = (state, { summary, programs, packages }) => {
       speed: { name: 'Running Acorn', value: e => { const result = resultOf(programs, 'acorn', e.id); return result && running(result) / running(result.v8); }, text: x => `${x < 9.95 ? x.toFixed(1) : Math.round(x)} × V8`, title: 'Time that the parser Acorn runs, compared with V8 on the same machine' },
       size: { name: 'Size', value: shippedBy(programs), text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host' },
     }),
-    stars: { name: 'GitHub stars', value: e => state.stars(e.id), text: x => x.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 3 }), title: 'Stars of the whole project', more: true },
+    stars: { name: 'GitHub stars', value: e => state.stars(e.id), text: compact, title: 'Stars of the whole project', more: true },
   };
 
   const draw = () => {

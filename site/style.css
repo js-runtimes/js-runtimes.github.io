@@ -109,8 +109,14 @@ h3 { font-size: 22px; font-weight: 600 }
 .lead { max-width: 44em; color: var(--soft) }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px; padding: 1px }
 .cards article { box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; background: var(--panel); font-size: 14px }
-.cards h4 { display: flex; align-items: center; gap: 12px; font-size: 17px }
+.cards h4 { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 17px }
+.cards h4 > span:not(.logo) { flex: 1 1 0; min-width: min-content }
 .logo { flex: none; width: 40px; height: 40px; padding: 8px; background: #17171a; color: #fff; font: 500 15px/24px 'IBM Plex Mono', monospace; text-align: center }
+.stars { flex: none; display: flex; align-items: center; gap: 5px; margin-left: auto; color: var(--soft); font: 13px var(--mono); text-decoration: none }
+.stars:hover { color: var(--ink) }
+.stars i { width: 14px; height: 14px; background: currentColor }
+.stars .github { margin-right: 2px; mask: url(logos/github.svg) center / contain no-repeat }
+.stars .star { background: var(--yellow); clip-path: polygon(50% 3%, 62% 37%, 98% 38%, 69% 60%, 79% 95%, 50% 74%, 21% 95%, 31% 60%, 2% 38%, 38% 37%) }
 #about-list h3 { margin: 28px 0 12px }
 #packages .lead, #ranking .lead, #limits .lead { margin: -8px 0 16px }
 #packages-board { margin-bottom: 20px }

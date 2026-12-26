@@ -58,6 +58,8 @@ export const engineCells = (engine, place, about = engine.about, more = []) => [
   el('span', { class: place === '↳' ? 'who member' : 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about }, ...more)),
 ];
 
+/** 25.4K for 25,431. */
+export const compact = n => n.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
 export const number = n => n.toLocaleString('en-US');
 /** 100% and 0% are kept for engines that pass everything or nothing. */
 export const percent = (pass, total, digits = 1) => {

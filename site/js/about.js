@@ -1,6 +1,6 @@
 // Who is behind each runtime, since when, and what it is known for, after what the projects say about themselves.
-import { $, categories, date, el } from './ui.js';
-import { byCategory } from './engines.js';
+import { $, categories, compact, date, el, number } from './ui.js';
+import { byCategory, projects } from './engines.js';
 import { logo } from './logos.js';
 import { unscored } from './unscored.js';
 
@@ -33,10 +33,14 @@ const texts = {
 
 for (const [id, { who, since, text, site }] of Object.entries(unscored)) texts[id] = [who, since, text, site, new URL(site).host.replace(/^www\./, '').replace('github.com', 'GitHub')];
 
-const card = ({ firstCommitAt }, engine) => {
+/** GitHub's mark, a star and how many the project has, as a link to the repository. */
+const starsOf = (stars, { id, name }) => el('a', { class: 'stars', href: `https://github.com/${projects[id].github}`, title: `${number(stars)} stars of ${projects[id].github} on GitHub`, 'aria-label': `${name} on GitHub, ${number(stars)} stars` },
+  el('i', { class: 'github' }), el('i', { class: 'star' }), compact(stars));
+
+const card = ({ firstCommitAt, stars }, engine) => {
   const [who, since, highlights, address, site] = texts[engine.id];
   return el('article', {},
-    el('h4', {}, logo(engine), engine.id === 'js2' ? 'js2' : engine.name),
+    el('h4', {}, logo(engine), el('span', { text: engine.id === 'js2' ? 'js2' : engine.name }), ...(stars !== undefined && projects[engine.id]?.github ? [starsOf(stars, engine)] : [])),
     el('p', { class: 'tags' }, ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] }))),
     el('p', { text: highlights }),
     el('p', { class: 'by' }, who, el('br'), since, ...(firstCommitAt ? [el('br'), `First commit in the repository: ${date(firstCommitAt)}`] : [])),

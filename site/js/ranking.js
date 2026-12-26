@@ -1,4 +1,4 @@
-import { $, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf } from './ui.js';
+import { $, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf } from './ui.js';
 import { resultOf } from './results.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
@@ -11,7 +11,6 @@ export const ranking = (state, { summary, history, programs }) => {
   /** What a program of one line takes. */
   const sizeOf = e => resultOf(programs, 'hello', e.id);
   const about = e => state.project(e.id);
-  const compact = n => n.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
   const needsBeside = 'A program of one line and what it needs beside it to run, smallest first';
 
   /**
