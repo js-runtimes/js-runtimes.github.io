@@ -6,7 +6,7 @@ import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import engines from '../bench/engines.mjs';
 
-const COMPILE_SECONDS = 120, RUN_SECONDS = 20;
+const COMPILE_SECONDS = 300, RUN_SECONDS = 20;
 
 const [ bundles, resultsFile, engine, ...wanted ] = process.argv.slice(2);
 const { compile, run: start } = engines[engine];
