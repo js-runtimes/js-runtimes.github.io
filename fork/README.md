@@ -20,6 +20,11 @@ None of this belongs in a proposal:
   `fork/memory.mjs`, one line in `util.js`). The page also says what would pass within the limits of test262.fyi.
 - **Times:** `engines/*/run.js` record how long compiling and running took. Porffor therefore compiles and runs in two
   steps, js2 reports both itself (`--times`; the rest is the start of its executable), and V8 compiles while it runs, so it has only one time.
+- **A full run of js2 keeps its compiler for the next test** (`--keep-warm`), which takes about a fifth less time. The
+  times on the page don't come from that: the tests that the other engines run too (every 40th) go first, each with a
+  fresh start, and only they count for the speed. A test that takes over 5 seconds with a warm compiler runs again with a
+  fresh start, because only that tells whether it stays within the 10 seconds. Tests of Temporal and Intl are that slow
+  mostly, so they always start fresh (`engines/js2/run.js`). With another `every` than 1 all tests do.
 - js2 is built from a commit instead of downloaded from a release, by default from the newest of its main branch. Its
   host file (`runtime.js`, with `$262`) comes from the same commit, so that a test gets the same as in js2's own CI.
 
