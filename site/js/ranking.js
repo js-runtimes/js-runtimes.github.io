@@ -32,11 +32,18 @@ export const ranking = (state, { summary, history, programs }) => {
     return { day: history.days[i], pass: history.series[id][i], total: history.totals[i] };
   };
 
-  const drawOther = ({ note, mostFirst, value, text, second, about: aboutRow = () => undefined, live, missing }) => {
+  const heading = (title, about, note = '') => {
+    $('ranking-title').textContent = `Ranking by ${title}`;
+    $('ranking-about').replaceChildren(...about);
+    $('ranking-note').textContent = note;
+  };
+  const TEST262 = el('a', { href: 'https://github.com/tc39/test262', text: 'test262' });
+
+  const drawOther = ({ title, note, mostFirst, value, text, second, about: aboutRow = () => undefined, live, missing }) => {
     const known = e => value(e) !== undefined;
     const rows = [...state.shown(), ...state.missing()].sort((a, b) => known(b) - known(a) || (known(a) ? (value(a) - value(b)) * (mostFirst ? -1 : 1) : 0));
     const most = Math.max(...rows.filter(known).map(value));
-    $('ranking-note').textContent = note;
+    heading(/^[A-Z][a-z]+ /.test(title) ? title.toLowerCase() : title, [`${note}.`]);
     $('board').replaceChildren(...state.arrange(rows, known).map(([e, place]) => {
       if (!known(e)) return el('li', {}, ...engineCells(e, place), el('span', { class: 'none', text: missing }));
       const bar = el('i', { colour: e.colour });
@@ -51,7 +58,10 @@ export const ranking = (state, { summary, history, programs }) => {
     const rows = state.shown().sort((a, b) => share(scope, b) - share(scope, a));
     const sampled = e => ranIn(scope, e) < scope.total;
     const most = Math.max(...rows.filter(e => !sampled(e)).map(e => scope.total - scope.pass[e.index]));
-    $('ranking-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
+    heading(measure === 'pass' ? 'ECMAScript conformance' : 'failing tests', [
+      measure === 'pass' ? 'How completely a runtime implements the language: the share of tests that it passes in ' : 'What a runtime still lacks of the language: the number of tests that it fails in ',
+      TEST262, ', the official test suite of the ECMAScript standard. How well it runs npm packages is measured ', el('a', { href: '#packages', text: 'separately' }), '.',
+    ], `${number(scope.total)} tests · ${date(summary.generatedAt)}`);
     const missing = new Set(state.missing());
     $('board').replaceChildren(...state.arrange([...rows, ...missing], e => !missing.has(e)).map(([e, place]) => {
       if (missing.has(e)) {
@@ -85,6 +95,6 @@ export const ranking = (state, { summary, history, programs }) => {
 
   segmented($('grouping'), [[true, 'Grouped by project'], [false, 'Ungrouped']], true, state.group);
   segmented($('area'), [['all', 'Everything'], ['core', 'Without Intl and staging'], ...Object.entries(areaNames).filter(([name]) => summary.areas.some(a => a.name === name))], area, v => { area = v; draw(); });
-  segmented($('measure'), [['pass', 'Passing'], ['fail', 'Still failing'], ...Object.entries(others).map(([key, { title }]) => [key, title])], measure, v => { measure = v; draw(); });
+  segmented($('measure'), [['pass', 'Conformance'], ['fail', 'Failing tests'], ...Object.entries(others).map(([key, { title }]) => [key, title])], measure, v => { measure = v; draw(); });
   return draw;
 };
