@@ -1,6 +1,7 @@
 import { $, date, drawScale, el, number, REFERENCE, segmented, share } from './ui.js';
 import { arrange, byCategory, describe, projects } from './engines.js';
 import { filters } from './filters.js';
+import { keepHeads } from './heads.js';
 import { tabs } from './tabs.js';
 import { shippedBy } from './results.js';
 import { liveProjects } from './projects.js';
@@ -77,6 +78,7 @@ $('flags').hidden = !engines.some(e => e.experimental);
 segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawFilters(); drawAll(); });
 drawAll();
 document.querySelectorAll('.scale').forEach(drawScale);
+keepHeads();
 tabs(document.querySelectorAll('nav.tabs'));
 
 $('theme').onclick = () => {

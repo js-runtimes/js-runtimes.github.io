@@ -147,6 +147,12 @@ input[type=search] { flex: 0 1 380px; appearance: none }
 .check input { width: 17px; height: 17px; accent-color: var(--ink) }
 .panel { background: var(--panel); border: 1px solid var(--line) }
 .scroll { overflow-x: auto }
+.heads { position: sticky; top: var(--bar, 0px); z-index: 2; overflow-x: auto; scrollbar-width: none; border-bottom: 0 }
+.heads::-webkit-scrollbar { display: none }
+.heads table { table-layout: fixed }
+.heads .matrix :is(th, tr > :first-child) { box-sizing: border-box; min-width: 0; max-width: none }
+.heads + .scroll { margin-top: calc(-1 * var(--head, 0px)) }
+.heads:has(+ .scroll thead :focus-visible) { visibility: hidden }
 
 .board { list-style: none; background: var(--panel); border: 1px solid var(--line) }
 .board li { display: grid; grid-template-columns: 28px minmax(0, 300px) minmax(0, 1fr) 112px; gap: 16px; align-items: center; min-height: 50px; padding: 6px 20px; border-bottom: 1px solid var(--line) }
@@ -212,7 +218,7 @@ tr > :first-child { text-align: left }
 .matrix th button:hover, .matrix th a:hover { text-decoration: underline }
 .matrix th a { text-decoration: none }
 .matrix th small { display: block; font-size: 13px; color: var(--faint); overflow: hidden; text-overflow: ellipsis }
-p.lead + .scroll { margin-top: 16px }
+p.lead + .headed { margin-top: 16px }
 .matrix th.explained small { white-space: normal }
 .matrix .group th { background: var(--raise); font-weight: 500 }
 .matrix .group td { background: var(--raise) }
