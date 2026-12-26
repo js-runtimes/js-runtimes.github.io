@@ -74,7 +74,7 @@ h1 > span { min-width: 0 }
 .ask button:hover:enabled { border-color: var(--ink) }
 .ask button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
 .ask button:disabled { cursor: default; color: var(--faint); border-style: dashed; background: none }
-.asks > .ask.part { margin-left: 24px; grid-template-columns: 246px minmax(0, 1fr) }
+.asks .ask.part { margin-left: 24px; grid-template-columns: 246px minmax(0, 1fr) }
 #chips .ask > span { font-weight: 400; color: var(--soft) }
 #chips button { min-height: 30px; padding: 0 9px; font-size: 13px }
 #chips button[aria-pressed=true] { background: var(--panel); color: var(--ink); border-color: var(--edge) }
@@ -264,7 +264,7 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .intro { padding-top: 26px }
   .count { text-align: left }
   .actions :is(a, button) { flex: 1 0 auto; text-align: center }
-  .asks > .ask, .asks > div > .ask, .asks > .ask.part { grid-template-columns: minmax(0, 1fr) }
+  .asks > .ask, .asks > div > .ask, .asks .ask.part { grid-template-columns: minmax(0, 1fr) }
   .bar-top { flex-direction: column-reverse; align-items: stretch; gap: 0 }
   .bar-top p { padding-top: 8px }
   h2 { font-size: 29px }

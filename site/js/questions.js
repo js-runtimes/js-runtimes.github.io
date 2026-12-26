@@ -45,8 +45,11 @@ export const questions = [
   { id: 'size', text: 'How small must it be?', answers: [['10', 'Below 10 MB', 1e7], ['1', 'Below 1 MB', 1e6], ['01', 'Below 100 kB', 1e5]].map(([id, label, limit]) =>
     [id, label, (e, _, shipped) => shipped(e) < limit, 'What you ship for a program of one line: with the runtime it needs, for WebAssembly without the host. Only runtimes that are measured already.']) },
   { id: 'sandbox', text: 'Do you need a sandbox?', more: true, answers: [
-    ['program', 'Around the program', e => has(e, 'output', 'wasm'), 'A WebAssembly module reaches only what its host gives it.'],
-    ['modules', 'Between its modules', e => has(e, 'output', 'wasm') || e.id === 'xs', 'With WebAssembly, build each module as one of its own: they share only what the host links. XS has Compartments for modules inside a program. The library SES brings these to other engines with all of ECMAScript.'],
+    ['yes', 'Yes', e => has(e, 'output', 'wasm') || e.id === 'xs'],
+  ] },
+  { id: 'around', text: 'What should it separate?', more: true, part: true, when: ({ sandbox }) => !!sandbox, answers: [
+    ['program', 'The program from its host', e => has(e, 'output', 'wasm'), 'A WebAssembly module reaches only what its host gives it.'],
+    ['modules', 'The modules of the program', e => has(e, 'output', 'wasm') || e.id === 'xs', 'With WebAssembly, build each module as one of its own: they share only what the host links. XS has Compartments for modules inside a program. The library SES brings these to other engines with all of ECMAScript.'],
   ] },
   { id: 'runs', text: 'How should it run code?', more: true, several: true, answers: ['interpreter', 'jit', 'aot'].map(id => [id, { interpreter: 'Interpreted', jit: 'JIT compiled', aot: 'Compiled ahead of time' }[id], e => has(e, 'runs', id), `${categories[id][1]}.`]) },
   { id: 'engine', text: 'May it contain an engine?', more: true, answers: [

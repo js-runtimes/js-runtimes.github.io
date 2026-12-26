@@ -15,6 +15,8 @@ export const filters = (engines, stars, shipped, onchange) => {
   }
 
   const changed = () => {
+    // a question that no longer comes up takes its answer along
+    for (const { id, when } of questions) if (when && !when(given)) delete given[id];
     const url = new URL(window.location.href);
     for (const [name, values] of [...questions.map(({ id }) => [id, given[id] ?? []]), ['hide', [...hidden]]]) if (values.length) url.searchParams.set(name, values.join(',')); else url.searchParams.delete(name);
     window.history.replaceState(null, '', url);
