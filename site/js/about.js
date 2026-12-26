@@ -45,7 +45,7 @@ const card = ({ firstCommitAt }, engine) => {
     el('h4', {}, logo(engine), engine.id === 'js2' ? 'js2' : engine.name),
     el('p', { class: 'tags' }, ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] }))),
     el('p', { text: highlights }),
-    el('p', { class: 'by' }, who, el('br'), since, ...(firstCommitAt ? [el('br'), `First commit: ${date(firstCommitAt)}`] : [])),
+    el('p', { class: 'by' }, who, el('br'), since, ...(firstCommitAt ? [el('br'), `First commit in the repository: ${date(firstCommitAt)}`] : [])),
     el('p', {}, el('a', { href: address, text: site })));
 };
 

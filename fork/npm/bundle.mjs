@@ -22,7 +22,8 @@ const nodeModules = { name: 'node', setup({ onResolve, resolve: find }) {
   onResolve({ filter: names }, async ({ path, importer, kind, pluginData }) => {
     if (pluginData === 'found') return;
     const target = known[path.replace(/^node:|\/$/g, '')] ?? here('rest');
-    return target.startsWith('/') ? { path: target } : find(target === 'punycode/' ? target : `${target}/`, { kind, importer, resolveDir: import.meta.dirname, pluginData: 'found' });
+    // left out where a package does not use it
+    return target.startsWith('/') ? { path: target, sideEffects: false } : { ...await find(target === 'punycode/' ? target : `${target}/`, { kind, importer, resolveDir: import.meta.dirname, pluginData: 'found' }), sideEffects: false };
   });
 } };
 

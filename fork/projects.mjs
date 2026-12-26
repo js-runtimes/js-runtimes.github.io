@@ -19,7 +19,9 @@ const commits = async (url, headers) => {
   const [ newest ] = await response.json();
   const last = /<([^>]+)>; rel="last"/.exec(response.headers.get('link'))?.[1];
   const [ first ] = last ? await json(last, headers).catch(({ message }) => (console.log(`::warning::${message}`), [])) : [ newest ];
-  return { commitAt: newest.commit.committer.date, firstCommitAt: first?.commit.author.date };
+  const firstCommitAt = first?.commit.author.date;
+  // Firefox's first commit has the date 0
+  return { commitAt: newest.commit.committer.date, ...(Date.parse(firstCommitAt) > 0 && { firstCommitAt }) };
 };
 
 const about = async ({ github: repository, codeberg, npm }) => {
