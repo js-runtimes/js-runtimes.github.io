@@ -2,6 +2,8 @@
 // no longer tested are gray. An _exp engine is its base engine with experimental flags.
 import { unscored } from './unscored.js';
 
+const targets = { native: 'machine code', wasm: 'WebAssembly', net: '.NET' };
+
 const abbreviations = { sm: 'SM', jsc: 'JSC', v8_maglev: 'Maglev', v8_sparkplug: 'Sparkplug', v8_ignition: 'Ignition' };
 
 const known = {
@@ -43,7 +45,7 @@ const known = {
   babel: ['Babel', 'compiled to ES5'],
   swc: ['SWC', 'compiled to ES5'],
   sucrase: ['Sucrase', 'compiled to ES5'],
-  ...Object.fromEntries(Object.entries(unscored).map(([id, { name, reason }]) => [id, [name, reason]])),
+  ...Object.fromEntries(Object.entries(unscored).map(([id, { name, output }]) => [id, [name, `compiles to ${output.map(kind => targets[kind]).join(' and ')}`]])),
 };
 
 /** More colours, darker and paler than the named ones. */

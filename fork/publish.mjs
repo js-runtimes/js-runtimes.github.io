@@ -6,6 +6,7 @@
 // reference.json, V8's results of the same tests on the same machine. <sampled> holds, for each of the other engines that we run,
 // <engine>/about.json (from .github/workflows/engines.yml) and <engine>/<part>/<engine>.json.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import sample from './sample.mjs';
@@ -137,6 +138,14 @@ sample(1); // all tests are there again
 
 rmSync('page', { recursive: true, force: true });
 cpSync(join(root, 'site'), 'page', { recursive: true });
+// Addresses with the content's hash, so that a browser never runs a script it kept with a newer page.
+const scripts = readdirSync('page/js').map(file => `page/js/${file}`);
+const hash = createHash('sha256');
+for (const file of [ 'page/style.css', ...scripts ]) hash.update(readFileSync(file));
+const version = hash.digest('hex').slice(0, 10);
+for (const file of [ 'page/index.html', ...scripts ]) {
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/((?:from '\.\/|src="js\/)[\w-]+\.js|href="style\.css)(?=['"])/g, `$1?v=${version}`));
+}
 renameSync('own', 'page/data');
 if (extra.length) renameSync('sampled', 'page/data/sampled');
 node('fork/build-data.mjs', [ 'official', 'page/view', 'page/data', ...(extra.length ? [ 'page/data/sampled' ] : []) ]);

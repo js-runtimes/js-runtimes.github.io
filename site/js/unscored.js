@@ -27,7 +27,7 @@ export const unscored = {
   scriptw: { name: 'scriptw', github: 'knervous/scriptc', npm: 'scriptw', accepts: 'subset', output: ['wasm'], wasm: ['gc', 'exceptions'],
     reason: `${HELPERS}: some types of functions are not supported`,
     who: 'knervous', since: 'First released in November 2026', text: 'A fork of scriptc that compiles to WebAssembly with garbage collection, for browsers and Node.js.', site: 'https://github.com/knervous/scriptc' },
-  static_hermes: { name: 'Static Hermes', github: 'facebook/hermes', accepts: 'js', output: ['native'],
+  static_hermes: { name: 'Static Hermes', github: 'meta/hermes', accepts: 'js', output: ['native'],
     reason: 'Not tried yet, its native mode has to be built from source',
     who: 'Meta', since: 'In development, Hermes itself is public since 2019', text: 'The native mode of Hermes, the engine of React Native. It uses types where there are some, to compile JavaScript to machine code.', site: 'https://hermesengine.dev' },
   makecode: { name: 'MakeCode (PXT)', github: 'microsoft/pxt', accepts: 'subset', output: ['native'],

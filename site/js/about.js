@@ -1,5 +1,5 @@
 // Who is behind each runtime, since when, and what it is known for, after what the projects say about themselves.
-import { $, categories, date, el, swatch } from './ui.js';
+import { $, categories, date, el } from './ui.js';
 import { byCategory } from './engines.js';
 import { unscored } from './unscored.js';
 
@@ -32,10 +32,17 @@ const texts = {
 
 for (const [id, { who, since, text, site }] of Object.entries(unscored)) texts[id] = [who, since, text, site, new URL(site).host.replace(/^www\./, '').replace('github.com', 'GitHub')];
 
+/** The runtimes with a logo in logos/, and those that share one. The others show their first letters. */
+const logos = { v8: 'v8', sm: 'sm', jsc: 'jsc', bun: 'bun', bun_aot: 'bun', njs: 'njs', js2: 'js2', scriptc: 'scriptc', assemblyscript: 'assemblyscript', ibex: 'ibex', static_hermes: 'static_hermes' };
+const initials = name => (name.match(/[A-Z]/g)?.slice(0, 2).join('') || name.slice(0, 2)).padEnd(2, name.slice(1));
+const logo = ({ id, name }) => id in logos
+  ? el('img', { class: 'logo', src: `logos/${logos[id]}.svg`, alt: '', width: 40, height: 40 })
+  : el('span', { class: 'logo', 'aria-hidden': 'true', text: initials(name).slice(0, 2) });
+
 const card = ({ firstCommitAt }, engine) => {
   const [who, since, highlights, address, site] = texts[engine.id];
   return el('article', {},
-    el('h4', {}, swatch(engine), engine.id === 'js2' ? 'js2' : engine.name),
+    el('h4', {}, logo(engine), engine.id === 'js2' ? 'js2' : engine.name),
     el('p', { class: 'tags' }, ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] }))),
     el('p', { text: highlights }),
     el('p', { class: 'by' }, who, el('br'), since, ...(firstCommitAt ? [el('br'), `First commit: ${date(firstCommitAt)}`] : [])),
