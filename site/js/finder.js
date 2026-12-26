@@ -6,17 +6,21 @@ const has = (engine, group, value) => !!engine.groups[group]?.includes(value);
 
 /**
  * Each answer: [ id, label, which runtimes it leaves, hint ]. The third one also gets the answers so far, and what tells
- * how much an engine ships. Questions with `when` come up only then, those with `several` take more than one answer.
+ * how much an engine ships. Questions with `when` come up only then, those with `several` take more than one answer, but
+ * for the one that stands `alone`.
  */
 const questions = [
-  { id: 'language', text: 'Which language do you write?', answers: [
+  { id: 'language', text: 'Which languages do you write?', several: true, alone: 'new', answers: [
     ['js', 'JavaScript', e => has(e, 'language', 'javascript')],
     ['ts', 'TypeScript', e => has(e, 'language', 'typescript') && !has(e, 'language', 'new')],
-    ['new', 'A new language is fine too', e => has(e, 'language', 'typescript')],
+    ['new', 'A new language', e => has(e, 'language', 'new'), 'Languages of their own that come from TypeScript. They run neither JavaScript nor TypeScript as it is.'],
   ] },
   { id: 'code', text: 'Does it have to run code that exists already?', answers: [
     ['none', 'No, only new code', () => true],
-    ['own', 'Yes, our own code', (e, { language }) => has(e, 'accepts', language?.includes('js') ? 'js' : 'ts') || (!language && has(e, 'accepts', 'js'))],
+    ['own', 'Yes, our own code', (e, { language }) => {
+      const written = (language ?? []).filter(x => x !== 'new');
+      return written.length ? written.every(x => has(e, 'accepts', x)) : has(e, 'accepts', 'js') || has(e, 'accepts', 'ts');
+    }],
     ['npm', 'Yes, npm packages', e => has(e, 'compatible', 'npm')],
     ['node', 'Yes, programs for Node.js', e => has(e, 'compatible', 'node')],
   ] },
@@ -84,9 +88,9 @@ export const finder = (state, { summary, programs, packages }, showOnly) => {
 
   const draw = () => {
     const focused = document.activeElement?.dataset?.key;
-    const pick = (id, answer, several) => () => {
+    const pick = ({ id, several, alone }, answer) => () => {
       const had = answers[id] ?? [];
-      const now = had.includes(answer) ? had.filter(x => x !== answer) : several ? [...had, answer] : [answer];
+      const now = had.includes(answer) ? had.filter(x => x !== answer) : several && answer !== alone && !had.includes(alone) ? [...had, answer] : [answer];
       if (now.length) answers[id] = now; else delete answers[id];
       all = false;
       draw();
@@ -94,9 +98,9 @@ export const finder = (state, { summary, programs, packages }, showOnly) => {
     const asked = questions.filter(({ when }) => !when || when(answers));
     $('finder-questions').replaceChildren(
       ...asked.map(question => {
-        const { id, text, several, hint, answers: list } = question, hints = [hint, ...chosen(question, answers).map(x => x[3])].filter(Boolean);
+        const { id, text, hint, answers: list } = question, hints = [hint, ...chosen(question, answers).map(x => x[3])].filter(Boolean);
         return el('div', { class: 'toggles', role: 'group', 'aria-label': text }, el('span', { text }),
-          ...list.map(([answer, label]) => choice(`find-${id}-${answer}`, !!answers[id]?.includes(answer), label, pick(id, answer, several))),
+          ...list.map(([answer, label]) => choice(`find-${id}-${answer}`, !!answers[id]?.includes(answer), label, pick(question, answer))),
           ...(answers[id] && hints.length ? [el('small', { text: hints.join(' ') })] : []));
       }),
       el('div', { class: 'toggles', role: 'group', 'aria-label': 'What matters most?' }, el('span', { text: 'What matters most?' }),
