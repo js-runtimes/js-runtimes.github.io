@@ -86,7 +86,7 @@ again, as a trial if you tick that. To take a newer version of a package, change
 ## What the page says about the runtimes
 
 The texts are in `site/js/about.js`, compilers without results and the reason in `site/js/unscored.js`, white logos in
-`site/logos`. The questions at the top are in `site/js/finder.js`: each answer has a test on the groups of
+`site/logos`. The questions at the top are in `site/js/questions.js`, and their answers filter the whole page (`site/js/filters.js`): each answer has a test on the groups of
 `site/js/engines.js`.
 
 ## Start a run
@@ -138,8 +138,7 @@ This runs every 500th test, 109 in all. All tests take js2 about 41 hours on fou
 `site/` is new code in the style of [wasm.fyi](https://wasm.fyi). `fork/build-data.mjs` turns the official results
 and ours into the files the page reads.
 
-The page opens with the ahead-of-time compilers. The filters are part of the address: `?runs=all|aot|interpreter|jit`,
-`accepts=js|ts|subset`, `output=native|wasm`, `memory=linear|gc`. The groups of an engine are in `site/js/engines.js` and
-follow what its project says about itself; a new engine needs an entry there, or only `?runs=all` shows it. V8 is the
-reference and is always there. "Of V8" is the share of the tests that V8 passes that an engine passes too, counted only
+The page opens with all runtimes. The answers to its questions and the runtimes switched off are part of the address, such
+as `?target=wasm&hide=jz`, and `#limits` opens that part of the page. The groups of an engine are in `site/js/engines.js`
+and follow what its project says about itself; a new engine needs an entry there. "Of V8" is the share of the tests that V8 passes that an engine passes too, counted only
 over the tests that the engine ran.
