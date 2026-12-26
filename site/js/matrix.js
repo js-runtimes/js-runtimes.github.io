@@ -1,22 +1,13 @@
 // The table with one column per engine, used for folders, editions and features.
-import { el, meter, number, percent, ranIn, share, swatch } from './ui.js';
-
-const steps = [[1, 's5', '100%'], [0.99, 's4', '99% and more'], [0.95, 's3', '95% and more'], [0.8, 's2', '80% and more'], [0, 's1', 'below 80%']];
-
-export const scale = node => node.replaceChildren(...steps.map(([, name, label]) => {
-  const box = el('i');
-  const strength = { s5: 58, s4: 42, s3: 27, s2: 13, s1: 0 }[name];
-  box.style.background = `color-mix(in oklab, var(--pass) ${strength}%, var(--panel))`;
-  return el('span', {}, box, label);
-}));
+import { el, number, percent, ranIn, shaded, share, swatch } from './ui.js';
 
 const cell = (row, engine) => {
   const pass = row.pass[engine.index], total = ranIn(row, engine), label = engine.name;
   if (!total) return el('td', { class: 'unknown', title: `${label}: not in our sample`, text: '–' });
   const title = `${label}: ${number(pass)} of ${number(total)}`;
-  if (total === 1) return el('td', { class: pass ? 's5' : 'no', title: `${label} ${pass ? 'passes' : 'fails'}`, text: pass ? '✓' : '✕' });
+  if (total === 1) return el('td', { ...(pass ? shaded(1) : { class: 'no' }), title: `${label} ${pass ? 'passes' : 'fails'}`, text: pass ? '✓' : '✕' });
   const part = share(row, engine);
-  return el('td', { class: steps.find(([from]) => part >= from)[1], title }, percent(pass, total, part > 0.99 ? 1 : 0), meter(part));
+  return el('td', { ...shaded(part), title }, percent(pass, total, part > 0.99 ? 1 : 0));
 };
 
 /**

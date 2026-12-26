@@ -2,12 +2,13 @@
 // A file prints the length and a checksum of the program's result, and then three times: when its first line ran, when
 // the packages were loaded, and when the work was done.
 import { build } from 'esbuild';
-import { mkdirSync, readdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { octane, octaneScript } from './octane.mjs';
 
 const [ out, ...wanted ] = process.argv.slice(2);
 const programs = join(import.meta.dirname, 'programs');
-const names = wanted.length ? wanted : readdirSync(programs).map(file => basename(file, '.js'));
+const names = wanted.length ? wanted : [ ...readdirSync(programs).map(file => basename(file, '.js')), ...octane ];
 mkdirSync(out, { recursive: true });
 
 const main = name => `
@@ -33,7 +34,7 @@ const main = name => `
   if (globalThis.onlyLoad) globalThis.program = () => { started = loaded = Date.now(); return program(); }; else program();
 `;
 
-await Promise.all(names.map(name => build({
+const bundle = name => build({
   stdin: { contents: main(name), resolveDir: programs, sourcefile: 'main.js' },
   bundle: true, format: 'iife', target: 'es2022', platform: 'browser', legalComments: 'none', charset: 'utf8',
   define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}', 'process.browser': 'true' },
@@ -41,4 +42,6 @@ await Promise.all(names.map(name => build({
   alias: { 'node:path': 'path-browserify' }, // for ESLint
   banner: { js: 'var started = Date.now();' },
   outfile: join(out, `${name}.js`),
-})));
+});
+
+await Promise.all(names.map(async name => (octane.includes(name) ? writeFileSync(join(out, `${name}.js`), await octaneScript(name)) : bundle(name))));

@@ -34,11 +34,12 @@ const columns = [
   ['Engine or runtime', (e, measured) => measured && (measured.runtime ? `${size(measured.runtime)}${e.groups.output?.[0] === 'wasm' ? ', the host Wasmtime' : ''}` : 'in the module')],
 ];
 
+const onlyWasm = ({ output }) => output?.every(x => x === 'wasm');
 /** The limits that decide most often, in a few words. */
 export const limitsOf = ({ groups, host, wasmVersion, inside }) => [
   ...(groups.accepts?.some(x => x.endsWith('-subset')) ? ['a subset'] : []),
-  ...(wasmVersion === 3 ? ['needs WebAssembly 3.0'] : []),
-  ...(host === 'js' ? ['needs JavaScript in the host'] : []),
+  ...(onlyWasm(groups) && wasmVersion === 3 ? ['needs WebAssembly 3.0'] : []),
+  ...(onlyWasm(groups) && host === 'js' ? ['needs JavaScript in the host'] : []),
   ...(inside ? [`holds ${inside === 'its own' ? 'an engine' : inside}`] : []),
 ].join(', ');
 

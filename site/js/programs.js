@@ -1,13 +1,16 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
-import { $, date, el, meter, ofV8, processor, REFERENCE, segmented, size, swatch, when } from './ui.js';
+import { $, date, el, meter, ofV8, processor, REFERENCE, segmented, shaded, size, swatch, when } from './ui.js';
+import { running } from './results.js';
 import { describe } from './engines.js';
 
-const names = { hello: 'One line', acorn: 'Acorn', eslint: 'ESLint', lodash: 'lodash', marked: 'marked', prettier: 'Prettier', react: 'React', typescript: 'TypeScript', zod: 'zod' };
+const names = {
+  'octane-richards': 'Octane: Richards', 'octane-deltablue': 'Octane: DeltaBlue', 'octane-crypto': 'Octane: Crypto', 'octane-raytrace': 'Octane: RayTrace', 'octane-earley-boyer': 'Octane: EarleyBoyer', 'octane-regexp': 'Octane: RegExp', 'octane-splay': 'Octane: Splay', 'octane-navier-stokes': 'Octane: NavierStokes',
+  hello: 'One line', acorn: 'Acorn', eslint: 'ESLint', lodash: 'lodash', marked: 'marked', prettier: 'Prettier', react: 'React', typescript: 'TypeScript', zod: 'zod',
+};
 const order = Object.keys(names);
 
 const duration = ms => (ms >= 10_000 ? `${Math.round(ms / 1000)} s` : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : ms >= 10 ? `${Math.round(ms)} ms` : `${ms.toFixed(1)} ms`);
 const times = (value, reference) => (reference ? ofV8(value / reference) : null);
-const running = result => result.load + result.work;
 
 /**
  * The columns of the table about one program: [ title, value to sort by, text, second line ]. Times of a run are first of
@@ -38,7 +41,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
         if (!result) return el('td', { title: `${name}: not measured yet`, text: '–' });
         if (result.status !== 'right') return el('td', { class: 'no', title: `${name} ${result.status}: ${result.reason}`, text: result.status === 'wrong result' ? 'wrong' : result.status === 'fails' ? 'fails' : 'not built' });
         const ratio = running(result) / running(result.v8);
-        return el('td', { class: ratio <= 1.2 ? 's5' : ratio <= 2 ? 's4' : ratio <= 5 ? 's3' : ratio <= 15 ? 's2' : 's1', title: `${name}: ${duration(running(result))}`, text: id === REFERENCE ? duration(running(result)) : `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}×` });
+        return el('td', { ...shaded(Math.min(1, 1 / ratio)), title: `${name}: ${duration(running(result))}`, text: id === REFERENCE ? duration(running(result)) : `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}×` });
       })))));
 
   /** Everything about one program. */
@@ -57,7 +60,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
         return el('tr', {}, head, ...columns.map(([, number, text, second], i) => {
           if (number(result) === undefined) return el('td', { class: 'unknown', title: 'Compiles while it runs', text: '–' });
           const small = second?.(result);
-          return el('td', {}, text(result), ...(small ? [el('small', { text: small })] : []), ...(typeof number(result) === 'number' && number(result) ? [meter(number(result) / most[i], false)] : []));
+          return el('td', {}, text(result), ...(small ? [el('small', { text: small })] : []), ...(typeof number(result) === 'number' && number(result) ? [meter(number(result) / most[i])] : []));
         }));
       })));
   };

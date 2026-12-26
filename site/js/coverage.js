@@ -1,6 +1,6 @@
 // The editions table and the features table.
 import { $, el, number, segmented, sumOf } from './ui.js';
-import { lowestFirst, matrix, scale } from './matrix.js';
+import { lowestFirst, matrix } from './matrix.js';
 
 export const editions = (state, { summary }) => {
   let mode = 'new';
@@ -8,11 +8,10 @@ export const editions = (state, { summary }) => {
   const draw = () => matrix($('edition-table'), 'Edition', state.shown(),
     (mode === 'new' ? summary.editions : upTo()).map(e => ({ ...e, head: el('span', { text: mode === 'new' ? e.name : `Up to ${e.name}` }) })).reverse());
   segmented($('edition-mode'), [['new', 'New in the edition'], ['all', 'Everything up to it']], mode, v => { mode = v; draw(); });
-  scale($('scale'));
   return draw;
 };
 
-export const features = (state, { summary }) => {
+export const testFeatures = (state, { summary }) => {
   const first = 40;
   let kind = 'all', query = '', limit = first, sortBy = null;
   const stage = f => (f.stage === undefined ? 'In the language' : f.stage === 0 ? 'Proposal, stage unknown' : f.stage === 4 ? 'Stage 4, finished' : `Stage ${f.stage} proposal`);
@@ -30,7 +29,7 @@ export const features = (state, { summary }) => {
     $('feature-more').hidden = rows.length <= limit;
     $('feature-more').textContent = `Show all ${number(rows.length)}`;
   };
-  $('features-note').textContent = `${summary.features.length} features tagged in test262, ${summary.features.filter(f => f.stage < 4).length} still proposals`;
+  $('test-features-note').textContent = `${summary.features.length} features tagged in test262, ${summary.features.filter(f => f.stage < 4).length} still proposals`;
   segmented($('feature-kind'), [['all', 'All'], ['proposals', 'Proposals'], ['language', 'In the language']], kind, v => { kind = v; limit = first; draw(); });
   $('feature-search').oninput = event => { query = event.target.value; limit = first; draw(); };
   $('feature-more').onclick = () => { limit = Infinity; draw(); };

@@ -1,5 +1,5 @@
 // Which of the most downloaded npm packages work with each engine: view/packages.json, from fork/npm.
-import { $, date, el, engineCells, swatch } from './ui.js';
+import { $, date, el, engineCells, shaded, swatch } from './ui.js';
 import { describe } from './engines.js';
 
 const marks = { works: '✓', wrong: 'wrong', fails: 'fails', 'not built': 'not built' };
@@ -22,7 +22,7 @@ export const packages = (state, { packages: { packages: list, engines: results, 
         ...engines.map(e => {
           const [status, reason] = results[e.id].results[name] ?? [];
           if (!status) return el('td', { class: 'unknown', title: `${e.name}: not run yet`, text: '–' });
-          return el('td', { class: status === 'works' ? 's5' : 'no', title: `${name} with ${e.name}: ${status}${reason ? `, ${reason}` : ''}`, text: marks[status] });
+          return el('td', { ...(status === 'works' ? shaded(1) : { class: 'no' }), title: `${name} with ${e.name}: ${status}${reason ? `, ${reason}` : ''}`, text: marks[status] });
         })))));
   };
 };

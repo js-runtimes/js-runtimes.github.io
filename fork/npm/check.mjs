@@ -1,16 +1,18 @@
 // Runs the programs of bundle.mjs with one engine and compares what they print with Node's answers. In .test262-fyi:
 //   node ../fork/npm/check.mjs <folder with the bundles> <results.json> <engine> [package ...]
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import engines from '../bench/engines.mjs';
 
-const COMPILE_SECONDS = 300, RUN_SECONDS = 20;
+const COMPILE_SECONDS = 300, RUN_SECONDS = 20, MEMORY_RUN_SECONDS = 60;
 
 const [ bundles, resultsFile, engine, ...wanted ] = process.argv.slice(2);
 const { compile, run: start } = engines[engine];
 const folder = mkdtempSync(join(tmpdir(), 'npm-'));
+const peak = join(folder, 'peak');
+if (spawnSync('cc', [ '-O2', '-o', peak, join(import.meta.dirname, '../bench/peak.c') ], { stdio: 'inherit' }).status !== 0) throw new Error('no C compiler');
 
 /** Under `timeout`, which also ends what the program has started. */
 const run = (command, seconds) => new Promise(done => {
@@ -34,12 +36,17 @@ const check = async name => {
     const compiled = await run(compile(source, program), COMPILE_SECONDS);
     if (compiled.code !== 0 || !existsSync(program)) return [ 'not built', reason(compiled, COMPILE_SECONDS) ];
   }
-  const ran = await run(start(program, source), RUN_SECONDS);
+  // a program that starts with this needs more only if what it no longer uses is never freed
+  const [ , allowed ] = /^\/\/ memory below (\d+) MB$/m.exec(readFileSync(source, 'utf8')) ?? [];
+  const seconds = allowed ? MEMORY_RUN_SECONDS : RUN_SECONDS, report = `${program}.report`;
+  const ran = await run([ ...(allowed ? [ peak, report, seconds ] : []), ...start(program, source) ], seconds);
   rmSync(program, { force: true });
   const [ , answer ] = /^result (.*)$/m.exec(ran.output) ?? [];
-  if (!answer) return [ 'fails', reason(ran, RUN_SECONDS) ];
+  if (!answer) return [ 'fails', reason(ran, seconds) ];
   const right = readFileSync(resolve(bundles, `${name}.answer`), 'utf8');
-  return answer === right ? [ 'works' ] : [ 'wrong', `${answer.slice(0, 150)} instead of ${right.slice(0, 150)}` ];
+  const memory = allowed && Math.round(Number(readFileSync(report, 'utf8').split(' ')[2]) / 1024);
+  if (allowed && memory > allowed) return [ 'wrong', `needs ${memory} MB, so it does not free what the program no longer uses` ];
+  return answer === right ? [ 'works', ...(allowed ? [ `needs ${memory} MB` ] : []) ] : [ 'wrong', `${answer.slice(0, 150)} instead of ${right.slice(0, 150)}` ];
 };
 
 const names = wanted.length ? wanted : readdirSync(bundles).filter(x => x.endsWith('.answer')).map(x => x.replace('.answer', ''));

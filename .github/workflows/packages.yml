@@ -1,6 +1,7 @@
 name: npm packages
 
-# Runs a small program for each of the most downloaded npm packages with every engine (fork/npm) and publishes the page
+# Runs a small program for each of the most downloaded npm packages (fork/npm) and for each feature that programs may
+# count on (fork/features) with every engine, and publishes the page
 # again with the results. An engine runs them again only if it or the programs changed. See fork/README.md.
 on:
   schedule:

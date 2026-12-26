@@ -37,12 +37,18 @@ export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, 
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
 
-/** The bar below a number in a table, `part` of its column wide: green where more is better, else gray. */
-export const meter = (part, more = true) => {
+/** The bar below a number that is no part of a whole, compared with the largest one of its column. */
+export const meter = part => {
   const bar = el('i');
   bar.style.width = `${100 * part}%`;
-  return el('span', { class: more ? 'meter' : 'meter cost', 'aria-hidden': 'true' }, bar);
+  return el('span', { class: 'meter', 'aria-hidden': 'true' }, bar);
 };
+
+/** Colours the background of a cell that shows a part of a whole: green above 90%, yellow above 50%, else red, and the
+ *  paler the smaller it is. */
+export const shaded = part => ({ class: `shaded ${part > 0.9 ? 'good' : part > 0.5 ? 'fair' : 'poor'}`, style: `--part: ${part}` });
+/** What the colours mean, for a table with such cells. */
+export const drawScale = node => node.replaceChildren(...[[1, '100%'], [0.95, 'above 90%'], [0.7, 'above 50%'], [0.4, '50% and less']].map(([part, label]) => el('span', {}, el('i', shaded(part)), label)));
 
 /** What a runtime can be, in some cases several of them: the name and what it means. */
 export const categories = {

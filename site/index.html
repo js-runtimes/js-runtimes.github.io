@@ -50,7 +50,7 @@
 
   <div class="bar-top">
     <nav class="tabs" aria-label="Parts of the comparison">
-      <a href="#overview">Overview</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a>
+      <a href="#overview">Overview</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a>
     </nav>
     <p><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p>
   </div>
@@ -59,7 +59,8 @@
     <div class="head"><h2>Overview</h2><p>Click a column to sort by it</p></div>
     <div class="scroll panel"><table class="matrix" id="overview-table"></table></div>
     <button type="button" class="more" id="overview-more" hidden></button>
-    <p class="note">A longer bar is a larger number: green where more is better, gray where less is. A green field is the best of the column. What a runtime takes and builds is what its project says, the numbers are measured.</p>
+    <div class="scale"></div>
+    <p class="note">The colours show how close a number is to all there is, for speed to V8: 2 × V8 is half as fast as V8. Speed is the geometric mean over eight parts of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where the number of parts is below it. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. What a runtime takes and builds is what its project says, the numbers are measured.</p>
   </section>
 
   <section id="ranking">
@@ -69,6 +70,13 @@
     <div class="controls" id="tests-of-ranking"><div class="seg" id="area"></div><label>Editions <select id="edition"></select></label><div class="seg" id="flags"></div></div>
     <div class="controls"><div class="seg" id="grouping"></div></div>
     <ol class="board" id="board"></ol>
+  </section>
+
+  <section id="features" hidden>
+    <div class="head"><h2>Features</h2><p id="features-note"></p></div>
+    <p class="lead">What a program can count on, and what it has to do without.</p>
+    <div class="scroll panel"><table class="matrix" id="features-table"></table></div>
+    <p class="note">A small program tries each feature. No program can see whether memory is freed, so we look from outside: a program makes 5 million objects, keeps a thousand of them and may need at most 300 MB. A runtime that has only a part of a feature can fail here and still pass many tests of test262. Point at a cell to see why.</p>
   </section>
 
   <section id="limits">
@@ -103,7 +111,7 @@
   <section id="conformance">
     <div class="head"><h2>ECMAScript conformance</h2><p id="conformance-note"></p></div>
     <p class="lead">test262 is the official test suite of ECMAScript, the standard behind JavaScript. The ranking shows how much of it each runtime passes. Here are the results in detail.</p>
-    <nav class="tabs seg" aria-label="Results in detail"><a href="#editions">Editions</a><a href="#features">Features and proposals</a><a href="#tests">Every test</a><a href="#history">History</a><a href="#speed" hidden>Speed</a></nav>
+    <nav class="tabs seg" aria-label="Results in detail"><a href="#editions">Editions</a><a href="#test-features">Features and proposals</a><a href="#tests">Every test</a><a href="#history">History</a><a href="#speed" hidden>Speed</a></nav>
 
   <section class="inner" id="history">
     <div class="head"><h3>History</h3><p id="history-note"></p></div>
@@ -132,11 +140,11 @@
     <div class="head"><h3>Editions</h3><p>Share of tests passed for each yearly version of the language</p></div>
     <div class="controls"><div class="seg" id="edition-mode"></div></div>
     <div class="scroll panel"><table class="matrix" id="edition-table"></table></div>
-    <div class="scale" id="scale"></div>
+    <div class="scale"></div>
   </section>
 
-  <section class="inner" id="features">
-    <div class="head"><h3>Features and proposals</h3><p id="features-note"></p></div>
+  <section class="inner" id="test-features">
+    <div class="head"><h3>Features and proposals</h3><p id="test-features-note"></p></div>
     <div class="controls"><input type="search" id="feature-search" placeholder="Search features" aria-label="Search features" autocomplete="off" spellcheck="false"><div class="seg" id="feature-kind"></div></div>
     <div class="scroll panel"><table class="matrix" id="feature-table"></table></div>
     <button type="button" class="more" id="feature-more" hidden></button>

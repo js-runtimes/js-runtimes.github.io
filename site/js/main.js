@@ -1,4 +1,4 @@
-import { $, date, el, number, REFERENCE, segmented, share } from './ui.js';
+import { $, date, drawScale, el, number, REFERENCE, segmented, share } from './ui.js';
 import { arrange, byCategory, describe, projects } from './engines.js';
 import { filters } from './filters.js';
 import { tabs } from './tabs.js';
@@ -7,6 +7,7 @@ import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
 import { packages } from './packages.js';
+import { features, hasFeatures } from './features.js';
 import { about, addressOf } from './about.js';
 import { limits } from './limits.js';
 import { overview } from './overview.js';
@@ -14,7 +15,7 @@ import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
-import { editions, features } from './coverage.js';
+import { editions, testFeatures } from './coverage.js';
 
 const get = async name => {
   const response = await fetch(`view/${name}.json`);
@@ -67,14 +68,15 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 
 // A line needs two days.
 const hasHistory = history.days.length > 1;
-for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
+for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
-const sections = [overview(state, data), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+const sections = [overview(state, data), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
 $('flags').hidden = !engines.some(e => e.experimental);
 segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawFilters(); drawAll(); });
 drawAll();
+document.querySelectorAll('.scale').forEach(drawScale);
 tabs(document.querySelectorAll('nav.tabs'));
 
 $('theme').onclick = () => {

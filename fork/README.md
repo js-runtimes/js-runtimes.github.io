@@ -71,7 +71,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 
 `.github/workflows/programs.yml` looks once a day which engines or programs changed (`fork/bench/plan.mjs`) and
 measures only those, with V8 on the same machine. All others keep their newest results (`fork/bench/merge.mjs`). The
-programs in `fork/bench/programs` are made of npm packages. Measured is how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
+programs in `fork/bench/programs` are made of npm packages, and `fork/bench/octane.mjs` downloads eight parts of the benchmark Octane, whose geometric mean is the speed on the first tab. Measured is how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
 bundles each into one file, the same for all engines, and the result must be V8's. V8 also runs with a lower tier as its
 highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a trial.
 
@@ -81,7 +81,9 @@ highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a t
 into one file with its package and stand-ins for the parts of Node.js that it loads (`fork/npm/node`), and writes down
 what Node prints for it. `.github/workflows/packages.yml` lets every engine that changed run all of them once a day
 (`fork/npm/check.mjs`): a package works if the engine prints the same. "Run workflow" with names of engines runs those
-again, as a trial if you tick that. To take a newer version of a package, change `fork/npm/package.json`.
+again, as a trial if you tick that. The same run tries `fork/features`: small programs that print `result true` if the
+engine has a feature. One that starts with `// memory below 300 MB` shows by its peak memory whether objects are freed.
+Their names and texts are in `site/js/features.js`. To take a newer version of a package, change `fork/npm/package.json`.
 
 ## What the page says about the runtimes
 

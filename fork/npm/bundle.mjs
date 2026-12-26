@@ -1,8 +1,9 @@
 // Puts each program of uses.mjs and its package into one file that every engine gets, and writes the right answers, which
 // are Node's with the same file: node bundle.mjs <output folder> [package ...]
+// Without names it also adds the programs of fork/features, which print `result true` if the engine has the feature.
 import { spawnSync } from 'node:child_process';
 import { build } from 'esbuild';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { builtinModules } from 'node:module';
 import { join, resolve } from 'node:path';
 import uses from './uses.mjs';
@@ -39,6 +40,12 @@ const main = name => `
   // NightMonkey loads the package while it compiles, as in fork/bench/bundle.mjs
   if (globalThis.onlyLoad) globalThis.program = program; else program();
 `;
+
+const features = join(import.meta.dirname, '../features');
+if (!wanted.length) for (const file of readdirSync(features)) {
+  copyFileSync(join(features, file), join(out, `feature-${file}`));
+  writeFileSync(join(out, `feature-${file.replace('.js', '.answer')}`), 'true');
+}
 
 await Promise.all((wanted.length ? wanted : Object.keys(uses)).map(async name => {
   const file = join(out, `${name.replace('/', '_')}.js`);
