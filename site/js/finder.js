@@ -4,6 +4,10 @@ import { logo } from './logos.js';
 
 const has = (engine, group, value) => !!engine.groups[group]?.includes(value);
 
+/** A subset can run existing code too if it aims at that of npm or Node.js. */
+const runsExisting = (engine, language) => has(engine, 'accepts', language) || (has(engine, 'accepts', `${language}-subset`) && engine.groups.compatible.length > 0);
+const runsPackages = engine => has(engine, 'accepts', 'js') || has(engine, 'compatible', 'npm');
+
 /**
  * Each answer: [ id, label, which runtimes it leaves, hint ]. The third one also gets the answers so far, and what tells
  * how much an engine ships. Questions with `when` come up only then, those with `several` take more than one answer, but
@@ -19,10 +23,10 @@ const questions = [
     ['none', 'No, only new code', () => true],
     ['own', 'Yes, our own code', (e, { language }) => {
       const written = (language ?? []).filter(x => x !== 'new');
-      return written.length ? written.every(x => has(e, 'accepts', x)) : has(e, 'accepts', 'js') || has(e, 'accepts', 'ts');
-    }],
-    ['npm', 'Yes, npm packages', e => has(e, 'compatible', 'npm')],
-    ['node', 'Yes, programs for Node.js', e => has(e, 'compatible', 'node')],
+      return written.length ? written.every(x => runsExisting(e, x)) : runsExisting(e, 'js') || runsExisting(e, 'ts');
+    }, 'All that take the whole language, and the subsets that aim at existing code, which may need changes.'],
+    ['npm', 'Yes, npm packages', e => runsPackages(e), 'All that take the whole of JavaScript run the code of packages, after a bundler where they don\'t load packages themselves. The filter “npm” below shows the ones that aim at packages.'],
+    ['node', 'Yes, programs for Node.js', e => has(e, 'compatible', 'node') || e.id === 'v8', 'All that aim at offering Node\'s modules, and V8, on which Node.js itself runs.'],
   ] },
   { id: 'target', text: 'What should come out?', answers: [
     ['source', 'Nothing, it runs the source', e => has(e, 'runs', 'interpreter') && !has(e, 'runs', 'aot') && !e.groups.output],
@@ -55,7 +59,7 @@ const questions = [
     ['01', 'Below 100 kB', (e, _, shipped) => shipped(e) < 1e5],
   ] },
 ];
-const FEW = 6;
+const FEW = 10;
 
 /** `showOnly(ids)` switches all other engines of the page off. */
 export const finder = (state, { summary, programs, packages }, showOnly) => {
@@ -111,7 +115,7 @@ export const finder = (state, { summary, programs, packages }, showOnly) => {
     const shown = all ? fits : fits.slice(0, FEW);
     const best = Object.fromEntries(Object.entries(columns).map(([id, column]) => { const values = shown.map(column.value).filter(x => x !== undefined); return [id, values.length > 1 ? Math[column.more ? 'max' : 'min'](...values) : undefined]; }));
 
-    $('finder-count').textContent = fits.length === 1 ? 'One runtime fits' : `${fits.length || 'No'} runtimes fit`;
+    $('finder-count').textContent = (fits.length === 1 ? 'One runtime fits' : `${fits.length || 'No'} runtimes fit`) + (shown.length < fits.length ? `, the first ${shown.length} are shown` : '');
     // without a match, the answers that stand in the way
     const without = fits.length ? [] : asked.filter(({ id }) => answers[id] && fitting({ ...answers, [id]: undefined }).length);
     $('finder-none').hidden = !!fits.length;

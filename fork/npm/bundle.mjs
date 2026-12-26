@@ -31,9 +31,13 @@ const main = name => `
   import * as used from '${name}';
   const use = ${uses[name]};
   const print = result => console.log('result ' + JSON.stringify(result));
-  const result = use(used);
-  if (result && typeof result.then === 'function') result.then(print, error => { console.log('failed ' + error); throw error; });
-  else print(result);
+  const program = () => {
+    const result = use(used);
+    if (result && typeof result.then === 'function') return result.then(print, error => { console.log('failed ' + error); throw error; });
+    print(result);
+  };
+  // NightMonkey loads the package while it compiles, as in fork/bench/bundle.mjs
+  if (globalThis.onlyLoad) globalThis.program = program; else program();
 `;
 
 await Promise.all((wanted.length ? wanted : Object.keys(uses)).map(async name => {
