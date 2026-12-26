@@ -36,8 +36,8 @@ const main = name => `
 await Promise.all(names.map(name => build({
   stdin: { contents: main(name), resolveDir: programs, sourcefile: 'main.js' },
   bundle: true, format: 'iife', target: 'es2022', platform: 'browser', legalComments: 'none', charset: 'utf8',
-  define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}' },
-  // no engine here is a browser or Node.js
+  define: { 'process.env.NODE_ENV': '"production"', 'process.env': '{}', 'process.browser': 'true' },
+  // no engine here is a browser or Node.js, although some have a `process`, for which TypeScript would load Node's modules
   alias: { 'node:path': 'path-browserify' }, // for ESLint
   banner: { js: 'var started = Date.now();' },
   outfile: join(out, `${name}.js`),

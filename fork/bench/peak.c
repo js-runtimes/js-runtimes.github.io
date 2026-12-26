@@ -23,6 +23,9 @@ int main(int count, char **arguments) {
   if (!child) {
     setpgid(0, 0);
     alarm(0);
+    // out of memory, the machine ends this program and not the job that measures
+    FILE *score = fopen("/proc/self/oom_score_adj", "w");
+    if (score) { fputs("1000", score); fclose(score); }
     execvp(arguments[3], arguments + 3);
     perror(arguments[3]);
     _exit(127);
