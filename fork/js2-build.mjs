@@ -3,12 +3,10 @@
 // the program for Wasmtime.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { basename, delimiter, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 
 const [ target, source, program, ...options ] = process.argv.slice(2);
 const js2 = 'tools/js2/node_modules/@loopdive/js2/dist';
-// js2 optimizes with Binaryen, which setup.mjs installs beside it, but looks for it only on the path and where it is called
-process.env.PATH = [ resolve('tools/js2/node_modules/.bin'), process.env.PATH ].join(delimiter);
 const folder = dirname(program), name = basename(source, '.js');
 const step = (command, args) => {
   const { status } = spawnSync(command, args, { stdio: 'inherit' });

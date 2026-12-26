@@ -17,7 +17,7 @@ const BUILT_HERE = [ 'njs', 'xs' ];
 const versions = {};
 for (const engine of new Set([ 'v8', ...wanted.map(installedAs) ])) {
   if (engine === 'js2') {
-    $(`npm install --no-fund --no-audit --prefix tools/js2 "${folder}/js2.tgz" binaryen@132.0.0`);
+    $(`npm install --no-fund --no-audit --prefix tools/js2 "${folder}/js2.tgz"`);
     versions.js2 = newest.js2;
   } else {
     process.env.ENGINE_VERSION = newest[engine];
