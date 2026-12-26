@@ -7,5 +7,5 @@ export const resultOf = (programs, program, id) => {
 /** How much an engine ships for a program of one line: with the runtime it needs, for WebAssembly without the host. */
 export const shippedBy = programs => e => {
   const result = resultOf(programs, 'hello', e.id);
-  return result && result.module + (e.groups.output?.includes('wasm') ? 0 : result.runtime);
+  return result && result.module + (e.groups.output?.[0] === 'wasm' ? 0 : result.runtime);
 };

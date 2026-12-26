@@ -67,7 +67,7 @@ const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('e
 const wasmVersion = ({ output, wasm = [] }) => (output?.includes('wasm') ? (wasm.includes('gc') || wasm.includes('exceptions') ? 3 : 2) : undefined);
 
 /** What must run the modules: any host with WASI, a JavaScript engine around them, or a certain one. Not known for all. */
-const hosts = { js2: 'wasi', js2_linear: 'wasi', javy: 'wasi', nightmonkey: 'wasi', ...Object.fromEntries(Object.entries(unscored).map(([id, { host }]) => [id, host])) };
+const hosts = { js2: 'wasi', js2_linear: 'wasi', javy: 'wasi', nightmonkey: 'wasi', porffor: 'toolkit', perry: 'js', scriptc: 'program', ...Object.fromEntries(Object.entries(unscored).map(([id, { host }]) => [id, host])) };
 /** The engine that is a part of what a compiler builds. */
 const inside = { bun_aot: 'JavaScriptCore', nightmonkey: 'SpiderMonkey', javy: 'QuickJS', chamois: 'its own', ibex: 'its own' };
 
@@ -77,23 +77,24 @@ const languages = {
 };
 
 /**
- * The groups that the filters use, after what each project says about itself. `output` and `wasm` are those of the build
- * that we measured, also where a compiler has other targets. An interpreter and a JIT compiler have no output. `wasm` holds
- * the features that Wasmtime must have for the modules that it built from our programs (tried in December 2026).
+ * The groups that the filters use, after what each project says about itself. `output` starts with the
+ * target that we measured, the others follow. An interpreter and a JIT compiler have no output. `wasm` holds
+ * the features that Wasmtime must have for the modules that it built from our programs (tried in December 2026,
+ * for scriptc after its documents).
  */
 const groups = {
   js2: compiler(['js', 'ts'], ['wasm'], ['gc', 'exceptions']),
   js2_linear: compiler(['js', 'ts'], ['wasm'], ['linear', 'exceptions', 'simd']),
   js2_native: compiler(['js', 'ts'], ['native']),
-  porffor: compiler(['js', 'ts'], ['native']),
+  porffor: compiler(['js', 'ts'], ['native', 'c', 'wasm'], ['linear', 'exceptions']),
   bun_aot: withEngine(compiler(['js', 'ts'], ['native'])),
   nightmonkey: withEngine(compiler(['js'], ['wasm'], ['linear'])),
-  perry: compiler(['ts-subset'], ['native']),
-  scriptc: compiler(['ts-subset'], ['native']),
-  visaljs: compiler(['js', 'ts'], ['native']),
+  perry: compiler(['ts-subset'], ['native', 'wasm'], ['linear']),
+  scriptc: compiler(['ts-subset'], ['native', 'wasm'], ['linear']),
+  visaljs: compiler(['js', 'ts'], ['native', 'c']),
   maligator: compiler(['js', 'ts'], ['native']),
-  tsn: compiler(['ts-subset'], ['native']),
-  chamois: withEngine(compiler(['js', 'ts'], ['native'])),
+  tsn: compiler(['ts-subset'], ['native', 'c']),
+  chamois: withEngine(compiler(['js', 'ts'], ['native', 'c'])),
   javy: { ...interpreter, output: ['wasm'], wasm: ['linear', 'simd'] },
   njs: { ...interpreter, accepts: ['js-subset'] },
   v8: jit, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,

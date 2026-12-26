@@ -6,13 +6,14 @@ const features = { linear: 'linear memory', gc: 'GC', exceptions: 'exceptions', 
 const hosts = {
   wasi: 'Any with WASI, no JavaScript needed',
   js: 'JavaScript around it: a browser or Node.js',
+  toolkit: 'With WASI, after the WASI SDK compiled its C',
   program: 'One with the functions that the program imports',
   zena: 'Wasmtime with Zena\'s own runner',
   wamr: 'WAMR, or in part Chrome and Node.js',
 };
 const languages = { js: 'JavaScript', ts: 'TypeScript', 'js-subset': 'A part of JavaScript', 'ts-subset': 'A subset of TypeScript', new: 'Only its own language' };
 
-const target = ({ output }) => (output ? output.map(x => ({ native: 'machine code', wasm: 'WebAssembly', net: '.NET' })[x]).join(', ') : 'none, it runs the source');
+const target = ({ output }) => (output ? output.map(x => ({ native: 'machine code', wasm: 'WebAssembly', c: 'C', cpp: 'C++', net: '.NET' })[x]).join(', ') : 'none, it runs the source');
 const sandbox = ({ id, groups: { output, runs = [] } }) => {
   if (id === 'xs') return 'Between modules with Compartments. Around the program only what the app offers';
   if (id === 'nish') return 'Around the program as WebAssembly. A build can refuse access to files, network and processes';
@@ -30,7 +31,7 @@ const columns = [
   ['JavaScript engine', ({ groups, inside }) => (inside ? `${inside} is inside` : groups.runs?.includes('aot') ? 'none' : 'it is one')],
   ['Sandbox', sandbox],
   ['Module of one line', (e, measured) => (measured?.compile ? size(measured.module) : e.groups.output ? undefined : 'the source itself')],
-  ['Engine or runtime', (e, measured) => measured && (measured.runtime ? `${size(measured.runtime)}${e.groups.output?.includes('wasm') ? ', the host Wasmtime' : ''}` : 'in the module')],
+  ['Engine or runtime', (e, measured) => measured && (measured.runtime ? `${size(measured.runtime)}${e.groups.output?.[0] === 'wasm' ? ', the host Wasmtime' : ''}` : 'in the module')],
 ];
 
 /** The limits that decide most often, in a few words. */

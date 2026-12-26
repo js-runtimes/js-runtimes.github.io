@@ -30,6 +30,7 @@ export const questions = [
     ['source', 'Nothing, run the source', e => has(e, 'runs', 'interpreter') && !has(e, 'runs', 'aot') && !e.groups.output],
     ['native', 'A native program', e => has(e, 'output', 'native')],
     ['wasm', 'WebAssembly', e => has(e, 'output', 'wasm')],
+    ['c', 'C or C++', e => has(e, 'output', 'c') || has(e, 'output', 'cpp'), 'Source code that you can compile for any platform with its own tools. Only compilers that hand it out, not those that use C inside.'],
   ] },
   { id: 'host', text: 'What is missing in the host?', part: true, several: true, when: ({ target }) => target?.includes('wasm'), answers: [
     ['3', 'WebAssembly 3.0', e => e.wasmVersion <= 2, 'Leaves the compilers that need neither garbage collection nor exceptions.'],
