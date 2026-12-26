@@ -60,6 +60,11 @@ const withEngine = groups => ({ ...groups, runs: ['aot', 'engine', 'interpreter'
 /** Whether what a compiler builds runs without a JavaScript engine. */
 const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('engine') ? ['yes'] : []);
 
+/** JavaScript or TypeScript, and of TypeScript whether it is only a subset or a new language that comes from it. */
+const languages = {
+  js: ['javascript'], 'js-subset': ['javascript'], ts: ['typescript'], 'ts-subset': ['typescript', 'subset'], new: ['typescript', 'new'],
+};
+
 /**
  * The groups that the filters use, after what each project says about itself. `output` and `wasm` are those of the build
  * that we measured, also where a compiler has other targets. An interpreter and a JIT compiler have no output. `wasm` holds
@@ -72,14 +77,14 @@ const groups = {
   porffor: compiler(['js', 'ts'], ['native']),
   bun_aot: withEngine(compiler(['js', 'ts'], ['native'])),
   nightmonkey: withEngine(compiler(['js'], ['wasm'], ['linear'])),
-  perry: compiler(['ts', 'subset'], ['native']),
-  scriptc: compiler(['ts', 'subset'], ['native']),
+  perry: compiler(['ts-subset'], ['native']),
+  scriptc: compiler(['ts-subset'], ['native']),
   visaljs: compiler(['js', 'ts'], ['native']),
   maligator: compiler(['js', 'ts'], ['native']),
-  tsn: compiler(['ts', 'subset'], ['native']),
+  tsn: compiler(['ts-subset'], ['native']),
   chamois: withEngine(compiler(['js', 'ts'], ['native'])),
   javy: { ...interpreter, output: ['wasm'], wasm: ['linear', 'simd'] },
-  njs: { ...interpreter, accepts: ['subset'] },
+  njs: { ...interpreter, accepts: ['js-subset'] },
   v8: jit, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
   boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
   ...Object.fromEntries(Object.entries(unscored).map(([id, { runs = ['aot'], accepts, output, wasm }]) => [id, { runs, accepts: [accepts], output, wasm }])),
@@ -117,16 +122,16 @@ export const projects = {
 
 /**
  * What the projects aim or claim to be compatible with, by their own documents of December 2026, whatever our results say:
- * programs with npm packages, and Node.js with its modules. For ECMAScript see `accepts`: all that is not a subset.
+ * programs with npm packages, and Node.js with its modules. For ECMAScript see `accepts`: all that take `js`.
  */
 const compatible = {
   npm: ['bun', 'bun_aot', 'chamois', 'js2', 'js2_linear', 'js2_native', 'maligator', 'perry', 'porffor', 'scriptc', 'tsn', 'visaljs'],
   node: ['bun', 'bun_aot', 'maligator', 'perry', 'scriptc', 'tsn', 'visaljs'],
 };
 
-const lists = { engines: 'JavaScript engines', interpreters: 'Interpreters', compilers: 'AOT compilers', others: 'Subsets and derivatives' };
+const lists = { engines: 'JavaScript engines', interpreters: 'Interpreters', compilers: 'AOT compilers', subsets: 'Subsets', languages: 'New languages' };
 const listOf = ({ runs = [], accepts = [] }) => {
-  if (runs.includes('aot')) return accepts.includes('subset') || accepts.includes('own') ? 'others' : 'compilers';
+  if (runs.includes('aot')) return accepts.includes('new') ? 'languages' : accepts.some(x => x.endsWith('-subset')) ? 'subsets' : 'compilers';
   return runs.includes('jit') ? 'engines' : 'interpreters';
 };
 /** The engines by category as [ title, engines ], the ones with the most `stars(id)` first. */
@@ -143,6 +148,6 @@ export const describe = id => {
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    list: listOf(own), reason: unscored[base]?.reason, groups: { ...own, standalone: standalone(own), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
+    list: listOf(own), reason: unscored[base]?.reason, groups: { ...own, standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };

@@ -3,7 +3,7 @@
 import { $, categories, el, swatch } from './ui.js';
 import { byCategory } from './engines.js';
 
-/** Groups of [ filter, value, label, explanation ] under a title. */
+/** Groups of [ filter, value, label, explanation, class ] under a title. The class `part` is for parts of the one before. */
 const switches = {
   Kind: ['engine', 'interpreter', 'jit', 'aot'].map(id => ['runs', id, ...categories[id]]),
   Compatibility: [
@@ -24,9 +24,10 @@ const switches = {
     ['wasm', 'threads', 'Threads', 'The modules can use threads and shared memory'],
   ],
   Language: [
-    ['accepts', 'ts', 'TypeScript', 'Takes TypeScript without another tool'],
-    ['accepts', 'subset', 'Subset', 'Leaves out parts of the language on purpose'],
-    ['accepts', 'own', 'Derivative', 'A language of its own that comes from TypeScript'],
+    ['language', 'javascript', 'JavaScript', 'Takes JavaScript, all of it or a part'],
+    ['language', 'typescript', 'TypeScript', 'Takes TypeScript without another tool, a part of it, or a language that comes from it'],
+    ['language', 'subset', 'Subset', 'Takes only a part of TypeScript', 'part'],
+    ['language', 'new', 'New language', 'A language of its own that comes from TypeScript', 'part'],
   ],
 };
 /** Draws the switches of `engines()` and returns which engines are switched off. */
@@ -55,7 +56,7 @@ export const engineSwitches = (engines, stars, onchange) => {
       el('div', { class: 'toggles' }, el('span', { text: 'Runtimes' }),
         el('button', { type: 'button', 'data-key': 'all', text: 'Show all', onclick: () => set(all, true) }),
         el('button', { type: 'button', 'data-key': 'none', text: 'Hide all', onclick: () => set(all, false) })),
-      ...Object.entries(switches).map(([title, group]) => el('div', { class: 'toggles' }, el('span', { text: title }), ...group.filter(x => fitting(x).length).map(x => button(fitting(x), { title: x[3], 'data-key': x[1] }, x[2])))));
+      ...Object.entries(switches).map(([title, group]) => el('div', { class: 'toggles' }, el('span', { text: title }), ...group.filter(x => fitting(x).length).map(x => button(fitting(x), { title: x[3], class: x[4], 'data-key': x[1] }, x[2])))));
     $('chips').replaceChildren(...byCategory(all, stars).map(([title, some]) => el('div', { class: 'list' }, el('span', { text: title }),
       el('div', {}, ...some.map(e => button([e], { 'data-key': e.id }, swatch(e), e.name))))));
     // the buttons are new ones, so the keyboard goes on where it was
