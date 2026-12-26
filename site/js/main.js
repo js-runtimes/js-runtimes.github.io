@@ -5,7 +5,8 @@ import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
 import { packages } from './packages.js';
-import { about } from './about.js';
+import { about, addressOf } from './about.js';
+import { finder } from './finder.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
@@ -30,7 +31,7 @@ const planned = Object.keys(projects).filter(id => !engines.some(e => e.id === i
 const project = liveProjects(known ?? { engines: {} }, () => drawAll());
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { hidden, draw: drawSwitches } = engineSwitches(() => [...available(), ...planned], id => project.about(id).stars, () => drawAll());
+const { hidden, draw: drawSwitches, showOnly } = engineSwitches(() => [...available(), ...planned], id => project.about(id).stars, () => drawAll());
 
 /** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
 let edition = 'all';
@@ -41,6 +42,9 @@ const state = {
   missing: () => byCategory([...available().filter(e => !e.ran), ...planned].filter(e => !hidden.has(e.id)), state.stars).flatMap(([, some]) => some),
   /** All engines that are switched on, without the ones with flags on. */
   listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(e => !hidden.has(e.id)),
+  /** The same, whether they are switched on or not. */
+  everyone: () => [...engines.filter(e => !e.experimental), ...planned],
+  address: addressOf,
   /** For an engine that has other results than those of test262. */
   visible: id => !hidden.has(id.startsWith(REFERENCE) ? REFERENCE : id),
   inEdition: name => edition === 'all' || (edition === 'ESNext' || name === 'ESNext' ? name === edition : editionNames.indexOf(name) <= editionNames.indexOf(edition)),
@@ -64,7 +68,7 @@ for (const node of document.querySelectorAll('#programs, [href="#programs"]')) n
 for (const node of document.querySelectorAll('#packages, [href="#packages"]')) node.hidden = !checked;
 for (const node of document.querySelectorAll('#speed, [href="#speed"]')) node.hidden = !summary.times;
 
-const sections = [ranking(state, data), about(state), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+const sections = [finder(state, data, showOnly), ranking(state, data), about(state), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
 $('flags').hidden = !engines.some(e => e.experimental);

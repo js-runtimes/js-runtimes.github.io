@@ -86,7 +86,8 @@ again, as a trial if you tick that. To take a newer version of a package, change
 ## What the page says about the runtimes
 
 The texts are in `site/js/about.js`, compilers without results and the reason in `site/js/unscored.js`, white logos in
-`site/logos`.
+`site/logos`. The questions at the top are in `site/js/finder.js`: each answer has a test on the groups of
+`site/js/engines.js`.
 
 ## Start a run
 

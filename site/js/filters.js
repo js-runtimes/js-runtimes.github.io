@@ -62,6 +62,12 @@ export const engineSwitches = (engines, stars, onchange) => {
     // the buttons are new ones, so the keyboard goes on where it was
     if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   };
+  /** Switches everything else off, or without names everything on. */
+  const showOnly = ids => {
+    const all = engines();
+    if (ids) set(all, false);
+    set(ids ? all.filter(({ id }) => ids.includes(id)) : all, true);
+  };
   draw();
-  return { hidden, draw };
+  return { hidden, draw, showOnly };
 };

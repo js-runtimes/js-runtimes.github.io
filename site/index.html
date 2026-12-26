@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ECMAScript Runtimes</title>
+<title>ECMAScript Runtimes: JS, TS and derivatives</title>
 <meta name="claude:search" content="Comparison of ECMAScript runtimes: engines, interpreters and ahead-of-time compilers. Rank them by conformance, module and runtime size, stars, downloads and last commit, compare speed and memory with real npm packages, and see the results of test262, the official test suite of ECMAScript, by edition, feature and test.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -15,7 +15,7 @@
 <header>
   <a class="mark" href="#top" aria-label="Back to the top"><i class="js"></i></a>
   <nav aria-label="Sections">
-    <a href="#ranking">Ranking</a><a href="#about">Runtimes</a><a href="#programs" hidden>Programs</a><a href="#packages" hidden>npm</a><a href="#conformance">Conformance</a>
+    <a href="#finder">Find</a><a href="#ranking">Ranking</a><a href="#about">Runtimes</a><a href="#programs" hidden>Programs</a><a href="#packages" hidden>npm</a><a href="#conformance">Conformance</a>
   </nav>
   <a class="icon" href="https://github.com/test262-fyi/data" aria-label="Data source on GitHub">
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg>
@@ -28,13 +28,22 @@
 <main id="top">
   <section class="hero">
     <div class="title">
-      <h1><i class="js"></i><span>ECMAScript <small>Runtimes</small></span></h1>
+      <h1><i class="js"></i><span>ECMAScript <small>Runtimes: <span>JS, TS and derivatives</span></small></span></h1>
       <p class="count"><strong id="total"></strong><span id="count-label">runtimes compared</span><small id="run"></small></p>
     </div>
     <div class="intro">
       <p id="finding"><b>Everything that runs ECMAScript, JavaScript, TypeScript:</b> Engines, interpreters, compilers, the full set or subsets and derivatives.</p>
-      <p class="actions"><a class="primary" href="#ranking">See the ranking <span aria-hidden="true">→</span></a><a href="#about">About the runtimes</a></p>
+      <p class="actions"><a class="primary" href="#finder">Find the right one <span aria-hidden="true">→</span></a><a href="#ranking">Ranking</a><a href="#about">About the runtimes</a></p>
     </div>
+  </section>
+
+  <section id="finder" aria-labelledby="finder-title">
+    <div class="head"><h2 id="finder-title">What are you looking for?</h2><p id="finder-count" role="status"></p></div>
+    <div id="finder-questions"></div>
+    <p id="finder-none" hidden></p>
+    <div class="scroll panel"><table class="matrix" id="finder-table"></table></div>
+    <div class="toggles" id="finder-actions"></div>
+    <p class="note">What a runtime takes and builds is what its project says. The numbers are measured, see below for how.</p>
   </section>
 
   <div class="controls filters" id="filters" role="group" aria-label="Switch all engines of a category on or off"></div>

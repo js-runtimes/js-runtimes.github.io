@@ -3,7 +3,7 @@ const HELPERS = 'Does not build the code that every test of test262 starts with'
 
 /**
  * Each: name, its GitHub repository, how it runs programs (`runs`), what it accepts, what it compiles to, the features of
- * WebAssembly that its modules need or can use, `reason`: why it has no score, and for the text about it `who`, `since`
+ * WebAssembly that its modules need or can use, `wasmVersion`: the lowest one that they run in, if the features don't tell, `reason`: why it has no score, and for the text about it `who`, `since`
  * and `text`.
  */
 export const unscored = {
@@ -18,7 +18,7 @@ export const unscored = {
   jawsm: { name: 'Jawsm', github: 'drogus/jawsm', accepts: 'js', output: ['wasm'], wasm: ['gc', 'exceptions'],
     reason: 'Not tried yet, it has to be built from source',
     who: 'drogus', since: 'Public since October 2024', text: 'An experiment in Rust that aims at all of JavaScript, compiled to WebAssembly with garbage collection and exceptions, without an interpreter.', site: 'https://github.com/drogus/jawsm' },
-  jz: { name: 'jz', github: 'dy/jz', npm: 'jz', accepts: 'js-subset', output: ['wasm'], wasm: ['linear', 'simd', 'threads', 'exceptions'],
+  jz: { name: 'jz', github: 'dy/jz', npm: 'jz', accepts: 'js-subset', output: ['wasm'], wasm: ['linear', 'simd', 'threads', 'exceptions'], wasmVersion: 2,
     reason: `${HELPERS}: String can't be used as a value`,
     who: 'dy', since: 'Public since November 2024', text: 'Compiles a subset of JavaScript for calculations, such as sound, images and simulations, to small and fast WebAssembly.', site: 'https://jz.js.org' },
   wasmnizer: { name: 'Wasmnizer-ts', github: 'web-devkits/Wasmnizer-ts', accepts: 'ts-subset', output: ['wasm'], wasm: ['gc', 'exceptions'],

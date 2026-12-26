@@ -60,6 +60,12 @@ const withEngine = groups => ({ ...groups, runs: ['aot', 'engine', 'interpreter'
 /** Whether what a compiler builds runs without a JavaScript engine. */
 const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('engine') ? ['yes'] : []);
 
+/**
+ * The version of WebAssembly that the modules need: 3.0 has garbage collection and exceptions, 2.0 SIMD and bulk memory,
+ * without which none of them runs (tried with Wasmtime in December 2026).
+ */
+const wasmVersion = ({ output, wasm = [] }) => (output?.includes('wasm') ? (wasm.includes('gc') || wasm.includes('exceptions') ? 3 : 2) : undefined);
+
 /** JavaScript or TypeScript, and of TypeScript whether it is only a subset or a new language that comes from it. */
 const languages = {
   js: ['javascript'], 'js-subset': ['javascript'], ts: ['typescript'], 'ts-subset': ['typescript', 'subset'], new: ['typescript', 'new'],
@@ -148,6 +154,6 @@ export const describe = id => {
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    list: listOf(own), reason: unscored[base]?.reason, groups: { ...own, standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
+    list: listOf(own), reason: unscored[base]?.reason, wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), groups: { ...own, standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };
