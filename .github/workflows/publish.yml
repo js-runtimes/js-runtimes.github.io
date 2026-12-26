@@ -7,6 +7,10 @@ on:
     paths: [ site/** ]
   schedule:
     - cron: '41 5 * * *' # for the downloads and stars of fork/projects.mjs
+  # A long run publishes with this file as it was when the run began. This puts the newest page back in place.
+  workflow_run:
+    workflows: [ test262 results, other engines, real programs, npm packages ]
+    types: [ completed ]
   workflow_dispatch:
     inputs:
       about:
@@ -51,6 +55,8 @@ jobs:
             echo "about=$(jq -c '{js2Commit, test262Revision, official, runUrl}' <<< "$about")"
           } | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
+        with:
+          ref: fork-pages # the newest page, not the one from when a long run began
       - uses: actions/checkout@v5
         with:
           repository: tc39/test262
