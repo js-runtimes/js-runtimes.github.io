@@ -101,6 +101,7 @@ jobs:
             if jq -e --arg name "$name" 'has($name)' results/versions.json > /dev/null; then installed="$installed $engine"; fi
           done
           cd .test262-fyi
+          echo 1000 > /proc/self/oom_score_adj # out of memory, the machine ends a compiler and not the whole job
           node ../fork/bench/measure.mjs ../prepared '../results/${{ matrix.program }}.json' '${{ matrix.program }}' $installed
       - uses: actions/upload-artifact@v6
         with:
