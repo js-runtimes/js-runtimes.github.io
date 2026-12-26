@@ -13,14 +13,15 @@ const { componentize } = await import(pathToFileURL(resolve('tools/nightmonkey/n
 
 const options = { worldName: 'test', disableFeatures: [ 'http', 'fetch-event' ], enableNightmonkey: true };
 const source = kind === 'module' ? '' : readFileSync(test, 'utf8');
+const loadsPackages = kind === 'packages' && source.includes('onlyLoad'); // the programs of fork/features have none
 const build = kind === 'module'
   ? () => componentize({ ...options, sourcePath: resolve(test), witWorld: 'package test:test; world test {}' })
   : () => componentize(`
-      ${kind === 'packages' ? `globalThis.onlyLoad = true;\n${source}\nconst start = globalThis.program;` : `const start = (0, eval)(${JSON.stringify(`(function () {${source}\n})`)});`}
+      ${loadsPackages ? `globalThis.onlyLoad = true;\n${source}\nconst start = globalThis.program;` : `const start = (0, eval)(${JSON.stringify(`(function () {${source}\n})`)});`}
       export async function run() {
         try {
           await start.call(globalThis);
-          await new Promise(resolve => setTimeout(resolve)); // the promises of the test
+          await new Promise(resolve => setTimeout(resolve${kind === 'packages' ? ', 100' : ''})); // the promises and timers of the program
         } catch (error) {
           console.log('Uncaught ' + (error && error.name ? error.name + ': ' + error.message : 'error ' + String(error)));
         }
