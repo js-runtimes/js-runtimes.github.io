@@ -14,8 +14,9 @@ export const watchMemory = () => {
     execFile('ps', [ '-axo', 'pid=,rss=,command=' ], { maxBuffer: 16 * 1024 * 1024 }, (error, stdout) => {
       running = false;
       if (error) return;
-      for (const [ , pid, rss, file ] of stdout.matchAll(/^\s*(\d+)\s+(\d+)\s.*test262\/test\/(\S+)/gm)) {
-        if (+rss >= NOTED) large.add(file);
+      for (const [ , pid, rss, command, file ] of stdout.matchAll(/^\s*(\d+)\s+(\d+)\s+(.*)test262\/test\/(\S+)/gm)) {
+        // js2's compiler in the background also holds what earlier tests left behind
+        if (+rss >= NOTED && !command.startsWith('js2 ')) large.add(file);
         if (+rss < STOPPED) continue;
         console.error(`stopped at ${(rss / GB).toFixed(1)} GB: ${file}`);
         try {

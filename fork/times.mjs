@@ -5,7 +5,7 @@ import { cpus } from 'node:os';
 const LOG = 'times.jsonl';
 const TESTS = 'test262/test/';
 /** The time that test262.fyi gives a test, in ms. */
-const THEIR_LIMIT = 10_000;
+export const THEIR_LIMIT = 10_000;
 /** What our runs give each step of a test instead. */
 export const OUR_LIMIT = 120_000;
 
@@ -14,6 +14,7 @@ export const startTimes = () => writeFileSync(LOG, '');
 /**
  * One run of a test, in ms. `compile` is null for an engine that compiles while it runs.
  * `start` is the part of `compile` in which the engine started, null if it is not known.
+ * With a warm compiler `compile` is null too: that is not the time of a fresh start.
  */
 export const recordTimes = (path, compile, run, start = null) =>
   appendFileSync(LOG, JSON.stringify([ path.slice(TESTS.length), compile, run, start ]) + '\n');
@@ -39,8 +40,8 @@ const roundedMean = values => (values.length ? Math.round(mean(values)) : null);
 /** Leaves out the tests without a value; null if no test has one. */
 const summarize = values => (known(values).length ? { median: median(known(values)), mean: mean(known(values)) } : null);
 
-/** Adds to a results file: `times`, for each test [ compile, run, the longest run in all, start ], the tests over 1 GB, and when and on what it ran. */
-export const addTimes = (resultsFile, large) => {
+/** Adds to a results file: `times`, for each test [ compile, run, the longest run in all, start ], `timed`, the tests whose times count if not all do, the tests over 1 GB, and when and on what it ran. */
+export const addTimes = (resultsFile, large, timed) => {
   const runs = {};
   for (const line of readFileSync(LOG, 'utf8').split('\n').filter(Boolean)) {
     const [ file, ...steps ] = JSON.parse(line);
@@ -56,7 +57,7 @@ export const addTimes = (resultsFile, large) => {
       roundedMean(known(all.map(([ ,, start ]) => start)))
     ];
   }
-  writeFileSync(resultsFile, JSON.stringify({ ...JSON.parse(readFileSync(resultsFile, 'utf8')), times, large, measured: { at: Date.now(), system: cpus()[0].model } }));
+  writeFileSync(resultsFile, JSON.stringify({ ...JSON.parse(readFileSync(resultsFile, 'utf8')), times, timed, large, measured: { at: Date.now(), system: cpus()[0].model } }));
 };
 
 /** The results of an engine as test262.fyi would count them: a test that took more than 10 s or 1 GB failed. */
@@ -75,10 +76,11 @@ const REFERENCE = 'v8';
 export const compareTimes = (results, times, references) => {
   const engines = Object.keys(times);
   const passesOf = engine => results[`${engine}.json`].passes;
-  const files = Object.keys(passesOf(REFERENCE)).filter(file => engines.every(engine => file in passesOf(engine)));
+  const counted = engines.map(engine => new Set(times[engine].timed ?? Object.keys(passesOf(engine))));
+  const files = Object.keys(passesOf(REFERENCE)).filter(file => counted.every(tests => tests.has(file)));
 
   const describe = engine => {
-    const { seconds, measured } = times[engine], passes = passesOf(engine);
+    const { seconds, measured, timed } = times[engine], passes = passesOf(engine);
     const reference = references[engine] ?? times[REFERENCE].seconds;
     const common = files.filter(file => passes[file] && passesOf(REFERENCE)[file] && file in reference);
     const over = f => summarize(common.map(f));
@@ -95,7 +97,8 @@ export const compareTimes = (results, times, references) => {
       run: over(file => seconds[file][1]),
       v8: over(file => reference[file][1])?.median,
       unlimited: passed.length,
-      slowest: passed.sort((a, b) => both(b) - both(a)).slice(0, 20).map(file => [ file, seconds[file][0], seconds[file][1] ])
+      // without a compile time the test was quick
+      slowest: passed.filter(file => !timed || seconds[file][0] !== null).sort((a, b) => both(b) - both(a)).slice(0, 20).map(file => [ file, seconds[file][0], seconds[file][1] ])
     };
   };
   return { files: files.length, engines: Object.fromEntries(engines.map(engine => [ engine, describe(engine) ])) };

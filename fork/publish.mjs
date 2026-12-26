@@ -32,7 +32,7 @@ const joinParts = folder => {
   const results = {};
   for (const file of readdirSync(folder, { recursive: true }).filter(x => x.endsWith('.json') && !x.endsWith('about.json'))) {
     const engine = file.split('/').pop();
-    const { passes, time, times: seconds, large, measured, ...meta } = json(join(folder, file));
+    const { passes, time, times: seconds, timed, large, measured, ...meta } = json(join(folder, file));
     if (engine === 'reference.json') {
       const beside = readdirSync(join(folder, dirname(file))).find(x => x.endsWith('.json') && x !== engine).replace('.json', '');
       Object.assign(references[beside] ??= {}, seconds);
@@ -44,6 +44,7 @@ const joinParts = folder => {
     const own = times[engine.replace('.json', '')] ??= { seconds: {}, large: [], measured: [] };
     Object.assign(own.seconds, seconds);
     own.large.push(...large);
+    if (timed) (own.timed ??= []).push(...timed);
     if (measured) own.measured.push(measured);
   }
   return results;

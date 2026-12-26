@@ -5,8 +5,11 @@ import { $ } from '../util.js';
 
 const tests = 'test262/test';
 
-/** Keeps every `every`-th test, and of those the ones of part `part` of `parts`. Returns how many are left. */
-export default (every, part = 0, parts = 1) => {
+/**
+ * Keeps every `every`-th test, and of those the ones of part `part` of `parts`, without every `except`-th test if that is
+ * given. Returns how many are left.
+ */
+export default (every, part = 0, parts = 1, except = null) => {
   $('git -C test262 checkout -q -- test'); // what an earlier call removed
   const files = readdirSync(tests, { recursive: true })
     .filter(file => file.endsWith('.js') && !file.includes('_FIXTURE'))
@@ -14,7 +17,7 @@ export default (every, part = 0, parts = 1) => {
 
   let kept = 0;
   files.forEach((file, i) => {
-    if (i % every === 0 && (i / every) % parts === part) kept++;
+    if (i % every === 0 && (i / every) % parts === part && !(except && i % except === 0)) kept++;
       else rmSync(join(tests, file));
   });
 
