@@ -59,9 +59,11 @@ h1 > span { min-width: 0 }
 #finding { max-width: 27em; font-size: clamp(19px, 2.2vw, 24px); line-height: 1.4; color: var(--soft) }
 #finding b { font-weight: 500; color: var(--ink) }
 .actions { display: flex; flex-wrap: wrap; gap: 10px }
-.actions a { padding: 13px 22px; border: 1px solid var(--edge); font-weight: 500; text-decoration: none; white-space: nowrap }
-.actions a:hover { border-color: var(--faint) }
+.actions :is(a, button) { padding: 13px 22px; border: 1px solid var(--edge); font-weight: 500; text-decoration: none; white-space: nowrap }
+.actions :is(a, button):hover { border-color: var(--faint) }
 .actions .primary { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+#choose::after { content: '↓'; margin-left: 9px }
+#choose[aria-expanded=true]::after { content: '↑' }
 
 .tag { flex: none; padding: 0 5px; border: 1px solid var(--edge); color: var(--soft); font-size: 11px; font-style: normal }
 .asks > .ask, .asks > div > .ask { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 6px 24px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line) }
@@ -255,7 +257,7 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .pick .logo { display: none }
   .intro { padding-top: 26px }
   .count { text-align: left }
-  .actions a { flex: 1 0 auto; text-align: center }
+  .actions :is(a, button) { flex: 1 0 auto; text-align: center }
   .asks > .ask, .asks > div > .ask, .asks > .ask.part { grid-template-columns: minmax(0, 1fr) }
   .bar-top { flex-direction: column-reverse; align-items: stretch; gap: 0 }
   .bar-top p { padding-top: 8px }

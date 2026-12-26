@@ -54,7 +54,10 @@ export const filters = (engines, stars, shipped, onchange) => {
     if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   };
   $('reset').onclick = () => { for (const id in given) delete given[id]; hidden.clear(); changed(); };
+  const unfold = open => { $('finder').hidden = !open; $('choose').setAttribute('aria-expanded', String(open)); };
+  $('choose').onclick = () => unfold($('finder').hidden);
   // what is set has to be seen
+  unfold(hidden.size > 0 || Object.keys(given).length > 0 || window.location.hash === '#finder');
   if (questions.some(({ id, more }) => more && given[id])) $('questions-more').parentElement.open = true;
   draw();
   return { draw, shows: engine => !hidden.has(engine.id) && fits(engine, given, shipped) };
