@@ -49,6 +49,9 @@ const card = ({ firstCommitAt, stars }, engine) => {
 
 export const addressOf = id => (texts[id] ?? texts[id.split('_')[0]])[3];
 
+/** What the search looks through: the name, who is behind it and what it is, compiles to and is known for. */
+export const wordsOf = ({ id, name, about, groups }) => [name, about, ...(texts[id] ?? texts[id.split('_')[0]]).slice(0, 3), projects[id]?.github, ...(groups.runs ?? []).map(x => categories[x][0]), ...(groups.language ?? []), ...(groups.output ?? [])].join(' ').toLowerCase();
+
 /** A small text about each engine that is shown. */
 export const about = state => () => {
   const shown = state.listed().filter(({ id }) => id in texts);

@@ -30,7 +30,11 @@
     </div>
     <div class="intro">
       <p id="finding"><b>Everything that runs ECMAScript, JavaScript, TypeScript:</b> Engines, interpreters, compilers, the full set or subsets and derivatives.</p>
-      <p class="actions"><button class="primary" type="button" id="choose" aria-expanded="false" aria-controls="finder">Help me choose</button><a href="#overview">Compare all</a></p>
+      <p class="actions"><button class="primary" type="button" id="choose" aria-expanded="false" aria-controls="finder">Help me choose</button></p>
+    </div>
+    <div class="find" role="search">
+      <input type="search" id="find" placeholder="Search, such as Bun or Rust" aria-label="Search runtimes" autocomplete="off" spellcheck="false">
+      <button type="button" id="open-filter" aria-expanded="false" aria-controls="finder"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 4h13M4 8h8M6.5 12h3"/></svg>Filter<b id="filter-count" hidden></b></button>
     </div>
   </section>
 

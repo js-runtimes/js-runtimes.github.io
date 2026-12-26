@@ -42,6 +42,7 @@ export const overview = (state, { summary, programs, packages }) => {
           const x = column.value(e);
           return x === undefined ? el('td', { class: 'unknown', title: e.reason ?? 'Not measured yet', text: '–' }) : el('td', { class: x === best[id] && 's4', title: x === best[id] && 'The best of these' }, column.text(x), meter(x / full[id], !!column.more));
         })))));
+    if (!places.length) $('overview-table').replaceChildren(el('caption', { text: 'No runtime fits to all of this. “Start again” takes back the search and the filters.' }));
     $('overview-more').hidden = places.length <= FEW;
     $('overview-more').textContent = all ? 'Show fewer' : `Show all ${places.length}`;
   };

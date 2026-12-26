@@ -65,6 +65,13 @@ h1 > span { min-width: 0 }
 #choose::after { content: '↓'; margin-left: 9px }
 #choose[aria-expanded=true]::after { content: '↑' }
 
+.find { display: flex; gap: 10px; margin-top: 26px }
+.find input[type=search] { flex: 1 1 0; height: 52px; padding: 0 16px; font-size: 17px }
+.find button { flex: none; display: flex; align-items: center; gap: 9px; padding: 0 20px; background: var(--panel); border: 1px solid var(--edge); font-weight: 500 }
+.find button:hover { border-color: var(--ink) }
+.find button[aria-expanded=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink) }
+.find b { min-width: 20px; padding: 0 5px; background: var(--ink); color: var(--bg); font: 500 12px/20px var(--mono); text-align: center }
+caption { padding: 24px; color: var(--soft) }
 .tag { flex: none; padding: 0 5px; border: 1px solid var(--edge); color: var(--soft); font-size: 11px; font-style: normal }
 .asks > .ask, .asks > div > .ask { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 6px 24px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line) }
 .ask > span { font-weight: 500 }
