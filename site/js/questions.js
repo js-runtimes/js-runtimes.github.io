@@ -35,9 +35,11 @@ export const questions = [
     ['3', 'WebAssembly 3.0', e => e.wasmVersion <= 2, 'Leaves the compilers that need neither garbage collection nor exceptions.'],
     ['js', 'JavaScript', e => e.host === 'wasi', 'Leaves the compilers whose modules are known to need nothing but WASI, as in Wasmtime.'],
   ] },
+  { id: 'memory', text: 'Which memory should it use?', part: true, when: ({ target }) => target?.includes('wasm'), answers: [
+    ['gc', 'GC', e => has(e, 'wasm', 'gc'), 'The garbage collector of the host manages the objects.'],
+    ['linear', 'Linear memory', e => has(e, 'wasm', 'linear'), 'The modules manage their own memory, so any host can run them.'],
+  ] },
   { id: 'features', text: 'Which features should it use?', part: true, several: true, when: ({ target }) => target?.includes('wasm'), answers: [
-    ['linear', 'Linear memory', e => has(e, 'wasm', 'linear')],
-    ['gc', 'GC', e => has(e, 'wasm', 'gc')],
     ['exceptions', 'Exceptions', e => has(e, 'wasm', 'exceptions')],
     ['simd', 'SIMD', e => has(e, 'wasm', 'simd')],
     ['threads', 'Threads', e => has(e, 'wasm', 'threads'), 'Threads are not part of any version of WebAssembly, a host has them or not.'],

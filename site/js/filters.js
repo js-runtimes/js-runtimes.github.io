@@ -29,6 +29,18 @@ export const filters = (engines, stars, shipped, onchange) => {
   const fitting = answers => engines().filter(e => found(e) && fits(e, answers, shipped));
   const set = (some, on) => { for (const { id } of some) if (on) hidden.delete(id); else hidden.add(id); changed(); };
 
+  /** The questions that decide most are in the search bar too, as menus. Several answers at once are one more choice there. */
+  const menus = { language: 'Any', target: 'Any', memory: 'Don\'t care' };
+  const drawMenu = ([id, any]) => {
+    const { when, answers } = questions.find(x => x.id === id), menu = $(`pick-${id}`), value = given[id]?.join(',') ?? '';
+    const options = [['', any], ...answers.map(([answer, label]) => [answer, label])];
+    if (value.includes(',')) options.push([value, answers.filter(([answer]) => given[id].includes(answer)).map(x => x[1]).join(' and ')]);
+    menu.replaceChildren(...options.map(([answer, label]) => el('option', { value: answer, text: label })));
+    menu.value = value;
+    menu.parentElement.hidden = !!when && !when(given);
+  };
+  for (const id in menus) $(`pick-${id}`).onchange = ({ target }) => { if (target.value) given[id] = target.value.split(','); else delete given[id]; changed(); };
+
   const row = question => {
     const { id, text, part, several, alone, answers } = question, had = given[id] ?? [], hints = [...new Set(chosen(question, given).map(x => x[3]).filter(Boolean))];
     return el('div', { class: part ? 'ask part' : 'ask', role: 'group', 'aria-label': text }, el('span', { text }), el('div', {},
@@ -44,6 +56,8 @@ export const filters = (engines, stars, shipped, onchange) => {
   const draw = () => {
     const focused = document.activeElement?.dataset?.key;
     const asked = more => questions.filter(x => !!x.more === more && (!x.when || x.when(given)));
+    Object.entries(menus).forEach(drawMenu);
+    $('names').replaceChildren(...engines().map(({ name }) => el('option', { value: name })));
     $('questions').replaceChildren(...asked(false).map(row));
     $('questions-more').replaceChildren(...asked(true).map(row));
 
