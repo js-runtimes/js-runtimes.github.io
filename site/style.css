@@ -72,7 +72,7 @@ h1 small { display: block; margin-top: .4em; font-size: .645em; text-box: inheri
 .toggles button:hover { color: var(--ink) }
 .toggles button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
 .toggles button[aria-pressed=mixed] { background: linear-gradient(135deg, var(--ink) 0 10px, var(--panel) 10px); color: var(--ink); padding-left: 20px }
-.engines { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px 24px; align-items: center; justify-content: space-between; padding: 8px var(--gutter); background: var(--panel); border-block: 1px solid var(--line) }
+.engines { display: flex; gap: 8px 24px; align-items: center; justify-content: space-between; padding: 8px var(--gutter); background: var(--panel); border-block: 1px solid var(--line) }
 .scope { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; flex: none; max-width: 270px; color: var(--soft) }
 .scope label { display: flex; align-items: center; gap: 8px }
 .chips { min-width: 0; display: grid; gap: 5px }
@@ -94,7 +94,9 @@ h3 { font-size: 22px; font-weight: 600 }
 .inner-links { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 12px }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1px; padding: 1px }
 .cards article { box-shadow: 0 0 0 1px var(--line); display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; background: var(--panel); font-size: 14px }
-.cards h3 { display: flex; align-items: center; gap: 8px; font-size: 17px }
+.cards h4 { display: flex; align-items: center; gap: 8px; font-size: 17px }
+#about-list h3 { margin: 28px 0 12px }
+#about-list h3:first-child { margin-top: 0 }
 .cards .tags { display: flex; gap: 5px }
 .cards .by { margin-top: auto; color: var(--soft); font-size: 13px }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; color: var(--soft) }
@@ -154,9 +156,7 @@ summary { cursor: pointer; padding: 8px 0 }
 .note { max-width: 72ch; margin-top: 12px; color: var(--soft) }
 .note b { font-weight: 500; color: var(--ink) }
 #slowest-table { width: auto }
-#sources :is(th, td), #slowest-table :last-child:is(th, td), #unscored-table :is(th, td) { text-align: left }
-#unscored-table td { font: inherit }
-#unscored-table .why { min-width: 340px; white-space: normal }
+#sources :is(th, td), #slowest-table :last-child:is(th, td) { text-align: left }
 
 table { border-collapse: collapse; font-size: 14px; width: 100% }
 th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400; white-space: nowrap }

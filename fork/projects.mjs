@@ -4,18 +4,29 @@
 import { writeFileSync } from 'node:fs';
 import { projects } from '../site/js/engines.js';
 
-const json = async (url, headers = {}) => {
+const ask = async (url, headers = {}) => {
   const response = await fetch(url, { headers });
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return response.json();
+  return response;
 };
-const github = path => json(`https://api.github.com/repos/${path}`, { Authorization: `Bearer ${process.env.GH_TOKEN}` });
+const json = async (...question) => (await ask(...question)).json();
+const authorized = { Authorization: `Bearer ${process.env.GH_TOKEN}` };
+const github = path => json(`https://api.github.com/repos/${path}`, authorized);
+
+/** The newest and the first commit of a list with one commit on each page. */
+const commits = async (url, headers) => {
+  const response = await ask(url, headers);
+  const [ newest ] = await response.json();
+  const last = /<([^>]+)>; rel="last"/.exec(response.headers.get('link'))?.[1];
+  const [ first ] = last ? await json(last, headers) : [ newest ];
+  return { commitAt: newest.commit.committer.date, firstCommitAt: first.commit.author.date };
+};
 
 const about = async ({ github: repository, codeberg, npm }) => {
   const parts = await Promise.allSettled([
-    repository && Promise.all([ github(repository), github(`${repository}/commits?per_page=1`) ])
-      .then(([ { stargazers_count: stars, pushed_at: pushedAt }, [ { commit } ] ]) => ({ stars, pushedAt, commitAt: commit.committer.date })),
-    codeberg && json(`https://codeberg.org/api/v1/repos/${codeberg}/commits?limit=1&stat=false&files=false`).then(([ { commit } ]) => ({ commitAt: commit.committer.date })),
+    repository && github(repository).then(({ stargazers_count: stars, pushed_at: pushedAt }) => ({ stars, pushedAt })),
+    repository && commits(`https://api.github.com/repos/${repository}/commits?per_page=1`, authorized),
+    codeberg && commits(`https://codeberg.org/api/v1/repos/${codeberg}/commits?limit=1&stat=false&files=false`),
     npm && json(`https://api.npmjs.org/downloads/point/last-week/${npm}`).then(({ downloads }) => ({ downloads })),
   ]);
   for (const { reason } of parts) if (reason) console.log(`::warning::${reason.message}`);

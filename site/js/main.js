@@ -1,10 +1,9 @@
 import { $, date, el, number, REFERENCE, segmented, share } from './ui.js';
-import { describe, projects } from './engines.js';
+import { byCategory, describe, projects } from './engines.js';
 import { engineSwitches } from './filters.js';
 import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
-import { drawUnscored } from './unscored.js';
 import { about } from './about.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
@@ -27,24 +26,24 @@ const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(i
   .sort((a, b) => share(summary, b) - share(summary, a));
 /** Engines that have no results of test262 yet. */
 const planned = Object.keys(projects).filter(id => !engines.some(e => e.id === id)).map(describe);
+const project = liveProjects(known ?? { engines: {} }, () => drawAll());
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { hidden, draw: drawSwitches } = engineSwitches(() => [...available(), ...planned], () => drawAll());
+const { hidden, draw: drawSwitches } = engineSwitches(() => [...available(), ...planned], id => project.about(id).stars, () => drawAll());
 
 /** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
 let edition = 'all';
 const editionNames = summary.editions.map(({ name }) => name);
-const project = liveProjects(known ?? { engines: {} }, () => drawAll());
 const state = {
   engines,
   shown: () => available().filter(e => e.ran && !hidden.has(e.id)),
-  missing: () => [...available().filter(e => !e.ran), ...planned].filter(e => !hidden.has(e.id)),
+  missing: () => byCategory([...available().filter(e => !e.ran), ...planned].filter(e => !hidden.has(e.id)), state.stars).flatMap(([, some]) => some),
   /** All engines that are switched on, without the ones with flags on. */
   listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(e => !hidden.has(e.id)),
   /** For an engine that has other results than those of test262. */
   visible: id => !hidden.has(id.startsWith(REFERENCE) ? REFERENCE : id),
   inEdition: name => edition === 'all' || (edition === 'ESNext' || name === 'ESNext' ? name === edition : editionNames.indexOf(name) <= editionNames.indexOf(edition)),
-  project: project.about, signal: project.signal, refreshSignals: project.refresh,
+  stars: id => project.about(id).stars, project: project.about, signal: project.signal, refreshSignals: project.refresh,
 };
 $('edition').replaceChildren(el('option', { value: 'all', text: 'All tests' }), ...editionNames.filter(name => name !== 'ESNext').reverse().map(name => el('option', { value: name, text: `Up to ${name}` })), el('option', { value: 'ESNext', text: 'Only proposals' }));
 $('edition').onchange = event => { edition = event.target.value; drawAll(); redrawMap(); };
@@ -68,7 +67,6 @@ const drawAll = () => sections.forEach(draw => draw());
 
 $('flags').hidden = !engines.some(e => e.experimental);
 segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawSwitches(); drawAll(); });
-drawUnscored();
 drawAll();
 
 $('theme').onclick = () => {

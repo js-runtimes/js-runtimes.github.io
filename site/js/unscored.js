@@ -1,44 +1,69 @@
-// Ahead-of-time compilers that have no results here, and why. The groups are those of engines.js.
-import { $, el } from './ui.js';
-
-const github = path => `https://github.com/${path}`;
+// Compilers that have no results here, and why. What they aim at is after their own documents of December 2026.
 const HELPERS = 'Does not build the code that every test of test262 starts with';
 
-/** [ name, address, what it accepts, what it compiles to, Wasm memory, why it has no score ] */
-const compilers = [
-  ['AssemblyScript', github('AssemblyScript/assemblyscript'), 'own', 'wasm', 'linear', 'A language of its own in the style of TypeScript. The tests are not valid programs in it.'],
-  ['ChadScript', github('cs01/ChadScript'), 'subset', 'native', null, 'Not tried yet: not released, it has to be built from source.'],
-  ['geatsc', github('geastack/compiler'), 'subset', 'native', null, `${HELPERS}: it needs types to choose the representation of values.`],
-  ['GoodScript', github('fcapolini/goodscript'), 'subset', 'native', null, `${HELPERS}: "this" in functions and prototypes are left out on purpose.`],
-  ['Hop', github('manuel-serrano/hop'), 'js', 'native', null, 'Not tried yet: it has to be built from source.'],
-  ['Ibex', github('expo/ibex'), 'subset', 'native', null, 'Not tried yet: it has to be built from source. It compiles a strict subset of TypeScript, the rest runs in its virtual machine.'],
-  ['jawsm', github('drogus/jawsm'), 'js', 'wasm', 'gc', 'Not tried yet: it has to be built from source. Its authors call it experimental and report about 25% of test262.'],
-  ['jz', github('dy/jz'), 'subset', 'wasm', 'linear', `${HELPERS}: String can't be used as a value.`],
-  ['MakeCode (PXT)', github('microsoft/pxt'), 'subset', 'native', null, 'Compiles for microcontrollers only, and leaves out the dynamic features of JavaScript.'],
-  ['Nerd (NectarJS)', github('NectarJS/nectarjs'), 'subset', 'native', null, 'Not tried yet. It compiles a subset of JavaScript with additions.'],
-  ['nish', github('amritk/nish'), 'subset', 'native', null, `${HELPERS}: every value needs a type.`],
-  ['scriptw', 'https://www.npmjs.com/package/scriptw', 'subset', 'wasm', 'gc', `${HELPERS}: some types of functions are not supported.`],
-  ['SharpTS', github('nickna/SharpTS'), 'ts', 'other', null, 'Not tried yet. It compiles to .NET, and has an interpreter too.'],
-  ['Static Hermes', github('facebook/hermes'), 'js', 'native', null, 'Not tried yet: its native mode is still in development and has to be built from source.'],
-  ['Tsonic', github('tsoniclang/tsonic'), 'own', 'native', null, 'A language of its own with the syntax of TypeScript.'],
-  ['typeCAD HAL', github('typecad/hal'), 'subset', 'native', null, 'Compiles firmware through C++, not general programs.'],
-  ['TypeScriptCompiler', github('ASDAlexander77/TypeScriptCompiler'), 'subset', 'native wasm', 'linear', 'Not tried yet.'],
-  ['Wasmnizer-ts', github('web-devkits/Wasmnizer-ts'), 'subset', 'wasm', 'gc', 'Not tried yet. It compiles a strict subset of TypeScript, and dynamic types need functions of a host.'],
-  ['xbintsc', github('zy445566/xbintsc'), 'subset', 'native', null, `Builds the code that every test starts with, but functions with properties of their own, such as assert.sameValue, don't work.`],
-  ['Zena', github('elematic/zena'), 'own', 'wasm', 'gc', 'A language of its own that starts from the syntax of TypeScript.'],
-].map(([name, address, accepts, output, memory, reason]) => ({ name, address, reason, groups: {
-  accepts: [accepts], output: output.split(' '), memory: memory ? [memory] : [],
-} }));
-
-const names = {
-  js: 'JavaScript', ts: 'TypeScript', subset: 'a subset', own: 'its own language',
-  native: 'native code', wasm: 'WebAssembly', other: '.NET', linear: 'linear', gc: 'garbage collected',
-};
-const text = group => group.map(x => names[x]).join(', ') || '–';
-
-export const drawUnscored = () => {
-  $('unscored-table').replaceChildren(
-    el('thead', {}, el('tr', {}, ...['Compiler', 'Accepts', 'Compiles to', 'Wasm memory', 'Why it has no score'].map(title => el('th', { scope: 'col', text: title })))),
-    el('tbody', {}, ...compilers.map(({ name, address, reason, groups }) => el('tr', {}, el('th', { scope: 'row' }, el('a', { href: address, text: name })),
-      ...[groups.accepts, groups.output, groups.memory].map(group => el('td', { text: text(group) })), el('td', { class: 'why', text: reason })))));
+/**
+ * Each: name, its GitHub repository, how it runs programs (`runs`), what it accepts, what it compiles to, the features of
+ * WebAssembly that its modules need or can use, `reason`: why it has no score, and for the text about it `who`, `since`
+ * and `text`.
+ */
+export const unscored = {
+  assemblyscript: { name: 'AssemblyScript', github: 'AssemblyScript/assemblyscript', npm: 'assemblyscript', accepts: 'own', output: ['wasm'], wasm: ['linear', 'simd', 'threads'],
+    reason: 'A language of its own, the tests are not valid programs in it',
+    who: 'The AssemblyScript project', since: 'Public since September 2017', text: 'A language in the style of TypeScript for WebAssembly, with types such as i32 and f64. It makes small modules and gives control over memory.', site: 'https://www.assemblyscript.org' },
+  zena: { name: 'Zena', github: 'elematic/zena', accepts: 'own', output: ['wasm'], wasm: ['gc', 'simd', 'exceptions'],
+    reason: 'A language of its own, the tests are not valid programs in it',
+    who: 'Elematic', since: 'Public since November 2025', text: 'A language that starts from the syntax of TypeScript, with a sound type system, made for compact WebAssembly with garbage collection.', site: 'https://github.com/elematic/zena' },
+  typescript_compiler: { name: 'TypeScriptCompiler', github: 'ASDAlexander77/TypeScriptCompiler', runs: ['aot', 'jit'], accepts: 'subset', output: ['native', 'wasm'], wasm: ['linear'],
+    reason: 'Not tried yet', who: 'ASDAlexander77', since: 'Public since January 2021', text: 'Compiles TypeScript with LLVM to executables and WebAssembly, or runs it with a JIT compiler. Functions can run on graphics processors.', site: 'https://asdalexander77.github.io/TypeScriptCompiler/' },
+  jawsm: { name: 'Jawsm', github: 'drogus/jawsm', accepts: 'js', output: ['wasm'], wasm: ['gc', 'exceptions'],
+    reason: 'Not tried yet, it has to be built from source',
+    who: 'drogus', since: 'Public since October 2024', text: 'An experiment in Rust that aims at all of JavaScript, compiled to WebAssembly with garbage collection and exceptions, without an interpreter.', site: 'https://github.com/drogus/jawsm' },
+  jz: { name: 'jz', github: 'dy/jz', npm: 'jz', accepts: 'subset', output: ['wasm'], wasm: ['linear', 'simd', 'threads', 'exceptions'],
+    reason: `${HELPERS}: String can't be used as a value`,
+    who: 'dy', since: 'Public since November 2024', text: 'Compiles a subset of JavaScript for calculations, such as sound, images and simulations, to small and fast WebAssembly.', site: 'https://jz.js.org' },
+  wasmnizer: { name: 'Wasmnizer-ts', github: 'web-devkits/Wasmnizer-ts', accepts: 'subset', output: ['wasm'], wasm: ['gc', 'exceptions'],
+    reason: 'Not tried yet, dynamic types need functions of a host',
+    who: 'The web-devkits project', since: 'Public since September 2023', text: 'Compiles a strict subset of TypeScript to WebAssembly with garbage collection.', site: 'https://github.com/web-devkits/Wasmnizer-ts' },
+  scriptw: { name: 'scriptw', github: 'knervous/scriptc', npm: 'scriptw', accepts: 'subset', output: ['wasm'], wasm: ['gc', 'exceptions'],
+    reason: `${HELPERS}: some types of functions are not supported`,
+    who: 'knervous', since: 'First released in November 2026', text: 'A fork of scriptc that compiles to WebAssembly with garbage collection, for browsers and Node.js.', site: 'https://github.com/knervous/scriptc' },
+  static_hermes: { name: 'Static Hermes', github: 'facebook/hermes', accepts: 'js', output: ['native'],
+    reason: 'Not tried yet, its native mode has to be built from source',
+    who: 'Meta', since: 'In development, Hermes itself is public since 2019', text: 'The native mode of Hermes, the engine of React Native. It uses types where there are some, to compile JavaScript to machine code.', site: 'https://hermesengine.dev' },
+  makecode: { name: 'MakeCode (PXT)', github: 'microsoft/pxt', accepts: 'subset', output: ['native'],
+    reason: 'Compiles for microcontrollers only',
+    who: 'Microsoft', since: 'Public since January 2016', text: 'Editors for learning to program, with blocks and a subset of TypeScript that is compiled for boards such as the micro:bit.', site: 'https://makecode.com' },
+  sharpts: { name: 'SharpTS', github: 'nickna/SharpTS', runs: ['aot', 'interpreter'], accepts: 'ts', output: ['net'], compatible: ['npm', 'node'],
+    reason: 'Not tried yet',
+    who: 'nickna', since: 'Public since January 2026', text: 'Interprets TypeScript or compiles it to .NET, and programs can use the classes of .NET.', site: 'https://sharpts.dev' },
+  tsonic: { name: 'Tsonic', github: 'tsoniclang/tsonic', accepts: 'own', output: ['native'],
+    reason: 'A language of its own, the tests are not valid programs in it',
+    who: 'The Tsonic project', since: 'Public since November 2025', text: 'A language with the syntax of TypeScript, but with numbers of fixed width and ownership of memory.', site: 'https://github.com/tsoniclang/tsonic' },
+  ibex: { name: 'Ibex', github: 'expo/ibex', runs: ['aot', 'engine', 'interpreter'], accepts: 'subset', output: ['native'], compatible: ['node'],
+    reason: 'Not tried yet, it has to be built from source',
+    who: 'Expo', since: 'Public since December 2026', text: 'A virtual machine for TypeScript that shares its data with Rust. A strict subset is compiled to machine code, the rest is interpreted.', site: 'https://ibex.expo.dev' },
+  hop: { name: 'Hop', github: 'manuel-serrano/hop', accepts: 'js', output: ['native'],
+    reason: 'Not tried yet, it has to be built from source',
+    who: 'Manuel Serrano, Inria', since: 'On GitHub since August 2015', text: 'An environment for web applications whose server and browser parts are one program, with a compiler for JavaScript.', site: 'http://hop.inria.fr' },
+  geatsc: { name: 'geatsc', github: 'geastack/compiler', npm: '@geastack/compiler', accepts: 'subset', output: ['native'],
+    reason: `${HELPERS}: it needs types to choose the representation of values`,
+    who: 'GeaStack', since: 'Public since September 2026', text: 'Compiles typed TypeScript through C++ for microcontrollers, phones, desktops and servers.', site: 'https://geastack.com' },
+  xbintsc: { name: 'xbintsc', github: 'zy445566/xbintsc', npm: 'xbintsc', accepts: 'subset', output: ['native'],
+    reason: "Functions with properties of their own don't work, which every test needs",
+    who: 'zy445566', since: 'Public since September 2026', text: 'Compiles a practical subset of TypeScript through LLVM to one executable, and builds only what changed.', site: 'https://github.com/zy445566/xbintsc' },
+  chadscript: { name: 'ChadScript', github: 'cs01/ChadScript', accepts: 'subset', output: ['native'],
+    reason: 'Not released yet, it has to be built from source',
+    who: 'cs01', since: 'Public since November 2025', text: 'A subset of TypeScript that can be analyzed before it runs. Accepted programs are to behave exactly as in Node.js.', site: 'https://cs01.github.io/ChadScript/' },
+  nish: { name: 'nish', github: 'amritk/nish', npm: 'nish', accepts: 'subset', output: ['native', 'wasm'], wasm: ['linear'],
+    reason: `${HELPERS}: every value needs a type`,
+    who: 'amritk', since: 'Public since September 2026', text: 'A strictly static subset of TypeScript, compiled through LLVM without a garbage collector. The compiler is written in nish.', site: 'https://nishlang.com' },
+  typecad: { name: 'typeCAD HAL', github: 'typecad/hal', accepts: 'subset', output: ['native'],
+    reason: 'Compiles firmware, not general programs',
+    who: 'typeCAD', since: 'Public since September 2026', text: 'Firmware for microcontrollers in TypeScript, compiled through C++.', site: 'https://github.com/typecad/hal' },
+  goodscript: { name: 'GoodScript', github: 'fcapolini/goodscript', accepts: 'subset', output: ['native'],
+    reason: `${HELPERS}: it leaves out "this" in functions and prototypes on purpose`,
+    who: 'fcapolini', since: 'Public since December 2025', text: 'TypeScript without the parts of JavaScript that its author calls bad, compiled through C++ to one executable.', site: 'https://github.com/fcapolini/goodscript' },
+  nectarjs: { name: 'Nerd (NectarJS)', github: 'NectarJS/nectarjs', accepts: 'subset', output: ['native'], compatible: ['npm', 'node'],
+    reason: 'Not tried yet',
+    who: 'The NectarJS project', since: 'Before 2021', text: 'Compiles NerdLang, a part of JavaScript with additions, without a virtual machine or a garbage collector.', site: 'https://github.com/NectarJS/nectarjs' },
 };

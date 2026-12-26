@@ -1,5 +1,7 @@
 // Names, colours and one-line descriptions of the engines. An engine keeps its colour everywhere; the ones that are
 // no longer tested are gray. An _exp engine is its base engine with experimental flags.
+import { unscored } from './unscored.js';
+
 const abbreviations = { sm: 'SM', jsc: 'JSC', v8_maglev: 'Maglev', v8_sparkplug: 'Sparkplug', v8_ignition: 'Ignition' };
 
 const known = {
@@ -41,27 +43,29 @@ const known = {
   babel: ['Babel', 'compiled to ES5'],
   swc: ['SWC', 'compiled to ES5'],
   sucrase: ['Sucrase', 'compiled to ES5'],
+  ...Object.fromEntries(Object.entries(unscored).map(([id, { name, reason }]) => [id, [name, reason]])),
 };
 
 /** More colours, darker and paler than the named ones. */
 const hue = degrees => `light-dark(oklch(48% 0.1 ${degrees}), oklch(80% 0.09 ${degrees}))`;
-const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs', 'js2_linear', 'js2_native'];
+const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs', 'js2_linear', 'js2_native', ...Object.keys(unscored)];
 
 const interpreter = { runs: ['engine', 'interpreter'], accepts: ['js'] };
 const jit = { runs: ['engine', 'interpreter', 'jit'], accepts: ['js'] };
-const compiler = (accepts, output, memory) => ({ runs: ['aot'], accepts, output, ...(memory && { memory }) });
+const compiler = (accepts, output, wasm) => ({ runs: ['aot'], accepts, output, ...(wasm && { wasm }) });
 /** A compiler whose programs hold a JavaScript engine: JavaScriptCore, SpiderMonkey or an interpreter of its own. */
 const withEngine = groups => ({ ...groups, runs: ['aot', 'engine', 'interpreter'] });
 /** Whether what a compiler builds runs without a JavaScript engine. */
 const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('engine') ? ['yes'] : []);
 
 /**
- * The groups that the filters use, after what each project says about itself. `output` and `memory` are those of the
- * build that we measured, also where a compiler has other targets. An interpreter and a JIT compiler have no output.
+ * The groups that the filters use, after what each project says about itself. `output` and `wasm` are those of the build
+ * that we measured, also where a compiler has other targets. An interpreter and a JIT compiler have no output. `wasm` holds
+ * the features that Wasmtime must have for the modules that it built from our programs (tried in December 2026).
  */
 const groups = {
-  js2: compiler(['js', 'ts'], ['wasm'], ['gc']),
-  js2_linear: compiler(['js', 'ts'], ['wasm'], ['linear']),
+  js2: compiler(['js', 'ts'], ['wasm'], ['gc', 'exceptions']),
+  js2_linear: compiler(['js', 'ts'], ['wasm'], ['linear', 'exceptions', 'simd']),
   js2_native: compiler(['js', 'ts'], ['native']),
   porffor: compiler(['js', 'ts'], ['native']),
   bun_aot: withEngine(compiler(['js', 'ts'], ['native'])),
@@ -72,10 +76,11 @@ const groups = {
   maligator: compiler(['js', 'ts'], ['native']),
   tsn: compiler(['ts', 'subset'], ['native']),
   chamois: withEngine(compiler(['js', 'ts'], ['native'])),
-  javy: { ...interpreter, output: ['wasm'], memory: ['linear'] },
+  javy: { ...interpreter, output: ['wasm'], wasm: ['linear', 'simd'] },
   njs: { ...interpreter, accepts: ['subset'] },
   v8: jit, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
   boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
+  ...Object.fromEntries(Object.entries(unscored).map(([id, { runs = ['aot'], accepts, output, wasm }]) => [id, { runs, accepts: [accepts], output, wasm }])),
 };
 
 /** Where the projects are: on GitHub or Codeberg, and on npm where that is a way to install the engine itself. */
@@ -105,6 +110,7 @@ export const projects = {
   chamois: { github: 'tsapeta/chamois', npm: 'chamois' },
   nightmonkey: { github: 'bytecodealliance/nightmonkey' },
   javy: { github: 'bytecodealliance/javy' },
+  ...Object.fromEntries(Object.entries(unscored).map(([id, { github, npm }]) => [id, { github, npm }])),
 };
 
 /**
@@ -116,15 +122,25 @@ const compatible = {
   node: ['bun', 'bun_aot', 'maligator', 'perry', 'scriptc', 'tsn', 'visaljs'],
 };
 
+const lists = { engines: 'JavaScript engines', interpreters: 'Interpreters', compilers: 'AOT compilers', others: 'Subsets and derivatives' };
+const listOf = ({ runs = [], accepts = [] }) => {
+  if (runs.includes('aot')) return accepts.includes('subset') || accepts.includes('own') ? 'others' : 'compilers';
+  return runs.includes('jit') ? 'engines' : 'interpreters';
+};
+/** The engines by category as [ title, engines ], the ones with the most `stars(id)` first. */
+export const byCategory = (engines, stars) => Object.entries(lists)
+  .map(([key, title]) => [title, engines.filter(e => e.list === key).sort((a, b) => (stars(b.id) ?? 0) - (stars(a.id) ?? 0) || a.name.localeCompare(b.name))])
+  .filter(([, some]) => some.length);
+
 export const describe = id => {
   const experimental = id.endsWith('_exp');
   const base = experimental ? id.slice(0, -4) : id;
   const [name, about, colour] = known[base] ?? [id, ''], own = groups[base] ?? {};
   // neighbours in the list get hues that are far apart
-  const other = others.indexOf(base), hues = (other * 7 * 360) / others.length;
+  const other = others.indexOf(base), hues = other * 137.5;
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    groups: { ...own, standalone: standalone(own), compatible: Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
+    list: listOf(own), reason: unscored[base]?.reason, groups: { ...own, standalone: standalone(own), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };

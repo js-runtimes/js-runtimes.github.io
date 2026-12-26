@@ -1,5 +1,7 @@
 // Who is behind each runtime, since when, and what it is known for, after what the projects say about themselves.
-import { $, categories, el, swatch } from './ui.js';
+import { $, categories, date, el, swatch } from './ui.js';
+import { byCategory } from './engines.js';
+import { unscored } from './unscored.js';
 
 /** [ who, since when, highlights, address, name of the address ] */
 const texts = {
@@ -28,18 +30,21 @@ const texts = {
   nightmonkey: ['The Bytecode Alliance', 'Public since September 2026', 'Compiles to WebAssembly on top of SpiderMonkey, which stays in the module for what the compiler leaves out. It predicts the types without running the program.', 'https://github.com/bytecodealliance/nightmonkey', 'GitHub'],
 };
 
+for (const [id, { who, since, text, site }] of Object.entries(unscored)) texts[id] = [who, since, text, site, new URL(site).host.replace(/^www\./, '').replace('github.com', 'GitHub')];
+
+const card = ({ firstCommitAt }, engine) => {
+  const [who, since, highlights, address, site] = texts[engine.id];
+  return el('article', {},
+    el('h4', {}, swatch(engine), engine.id === 'js2' ? 'js2' : engine.name),
+    el('p', { class: 'tags' }, ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] }))),
+    el('p', { text: highlights }),
+    el('p', { class: 'by' }, who, el('br'), since, ...(firstCommitAt ? [el('br'), `First commit: ${date(firstCommitAt)}`] : [])),
+    el('p', {}, el('a', { href: address, text: site })));
+};
+
 /** A small text about each engine that is shown. */
 export const about = state => () => {
-  const shown = state.listed().filter(({ id }) => id in texts)
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const shown = state.listed().filter(({ id }) => id in texts);
   $('about').hidden = !shown.length;
-  $('about-list').replaceChildren(...shown.map(engine => {
-    const [who, since, highlights, address, site] = texts[engine.id];
-    return el('article', {},
-      el('h3', {}, swatch(engine), engine.id === 'js2' ? 'js2' : engine.name),
-      el('p', { class: 'tags' }, ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] }))),
-      el('p', { text: highlights }),
-      el('p', { class: 'by' }, who, el('br'), since),
-      el('p', {}, el('a', { href: address, text: site })));
-  }));
+  $('about-list').replaceChildren(...byCategory(shown, state.stars).flatMap(([title, some]) => [el('h3', { text: title }), el('div', { class: 'cards' }, ...some.map(engine => card(state.project(engine.id), engine)))]));
 };
