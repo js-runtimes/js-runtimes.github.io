@@ -1,5 +1,5 @@
 // The table with one column per engine, used for folders, editions and features.
-import { el, number, percent, ranIn, share, swatch } from './ui.js';
+import { el, meter, number, percent, ranIn, share, swatch } from './ui.js';
 
 const steps = [[1, 's5', '100%'], [0.99, 's4', '99% and more'], [0.95, 's3', '95% and more'], [0.8, 's2', '80% and more'], [0, 's1', 'below 80%']];
 
@@ -16,7 +16,7 @@ const cell = (row, engine) => {
   const title = `${label}: ${number(pass)} of ${number(total)}`;
   if (total === 1) return el('td', { class: pass ? 's5' : 'no', title: `${label} ${pass ? 'passes' : 'fails'}`, text: pass ? '✓' : '✕' });
   const part = share(row, engine);
-  return el('td', { class: steps.find(([from]) => part >= from)[1], title, text: percent(pass, total, part > 0.99 ? 1 : 0) });
+  return el('td', { class: steps.find(([from]) => part >= from)[1], title }, percent(pass, total, part > 0.99 ? 1 : 0), meter(part));
 };
 
 /**

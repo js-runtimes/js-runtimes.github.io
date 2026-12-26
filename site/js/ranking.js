@@ -1,4 +1,5 @@
 import { $, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf } from './ui.js';
+import { resultOf } from './results.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
 
@@ -7,9 +8,8 @@ const CORE = ['language', 'built-ins', 'annexB'];
 
 export const ranking = (state, { summary, history, programs }) => {
   let area = 'all', measure = 'pass';
-  const small = programs?.programs.find(x => x.program === 'hello')?.engines ?? {};
-  /** What a program of one line takes. An engine with flags on is the same program as without them. */
-  const sizeOf = e => { const result = small[e.id.replace(/_exp$/, '')]; return result?.status === 'right' ? result : undefined; };
+  /** What a program of one line takes. */
+  const sizeOf = e => resultOf(programs, 'hello', e.id);
   const about = e => state.project(e.id);
   const compact = n => n.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
   const needsBeside = 'A program of one line and what it needs beside it to run, smallest first';
@@ -88,7 +88,7 @@ export const ranking = (state, { summary, history, programs }) => {
 
   const draw = () => {
     const other = others[measure];
-    $('area').hidden = !!other;
+    $('tests-of-ranking').hidden = !!other;
     if (other) drawOther(other); else drawTests();
     state.refreshSignals();
   };

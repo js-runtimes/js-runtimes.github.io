@@ -66,6 +66,11 @@ const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('e
  */
 const wasmVersion = ({ output, wasm = [] }) => (output?.includes('wasm') ? (wasm.includes('gc') || wasm.includes('exceptions') ? 3 : 2) : undefined);
 
+/** What must run the modules: any host with WASI, a JavaScript engine around them, or a certain one. Not known for all. */
+const hosts = { js2: 'wasi', js2_linear: 'wasi', javy: 'wasi', nightmonkey: 'wasi', ...Object.fromEntries(Object.entries(unscored).map(([id, { host }]) => [id, host])) };
+/** The engine that is a part of what a compiler builds. */
+const inside = { bun_aot: 'JavaScriptCore', nightmonkey: 'SpiderMonkey', javy: 'QuickJS', chamois: 'its own', ibex: 'its own' };
+
 /** JavaScript or TypeScript, and of TypeScript whether it is only a subset or a new language that comes from it. */
 const languages = {
   js: ['javascript'], 'js-subset': ['javascript'], ts: ['typescript'], 'ts-subset': ['typescript', 'subset'], new: ['typescript', 'new'],
@@ -93,7 +98,7 @@ const groups = {
   njs: { ...interpreter, accepts: ['js-subset'] },
   v8: jit, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
   boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
-  ...Object.fromEntries(Object.entries(unscored).map(([id, { runs = ['aot'], accepts, output, wasm }]) => [id, { runs, accepts: [accepts], output, wasm }])),
+  ...Object.fromEntries(Object.entries(unscored).map(([id, { runs = ['aot'], accepts, output, wasm }]) => [id, { runs, accepts: [accepts].flat(), output, wasm }])),
 };
 
 /** Where the projects are: on GitHub or Codeberg, and on npm where that is a way to install the engine itself. */
@@ -166,6 +171,6 @@ export const describe = id => {
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    list: listOf(own), reason: unscored[base]?.reason, wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), groups: { ...own, standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
+    list: listOf(own), reason: unscored[base]?.reason, wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), host: hosts[base], inside: inside[base], groups: { ...own, host: hosts[base] === 'js' ? ['js'] : hosts[base] === 'wasi' ? ['wasi'] : [], standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };

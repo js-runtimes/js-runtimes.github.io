@@ -3,28 +3,29 @@ const HELPERS = 'Does not build the code that every test of test262 starts with'
 
 /**
  * Each: name, its GitHub repository, how it runs programs (`runs`), what it accepts, what it compiles to, the features of
- * WebAssembly that its modules need or can use, `wasmVersion`: the lowest one that they run in, if the features don't tell, `reason`: why it has no score, and for the text about it `who`, `since`
+ * WebAssembly that its modules need or can use, `host`: what must run them (see engines.js),
+ * `wasmVersion`: the lowest one that they run in, if the features don't tell, `reason`: why it has no score, and for the text about it `who`, `since`
  * and `text`.
  */
 export const unscored = {
-  assemblyscript: { name: 'AssemblyScript', github: 'AssemblyScript/assemblyscript', npm: 'assemblyscript', accepts: 'new', output: ['wasm'], wasm: ['linear', 'simd', 'threads'],
+  assemblyscript: { name: 'AssemblyScript', github: 'AssemblyScript/assemblyscript', npm: 'assemblyscript', accepts: 'new', host: 'program', output: ['wasm'], wasm: ['linear', 'simd', 'threads'],
     reason: 'A language of its own, the tests are not valid programs in it',
     who: 'The AssemblyScript project', since: 'Public since September 2017', text: 'A language in the style of TypeScript for WebAssembly, with types such as i32 and f64. It makes small modules and gives control over memory.', site: 'https://www.assemblyscript.org' },
-  zena: { name: 'Zena', github: 'elematic/zena', accepts: 'new', output: ['wasm'], wasm: ['gc', 'simd', 'exceptions'],
+  zena: { name: 'Zena', github: 'elematic/zena', accepts: 'new', host: 'zena', output: ['wasm'], wasm: ['gc', 'simd', 'exceptions'],
     reason: 'A language of its own, the tests are not valid programs in it',
     who: 'Elematic', since: 'Public since November 2025', text: 'A language that starts from the syntax of TypeScript, with a sound type system, made for compact WebAssembly with garbage collection.', site: 'https://github.com/elematic/zena' },
   typescript_compiler: { name: 'TypeScriptCompiler', github: 'ASDAlexander77/TypeScriptCompiler', runs: ['aot', 'jit'], accepts: 'ts-subset', output: ['native', 'wasm'], wasm: ['linear'],
     reason: 'Not tried yet', who: 'ASDAlexander77', since: 'Public since January 2021', text: 'Compiles TypeScript with LLVM to executables and WebAssembly, or runs it with a JIT compiler. Functions can run on graphics processors.', site: 'https://asdalexander77.github.io/TypeScriptCompiler/' },
-  jawsm: { name: 'Jawsm', github: 'drogus/jawsm', accepts: 'js', output: ['wasm'], wasm: ['gc', 'exceptions'],
+  jawsm: { name: 'Jawsm', github: 'drogus/jawsm', accepts: 'js', host: 'js', output: ['wasm'], wasm: ['gc', 'exceptions'],
     reason: 'Not tried yet, it has to be built from source',
     who: 'drogus', since: 'Public since October 2024', text: 'An experiment in Rust that aims at all of JavaScript, compiled to WebAssembly with garbage collection and exceptions, without an interpreter.', site: 'https://github.com/drogus/jawsm' },
-  jz: { name: 'jz', github: 'dy/jz', npm: 'jz', accepts: 'js-subset', output: ['wasm'], wasm: ['linear', 'simd', 'threads', 'exceptions'], wasmVersion: 2,
+  jz: { name: 'jz', github: 'dy/jz', npm: 'jz', accepts: 'js-subset', host: 'wasi', output: ['wasm'], wasm: ['linear', 'simd', 'threads', 'exceptions'], wasmVersion: 2,
     reason: `${HELPERS}: String can't be used as a value`,
     who: 'dy', since: 'Public since November 2024', text: 'Compiles a subset of JavaScript for calculations, such as sound, images and simulations, to small and fast WebAssembly.', site: 'https://jz.js.org' },
-  wasmnizer: { name: 'Wasmnizer-ts', github: 'web-devkits/Wasmnizer-ts', accepts: 'ts-subset', output: ['wasm'], wasm: ['gc', 'exceptions'],
+  wasmnizer: { name: 'Wasmnizer-ts', github: 'web-devkits/Wasmnizer-ts', accepts: 'ts-subset', host: 'wamr', output: ['wasm'], wasm: ['gc', 'exceptions'],
     reason: 'Not tried yet, dynamic types need functions of a host',
     who: 'The web-devkits project', since: 'Public since September 2023', text: 'Compiles a strict subset of TypeScript to WebAssembly with garbage collection.', site: 'https://github.com/web-devkits/Wasmnizer-ts' },
-  scriptw: { name: 'scriptw', github: 'knervous/scriptc', npm: 'scriptw', accepts: 'ts-subset', output: ['wasm'], wasm: ['gc', 'exceptions'],
+  scriptw: { name: 'scriptw', github: 'knervous/scriptc', npm: 'scriptw', accepts: 'ts-subset', host: 'js', output: ['wasm'], wasm: ['gc', 'exceptions'],
     reason: `${HELPERS}: some types of functions are not supported`,
     who: 'knervous', since: 'First released in November 2026', text: 'A fork of scriptc that compiles to WebAssembly with garbage collection, for browsers and Node.js.', site: 'https://github.com/knervous/scriptc' },
   static_hermes: { name: 'Static Hermes', github: 'meta/hermes', accepts: 'js', output: ['native'],
@@ -39,9 +40,9 @@ export const unscored = {
   tsonic: { name: 'Tsonic', github: 'tsoniclang/tsonic', accepts: 'new', output: ['native'],
     reason: 'A language of its own, the tests are not valid programs in it',
     who: 'The Tsonic project', since: 'Public since November 2025', text: 'A language with the syntax of TypeScript, but with numbers of fixed width and ownership of memory.', site: 'https://github.com/tsoniclang/tsonic' },
-  ibex: { name: 'Ibex', github: 'expo/ibex', runs: ['aot', 'engine', 'interpreter'], accepts: 'ts-subset', output: ['native'], compatible: ['node'],
+  ibex: { name: 'Ibex', github: 'expo/ibex', runs: ['aot', 'engine', 'interpreter'], accepts: ['js', 'ts'], output: ['native'], compatible: ['node'],
     reason: 'Not tried yet, it has to be built from source',
-    who: 'Expo', since: 'Public since December 2026', text: 'A virtual machine for TypeScript that shares its data with Rust. A strict subset is compiled to machine code, the rest is interpreted.', site: 'https://ibex.expo.dev' },
+    who: 'Expo', since: 'Public since December 2026', text: 'Runs JavaScript and TypeScript in apps written in Rust, interpreted or compiled. A strict subset of TypeScript becomes machine code without a virtual machine.', site: 'https://ibex.expo.dev' },
   hop: { name: 'Hop', github: 'manuel-serrano/hop', accepts: 'js', output: ['native'],
     reason: 'Not tried yet, it has to be built from source',
     who: 'Manuel Serrano, Inria', since: 'On GitHub since August 2015', text: 'An environment for web applications whose server and browser parts are one program, with a compiler for JavaScript.', site: 'http://hop.inria.fr' },
@@ -54,7 +55,7 @@ export const unscored = {
   chadscript: { name: 'ChadScript', github: 'cs01/ChadScript', accepts: 'ts-subset', output: ['native'],
     reason: 'Not released yet, it has to be built from source',
     who: 'cs01', since: 'Public since November 2025', text: 'A subset of TypeScript that can be analyzed before it runs. Accepted programs are to behave exactly as in Node.js.', site: 'https://cs01.github.io/ChadScript/' },
-  nish: { name: 'nish', github: 'amritk/nish', npm: 'nish', accepts: 'ts-subset', output: ['native', 'wasm'], wasm: ['linear'],
+  nish: { name: 'nish', github: 'amritk/nish', npm: 'nish', accepts: 'ts-subset', host: 'wasi', output: ['native', 'wasm'], wasm: ['linear'],
     reason: `${HELPERS}: every value needs a type`,
     who: 'amritk', since: 'Public since September 2026', text: 'A strictly static subset of TypeScript, compiled through LLVM without a garbage collector. The compiler is written in nish.', site: 'https://nishlang.com' },
   typecad: { name: 'typeCAD HAL', github: 'typecad/hal', accepts: 'ts-subset', output: ['native'],

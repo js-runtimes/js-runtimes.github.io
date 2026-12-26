@@ -19,6 +19,7 @@ export const historyChart = (state, { summary, history }) => {
 
   const draw = () => {
     const width = chart.clientWidth, height = chart.clientHeight;
+    if (!width) return; // in a part of the page that is closed
     if (!width) return;
     const narrow = width < 600;
     const from = firstDay();

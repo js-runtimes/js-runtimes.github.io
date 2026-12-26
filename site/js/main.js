@@ -1,12 +1,15 @@
 import { $, date, el, number, REFERENCE, segmented, share } from './ui.js';
 import { arrange, byCategory, describe, projects } from './engines.js';
-import { engineSwitches } from './filters.js';
+import { filters } from './filters.js';
+import { tabs } from './tabs.js';
+import { shippedBy } from './results.js';
 import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
 import { packages } from './packages.js';
 import { about, addressOf } from './about.js';
-import { finder } from './finder.js';
+import { limits } from './limits.js';
+import { overview } from './overview.js';
 import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
@@ -31,7 +34,7 @@ const planned = Object.keys(projects).filter(id => !engines.some(e => e.id === i
 const project = liveProjects(known ?? { engines: {} }, () => drawAll());
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { hidden, draw: drawSwitches, showOnly } = engineSwitches(() => [...available(), ...planned], id => project.about(id).stars, () => drawAll());
+const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], id => project.about(id).stars, shippedBy(measured), () => drawAll());
 
 /** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
 let edition = 'all';
@@ -42,15 +45,13 @@ const state = {
   arrange: (some, known) => arrange(some, grouped, known),
   group: together => { grouped = together; drawAll(); },
   engines,
-  shown: () => available().filter(e => e.ran && !hidden.has(e.id)),
-  missing: () => byCategory([...available().filter(e => !e.ran), ...planned].filter(e => !hidden.has(e.id)), state.stars).flatMap(([, some]) => some),
+  shown: () => available().filter(e => e.ran && shows(e)),
+  missing: () => byCategory([...available().filter(e => !e.ran), ...planned].filter(shows), state.stars).flatMap(([, some]) => some),
   /** All engines that are switched on, without the ones with flags on. */
-  listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(e => !hidden.has(e.id)),
-  /** The same, whether they are switched on or not. */
-  everyone: () => [...engines.filter(e => !e.experimental), ...planned],
+  listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(shows),
   address: addressOf,
   /** For an engine that has other results than those of test262. */
-  visible: id => !hidden.has(id.startsWith(REFERENCE) ? REFERENCE : id),
+  visible: id => shows(describe(id.startsWith(REFERENCE) ? REFERENCE : id)),
   inEdition: name => edition === 'all' || (edition === 'ESNext' || name === 'ESNext' ? name === edition : editionNames.indexOf(name) <= editionNames.indexOf(edition)),
   stars: id => project.about(id).stars, project: project.about, signal: project.signal, refreshSignals: project.refresh,
 };
@@ -66,18 +67,15 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 
 // A line needs two days.
 const hasHistory = history.days.length > 1;
-for (const node of document.querySelectorAll('#history, [href="#history"]')) node.hidden = !hasHistory;
+for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
-for (const node of document.querySelectorAll('#programs, [href="#programs"]')) node.hidden = !measured;
-for (const node of document.querySelectorAll('#packages, [href="#packages"]')) node.hidden = !checked;
-for (const node of document.querySelectorAll('#speed, [href="#speed"]')) node.hidden = !summary.times;
-
-const sections = [finder(state, data, showOnly), ranking(state, data), about(state), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
+const sections = [overview(state, data), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), features(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
 $('flags').hidden = !engines.some(e => e.experimental);
-segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawSwitches(); drawAll(); });
+segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawFilters(); drawAll(); });
 drawAll();
+tabs(document.querySelectorAll('nav.tabs'));
 
 $('theme').onclick = () => {
   const dark = getComputedStyle(document.documentElement).colorScheme === 'dark'

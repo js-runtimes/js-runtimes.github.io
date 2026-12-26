@@ -55,7 +55,8 @@ export const testViews = (state, { summary }, tests) => {
     probe.style.color = '';
     for (const { tests: whole, canvas, note } of areas) {
       const list = whole.filter(compared);
-      const width = canvas.clientWidth;
+      const width = canvas.parentElement.clientWidth;
+      if (!width) return; // in a part of the page that is closed
       const pitch = width < 600 ? 2 : 3;
       const columns = Math.floor(width / pitch);
       const rows = Math.ceil(list.length / columns);
@@ -158,6 +159,6 @@ export const testViews = (state, { summary }, tests) => {
   $('more').onclick = () => { limit += PAGE; browse(); };
 
   let drawnWidth = 0;
-  new ResizeObserver(([entry]) => { if (entry.contentRect.width !== drawnWidth) { drawnWidth = entry.contentRect.width; drawMap(); } }).observe($('map'));
+  new ResizeObserver(([entry]) => { if (entry.contentRect.width && entry.contentRect.width !== drawnWidth) { drawnWidth = entry.contentRect.width; drawMap(); } }).observe($('map'));
   return { browse, drawMap };
 };

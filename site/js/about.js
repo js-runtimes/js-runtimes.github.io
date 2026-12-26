@@ -48,6 +48,5 @@ export const addressOf = id => (texts[id] ?? texts[id.split('_')[0]])[3];
 /** A small text about each engine that is shown. */
 export const about = state => () => {
   const shown = state.listed().filter(({ id }) => id in texts);
-  $('about').hidden = !shown.length;
   $('about-list').replaceChildren(...byCategory(shown, state.stars).flatMap(([title, some]) => [el('h3', { text: title }), el('div', { class: 'cards' }, ...some.map(engine => card(state.project(engine.id), engine)))]));
 };

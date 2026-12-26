@@ -37,6 +37,13 @@ export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, 
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
 
+/** The bar below a number in a table, `part` of its column wide: green where more is better, else gray. */
+export const meter = (part, more = true) => {
+  const bar = el('i');
+  bar.style.width = `${100 * part}%`;
+  return el('span', { class: more ? 'meter' : 'meter cost', 'aria-hidden': 'true' }, bar);
+};
+
 /** What a runtime can be, in some cases several of them: the name and what it means. */
 export const categories = {
   aot: ['AOT', 'Compiles ahead of time, before the program runs'],

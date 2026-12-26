@@ -1,0 +1,64 @@
+// The questions at the top of the page. Their answers decide which runtimes the whole page shows.
+import { categories } from './ui.js';
+
+const has = (engine, group, value) => !!engine.groups[group]?.includes(value);
+
+/** A subset can run existing code too if it aims at that of npm or Node.js. */
+const runsExisting = (engine, language) => has(engine, 'accepts', language) || (has(engine, 'accepts', `${language}-subset`) && engine.groups.compatible.length > 0);
+const whole = engine => has(engine, 'accepts', 'js') || has(engine, 'accepts', 'ts');
+
+/**
+ * Each answer: [ id, label, which runtimes it leaves, hint ]. The third one also gets the answers so far, and what tells
+ * how much an engine ships. Without an answer a question leaves all of them. Questions with `when` come up only then,
+ * those with `several` take more than one answer, but for the one that stands `alone`, and `more` holds those that few need.
+ */
+export const questions = [
+  { id: 'language', text: 'Which languages do you write?', several: true, alone: 'new', answers: [
+    ['js', 'JavaScript', e => has(e, 'language', 'javascript')],
+    ['ts', 'TypeScript', e => has(e, 'language', 'typescript') && !has(e, 'language', 'new')],
+    ['new', 'A new language', e => has(e, 'language', 'new'), 'Languages of their own that come from TypeScript. They run neither JavaScript nor TypeScript as it is.'],
+  ] },
+  { id: 'code', text: 'Which existing code must run?', answers: [
+    ['own', 'Our own', (e, { language }) => {
+      const written = (language ?? []).filter(x => x !== 'new');
+      return written.length ? written.every(x => runsExisting(e, x)) : runsExisting(e, 'js') || runsExisting(e, 'ts');
+    }, 'All that take the whole language, and the subsets that aim at existing code, which may need changes.'],
+    ['npm', 'npm packages', e => has(e, 'accepts', 'js') || has(e, 'compatible', 'npm'), 'All that take the whole of JavaScript, after a bundler where they don\'t load packages themselves, and the subsets that aim at packages.'],
+    ['node', 'Programs for Node.js', e => has(e, 'compatible', 'node') || e.id === 'v8', 'All that aim at offering Node\'s modules, and V8, on which Node.js itself runs.'],
+  ] },
+  { id: 'target', text: 'What should come out?', answers: [
+    ['source', 'Nothing, run the source', e => has(e, 'runs', 'interpreter') && !has(e, 'runs', 'aot') && !e.groups.output],
+    ['native', 'A native program', e => has(e, 'output', 'native')],
+    ['wasm', 'WebAssembly', e => has(e, 'output', 'wasm')],
+  ] },
+  { id: 'host', text: 'What is missing in the host?', part: true, several: true, when: ({ target }) => target?.includes('wasm'), answers: [
+    ['3', 'WebAssembly 3.0', e => e.wasmVersion <= 2, 'Leaves the compilers that need neither garbage collection nor exceptions.'],
+    ['js', 'JavaScript', e => e.host === 'wasi', 'Leaves the compilers whose modules are known to need nothing but WASI, as in Wasmtime.'],
+  ] },
+  { id: 'features', text: 'Which features should it use?', part: true, several: true, when: ({ target }) => target?.includes('wasm'), answers: [
+    ['linear', 'Linear memory', e => has(e, 'wasm', 'linear')],
+    ['gc', 'GC', e => has(e, 'wasm', 'gc')],
+    ['exceptions', 'Exceptions', e => has(e, 'wasm', 'exceptions')],
+    ['simd', 'SIMD', e => has(e, 'wasm', 'simd')],
+    ['threads', 'Threads', e => has(e, 'wasm', 'threads'), 'Threads are not part of any version of WebAssembly, a host has them or not.'],
+  ] },
+  { id: 'size', text: 'How small must it be?', answers: [['10', 'Below 10 MB', 1e7], ['1', 'Below 1 MB', 1e6], ['01', 'Below 100 kB', 1e5]].map(([id, label, limit]) =>
+    [id, label, (e, _, shipped) => shipped(e) < limit, 'What you ship for a program of one line: with the runtime it needs, for WebAssembly without the host. Only runtimes that are measured already.']) },
+  { id: 'sandbox', text: 'Do you need a sandbox?', more: true, answers: [
+    ['program', 'Around the program', e => has(e, 'output', 'wasm'), 'A WebAssembly module reaches only what its host gives it.'],
+    ['modules', 'Between its modules', e => has(e, 'output', 'wasm') || e.id === 'xs', 'With WebAssembly, build each module as one of its own: they share only what the host links. XS has Compartments for modules inside a program. The library SES brings these to other engines with all of ECMAScript.'],
+  ] },
+  { id: 'runs', text: 'How should it run code?', more: true, several: true, answers: ['interpreter', 'jit', 'aot'].map(id => [id, { interpreter: 'Interpreted', jit: 'JIT compiled', aot: 'Compiled ahead of time' }[id], e => has(e, 'runs', id), `${categories[id][1]}.`]) },
+  { id: 'engine', text: 'May it contain an engine?', more: true, answers: [
+    ['no', 'No, only compiled code', e => has(e, 'standalone', 'yes'), 'What it compiles runs without a JavaScript engine, neither beside it nor inside it.'],
+  ] },
+  { id: 'part', text: 'How much of the language?', more: true, answers: [
+    ['all', 'All of it', whole, 'Aims at the whole of JavaScript or TypeScript.'],
+    ['subset', 'A subset', e => !whole(e) && !has(e, 'language', 'new'), 'Takes only a part of JavaScript or TypeScript.'],
+  ] },
+];
+
+/** The answers that count, as they are in the list. */
+export const chosen = ({ id, when, answers }, given) => (!when || when(given) ? answers.filter(([answer]) => given[id]?.includes(answer)) : []);
+/** Whether an engine fits to the answers. */
+export const fits = (engine, given, shipped) => questions.every(question => chosen(question, given).every(([, , leaves]) => leaves(engine, given, shipped)));
