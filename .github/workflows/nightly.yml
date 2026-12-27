@@ -1,6 +1,6 @@
 name: start when something changed
 
-# Every evening, because a full run holds 18 machines for about four hours: starts "test262 results" when js2 or test262 differ from the published page. When only the official results do, publishing the page again is enough.
+# Every evening, because a full run holds 7 machines for about nine hours: starts "test262 results" when js2 or test262 differ from the published page. When only the official results do, publishing the page again is enough.
 # It is a workflow of its own so that it neither cancels a run nor waits behind one.
 on:
   schedule:
