@@ -14,11 +14,12 @@ export const measuresOf = ({ summary, programs, packages }, project, scope) => {
   const { speed } = speedOf(programs);
   const editions = Object.entries(Object.groupBy(summary.parts.filter(({ area }) => !inNoEdition(area)), x => x.edition)).filter(([name]) => name !== 'ESNext')
     .map(([name, parts]) => ({ name, year: name === 'ES5' ? 2009 : +name.slice(2), ...sumOf(parts) })).sort((a, b) => a.year - b.year);
-  /** The newest `edition` that an engine supports, `next` with its `share` that ends it, and whether that is `sure`. */
+  /** The newest `edition` that an engine supports, and what ends it: `next` with its `share`, or `open`, of which too few tests were run to tell. */
   const supports = e => {
     if (!e.runsJavaScript || !e.ran) return undefined;
-    const tested = editions.filter(x => ranIn(x, e)), missed = tested.findIndex(x => x.pass[e.index] / ranIn(x, e) < SUPPORTED), next = tested[missed];
-    return { edition: missed < 0 ? tested.at(-1) : tested[missed - 1], next, share: next && next.pass[e.index] / ranIn(next, e), sure: editions.every(x => ranIn(x, e) >= Math.min(ENOUGH, x.total)) };
+    const shareOf = x => x.pass[e.index] / ranIn(x, e), tooFew = x => ranIn(x, e) < Math.min(ENOUGH, x.total);
+    const end = editions.findIndex(x => tooFew(x) || shareOf(x) < SUPPORTED), next = editions[end], edition = end < 0 ? editions.at(-1) : editions[end - 1];
+    return next && tooFew(next) ? { edition, open: next } : { edition, next, share: next && shareOf(next) };
   };
   const results = e => packages?.engines[e.id]?.results;
   return {

@@ -68,7 +68,7 @@ const state = {
   address: addressOf,
   /** For an engine that has other results than those of test262. */
   visible: id => { const of = id.startsWith(REFERENCE) ? REFERENCE : id; return shows([...engines, ...planned].find(e => e.id === of) ?? describe(of)); },
-  counts,
+  counts, scope: () => scope,
   stars: id => project.about(id).stars, project: project.about, signal: project.signal, refreshSignals: project.refresh,
 };
 const setAddress = (name, value) => { const url = new URL(window.location.href); url.searchParams.set(name, value); window.history.replaceState(null, '', url); };

@@ -35,8 +35,10 @@ export const REFERENCE = 'v8';
 export const ofReference = (scope, engine) => (scope.v8[engine.index] ? percent(scope.withV8[engine.index], scope.v8[engine.index]) : '–');
 export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, engine) || 0;
 
-/** What to say at a figure of test262.fyi, which stops every test early. Our own runs give it time. */
-export const limitOf = engine => (!engine.ran ? undefined : engine.run < 0 ? 'with time limit' : engine.quickBuild ? engine.id === 'js2' ? 'quick build' : 'quick build, failures again with the normal one' : undefined);
+/** What to say at the figure of an engine: how many of the tests in `scope` it ran, and what else keeps it from being exact. */
+export const limitOf = (engine, scope) => (engine.ran && [ranIn(scope, engine) < scope.total && `${number(ranIn(scope, engine))} of ${number(scope.total)} tests`, circumstances(engine)].filter(Boolean).join(', ')) || undefined;
+/** test262.fyi stops every test early. Our own runs give it time. */
+const circumstances = engine => (engine.run < 0 ? 'with time limit' : engine.quickBuild ? engine.id === 'js2' ? 'quick build' : 'quick build, failures again with the normal one' : undefined);
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
 
@@ -72,9 +74,9 @@ export const boardOf = (groups, row) => groups.flatMap(({ heads, places }) => [.
 /** The same in a table with so many `columns` beside the names. */
 export const rowsOf = (groups, columns, row) => groups.flatMap(({ heads, places }) => [
   ...heads.map((text, i) => text && el('tr', { class: i ? 'group inner' : 'group' }, el('th', { scope: 'rowgroup', text }), el('td', { colspan: columns }))).filter(Boolean), ...places.map(([e, place]) => row(e, place))]);
-/** The same as columns, where the reference needs to stand only once: the engines and the head of the table. */
+/** The same as columns: the engines and the head of the table. */
 export const columnsOf = (groups, corner) => {
-  const some = groups.map(({ title, places }) => ({ title, engines: places.filter(([, place]) => place !== 'ref').map(([e]) => e) }));
+  const some = groups.map(({ title, places }) => ({ title, engines: places.map(([e]) => e) }));
   const engines = some.flatMap(x => x.engines);
   return { engines, head: el('thead', {},
     ...(some.some(x => x.title) ? [el('tr', { class: 'groups' }, el('td'), ...some.map(x => el('th', { scope: 'colgroup', colspan: x.engines.length, text: x.title })))] : []),

@@ -201,17 +201,18 @@ const grouped = (engines, by) => {
 /**
  * Puts sorted engines into the groups that the page shows, as [ { title, heads, places: [ engine, place ] } ]: `by` holds
  * up to two names of `groupings`, the second one divides the groups of the first. `heads` are the titles that begin with
- * this group. Where the `reference` is not in a group that runs JavaScript, it stands on top of it, to compare with.
+ * this group. The `reference` stands above all groups, to compare with, and in none of them.
  * Without `by` there is one group without a title. With `together`, the variants of a project stand at the place of the
  * best one and the others have ↳ instead of a number. Engines without a value (`known`) have no place.
  */
 export const arrange = (engines, { by: [first, second], together, reference }, known = () => true) => {
-  if (!first) return [{ heads: [], places: placesOf(engines, together, known) }];
-  const compareWith = engines.find(({ id }) => id === reference);
-  return grouped(engines, first).flatMap(([main, some]) => (second ? grouped(some, second) : [[undefined, some]]).map(([sub, members], i) => ({
+  const compareWith = engines.filter(({ id }) => id === reference), others = engines.filter(e => !compareWith.includes(e));
+  const top = compareWith.map(e => ({ title: 'Reference', heads: [], places: [[e, 'ref']] }));
+  if (!first) return [...top, { heads: [], places: placesOf(others, together, known) }];
+  return [...top, ...grouped(others, first).flatMap(([main, some]) => (second ? grouped(some, second) : [[undefined, some]]).map(([sub, members], i) => ({
     title: [main, sub].filter(Boolean).join(' · '), heads: [i ? undefined : main, sub],
-    places: [...(compareWith && !members.includes(compareWith) && members.some(e => takes(e, 'js')) ? [[compareWith, 'ref']] : []), ...placesOf(members, together, known)],
-  })));
+    places: placesOf(members, together, known),
+  })))];
 };
 
 /** Why some that could have a score have none. */
