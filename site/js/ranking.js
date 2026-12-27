@@ -4,7 +4,6 @@ import { resultOf } from './results.js';
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
 
 /** Neither Intl, which is a standard of its own, nor the tests that test262 has not taken over yet. */
-const CORE = ['language', 'built-ins', 'annexB'];
 
 export const ranking = (state, { summary, history, programs }) => {
   let area = 'all', measure = 'pass';
@@ -53,7 +52,7 @@ export const ranking = (state, { summary, history, programs }) => {
   };
 
   const drawTests = () => {
-    const scope = sumOf(summary.parts.filter(part => state.inEdition(part.edition) && (area === 'all' || (area === 'core' ? CORE.includes(part.area) : part.area === area))));
+    const scope = sumOf(summary.parts.filter(part => state.counts(part.edition, part.area, area) && (area === 'all' || part.area === area)));
     const rows = state.shown().filter(e => e.runsJavaScript).sort((a, b) => share(scope, b) - share(scope, a));
     const sampled = e => ranIn(scope, e) < scope.total;
     const most = Math.max(...rows.filter(e => !sampled(e)).map(e => scope.total - scope.pass[e.index]));
@@ -93,7 +92,7 @@ export const ranking = (state, { summary, history, programs }) => {
     state.refreshSignals();
   };
 
-  segmented($('area'), [['all', 'Everything'], ['core', 'Without Intl and staging'], ...Object.entries(areaNames).filter(([name]) => summary.areas.some(a => a.name === name))], area, v => { area = v; draw(); });
+  segmented($('area'), [['all', 'Everything'], ...Object.entries(areaNames).filter(([name]) => summary.areas.some(a => a.name === name))], area, v => { area = v; draw(); });
   segmented($('measure'), [['pass', 'Conformance'], ['fail', 'Failing tests'], ...Object.entries(others).map(([key, { title }]) => [key, title])], measure, v => { measure = v; draw(); });
   return draw;
 };

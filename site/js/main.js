@@ -1,9 +1,9 @@
-import { $, date, drawScale, el, number, REFERENCE, segmented, share } from './ui.js';
+import { $, date, drawScale, el, number, REFERENCE, segmented, share, sumOf } from './ui.js';
 import { arrange, byCategory, groupings, compared, describe, projects } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
 import { tabs } from './tabs.js';
-import { measuresOf } from './measures.js';
+import { inNoEdition, measuresOf } from './measures.js';
 import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
@@ -34,17 +34,25 @@ const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(i
 /** Engines that have no results of test262 yet. */
 const planned = compared.filter(id => !engines.some(e => e.id === id)).map(describe);
 const project = liveProjects(known ?? { engines: {} }, () => { drawFilters(); drawAll(); });
-const measures = measuresOf(data, id => project.about(id));
+
+/** The tests that count: up to an edition such as 'ES2026', with 'proposals' too, or 'all' with Intl and staging, which belong to no edition. */
+const editionNames = summary.editions.map(({ name }) => name).filter(name => name !== 'ESNext'), newest = editionNames.at(-1);
+const scopes = [[newest, `ECMAScript ${newest.slice(2)}, the current standard`], ...editionNames.slice(0, -1).reverse().map(name => [name, `ECMAScript ${name.slice(2)}`]), ['proposals', 'With proposals'], ['all', 'All of test262, with Intl and staging']];
+const asked = new URLSearchParams(location.search);
+let upTo = scopes.some(([id]) => id === asked.get('tests')) ? asked.get('tests') : newest;
+/** Whether tests of an edition in an area count. One who picks an `area` gets it also if it belongs to no edition. */
+const counts = (edition, area, picked) => upTo === 'all' || ((area === picked || !inNoEdition(area))
+  && (upTo === 'proposals' || editionNames.slice(0, editionNames.indexOf(upTo) + 1).includes(edition)));
+const scopeNow = () => sumOf(summary.parts.filter(part => counts(part.edition, part.area)));
+let scope = scopeNow();
+
+const measures = measuresOf(data, id => project.about(id), () => scope);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
 const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, () => drawAll());
 
-/** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
-let edition = 'all';
-const editionNames = summary.editions.map(({ name }) => name);
 const layout = { by: ['language', 'target'], together: false, reference: REFERENCE };
-const asked = new URLSearchParams(location.search).get('group');
-if (asked !== null) layout.by = [...new Set(asked.split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
+if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
 const state = {
   /** Sorted engines in the groups that the switches at the top ask for. */
   arrange: (some, known) => arrange(some, layout, known),
@@ -58,15 +66,16 @@ const state = {
   address: addressOf,
   /** For an engine that has other results than those of test262. */
   visible: id => { const of = id.startsWith(REFERENCE) ? REFERENCE : id; return shows([...engines, ...planned].find(e => e.id === of) ?? describe(of)); },
-  inEdition: name => edition === 'all' || (edition === 'ESNext' || name === 'ESNext' ? name === edition : editionNames.indexOf(name) <= editionNames.indexOf(edition)),
+  counts,
   stars: id => project.about(id).stars, project: project.about, signal: project.signal, refreshSignals: project.refresh,
 };
-$('edition').replaceChildren(el('option', { value: 'all', text: 'All tests' }), ...editionNames.filter(name => name !== 'ESNext').reverse().map(name => el('option', { value: name, text: `Up to ${name}` })), el('option', { value: 'ESNext', text: 'Only proposals' }));
-$('edition').onchange = event => { edition = event.target.value; drawAll(); redrawMap(); };
+const setAddress = (name, value) => { const url = new URL(window.location.href); url.searchParams.set(name, value); window.history.replaceState(null, '', url); };
+$('up-to').replaceChildren(...scopes.map(([value, text]) => el('option', { value, text })));
+$('up-to').value = upTo;
+$('up-to').onchange = ({ target }) => { upTo = target.value; scope = scopeNow(); setAddress('tests', upTo); drawFilters(); drawAll(); redrawMap(); };
 
 $('total').textContent = Object.keys(projects).length;
 $('run').textContent = date(summary.generatedAt);
-$('conformance-note').textContent = `${number(summary.total)} tests · ${date(summary.generatedAt)}`;
 drawSources(summary, engines);
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
@@ -76,7 +85,10 @@ const hasHistory = history.days.length > 1;
 for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
 const sections = [overview(state, data), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
-const drawAll = () => sections.forEach(draw => draw());
+const drawAll = () => {
+  $('conformance-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
+  sections.forEach(draw => draw());
+};
 
 $('together').onchange = ({ target }) => { layout.together = target.checked; drawAll(); };
 const drawGrouping = () => {
@@ -91,9 +103,7 @@ const drawGrouping = () => {
 /** What stood first and is chosen as the second, or the other way round, changes places. The address keeps the order. */
 const groupBy = (first, second) => {
   layout.by = [first, second && second === first ? layout.by[0] : second].filter(Boolean);
-  const url = new URL(window.location.href);
-  url.searchParams.set('group', layout.by.join(',') || 'none');
-  window.history.replaceState(null, '', url);
+  setAddress('group', layout.by.join(',') || 'none');
   drawGrouping();
   drawAll();
 };

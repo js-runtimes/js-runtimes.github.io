@@ -2,14 +2,17 @@
 import { ranIn, sumOf } from './ui.js';
 import { shippedBy, speedOf } from './results.js';
 
+/** Tests that belong to no edition of the language. */
+export const inNoEdition = area => area === 'intl402' || area === 'staging';
 /** An engine supports an edition if it passes this part of the tests that need it, and of those of every edition before. */
 export const SUPPORTED = 0.95;
 /** So many tests of an edition say something about it. Our samples hold fewer of some. */
 const ENOUGH = 20;
 
-export const measuresOf = ({ summary, programs, packages }, project) => {
-  const scope = sumOf(summary.parts), { speed } = speedOf(programs);
-  const editions = Object.entries(Object.groupBy(summary.parts, x => x.edition)).filter(([name]) => name !== 'ESNext')
+/** `scope()` holds the counts of the tests that the page counts now. */
+export const measuresOf = ({ summary, programs, packages }, project, scope) => {
+  const { speed } = speedOf(programs);
+  const editions = Object.entries(Object.groupBy(summary.parts.filter(({ area }) => !inNoEdition(area)), x => x.edition)).filter(([name]) => name !== 'ESNext')
     .map(([name, parts]) => ({ name, year: name === 'ES5' ? 2009 : +name.slice(2), ...sumOf(parts) })).sort((a, b) => a.year - b.year);
   /** The newest `edition` that an engine supports, `next` with its `share` that ends it, and whether that is `sure`. */
   const supports = e => {
@@ -19,7 +22,7 @@ export const measuresOf = ({ summary, programs, packages }, project) => {
   };
   const results = e => packages?.engines[e.id]?.results;
   return {
-    conformance: e => (e.runsJavaScript && e.ran ? scope.pass[e.index] / ranIn(scope, e) : undefined),
+    conformance: e => (e.runsJavaScript && e.ran && ranIn(scope(), e) ? scope().pass[e.index] / ranIn(scope(), e) : undefined),
     /** The year of the newest edition that it supports, 0 for none. */
     edition: e => { const known = supports(e); return known && (known.edition?.year ?? 0); },
     /** Of the packages that the page tries, the share that works. */

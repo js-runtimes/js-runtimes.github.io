@@ -19,7 +19,7 @@ export const loadTests = async report => {
     chunks.push(value);
     report(received += value.length);
   }
-  return JSON.parse(await new Blob(chunks).text()).flatMap(([folder, tests, letters]) => Object.entries(tests).map(([name, mask], i) => ({ folder, name, mask, edition: EDITIONS[letters[i]] })));
+  return JSON.parse(await new Blob(chunks).text()).flatMap(([folder, tests, letters]) => Object.entries(tests).map(([name, mask], i) => ({ folder, area: folder.split('/')[0], name, mask, edition: EDITIONS[letters[i]] })));
 };
 
 export const testViews = (state, { summary }, tests) => {
@@ -35,7 +35,7 @@ export const testViews = (state, { summary }, tests) => {
   /** A mask has more bits than the operators for bits can read. */
   const bit = ({ mask }, i) => Math.floor(mask / 2 ** i) % 2;
   const ranBy = (test, engine) => !engine || engine.run < 0 || !bit(test, engineCount + engine.run);
-  const compared = test => state.inEdition(test.edition) && ranBy(test, a) && ranBy(test, b);
+  const compared = test => state.counts(test.edition, test.area) && ranBy(test, a) && ranBy(test, b);
   const fails = (test, engine) => bit(test, engine.index);
   /** Which of the legend's groups a test is in. */
   const groupOf = test => (b ? fails(test, a) * 2 + fails(test, b) : fails(test, a));
@@ -118,7 +118,7 @@ export const testViews = (state, { summary }, tests) => {
   const browse = () => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean);
     const matching = tests.filter(t => {
-      if (!state.inEdition(t.edition) || (filter && !filter.test(t))) return false;
+      if (!state.counts(t.edition, t.area) || (filter && !filter.test(t))) return false;
       if (!words.length) return true;
       const path = `${t.folder}/${t.name}`.toLowerCase();
       return words.every(w => path.includes(w));

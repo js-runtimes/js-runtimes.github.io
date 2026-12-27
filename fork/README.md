@@ -71,9 +71,8 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   (`engines.yml`, the newest commit of loopdive/js2, compiled by `fork/js2-program.ts` with
   the settings of the js2 executable and the same host file). It has no `$262.agent`: js2's own CI translates the agents of the
   tests that use it, which a program of a user does not get. So about 120 tests of Atomics fail here and not there.
-- All three compile tests with `--prefer quick-build`, which js2 has for short programs in development. What fails is
-  compiled again as js2 does it by default (`fork/js2-default-build.mjs`), because the quick build leaves out tail calls
-  and some conversions of unused values. `failures.yml` prints what each target says on the tests that js2 fails.
+- All three compile tests with js2's default build, as people get it. Before 27 December 2026 that was its quick build,
+  which leaves out tail calls and some conversions of unused values. `failures.yml` prints what each target says on the tests that js2 fails.
 - **Static Hermes** is built from source, from the branch `static_h` as it was at the start of the week. It has no modules.
 - **Porffor Wasm** is the C that Porffor writes, compiled with the WASI SDK. **scriptc Wasm** is scriptc's own target
   `wasm32-wasi`, for which it needs Zig.
