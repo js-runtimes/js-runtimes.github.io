@@ -50,7 +50,7 @@
 
   <div class="bar-top">
     <nav class="tabs" aria-label="Parts of the comparison">
-      <a href="#overview">Overview</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a><a href="#how">How we measure</a>
+      <a href="#overview">Overview</a><a href="#compare">Compare</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a><a href="#how">How we measure</a>
     </nav>
   </div>
 
@@ -65,11 +65,21 @@
 
   <section id="overview">
     <div class="head"><h2>Overview</h2><p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p><button type="button" class="line" id="copy">Copy link</button></div>
+    <div class="tops" id="tops"></div>
     <div class="columns"><button type="button" class="line" id="more-columns"></button><details><summary>Choose columns</summary><div id="columns"></div></details></div>
     <div class="scroll panel"><table class="matrix" id="overview-table"></table></div>
     <div class="scale"></div>
     <ul class="notes" id="overview-notes"></ul>
     <p class="note">Click a column to sort by it. The colours show how close a number is to all there is, for speed to V8: 2 × V8 is half as fast as V8. Speed is the geometric mean over eight parts of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where the number of parts is below it. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. Conformance counts the tests up to the ECMAScript edition chosen above, without Intl and staging, which belong to no edition. ECMAScript is the newest edition that a runtime supports: it passes at least 90% of the tests that need this edition, and of those for every edition before. Below it stands the next edition, which falls short of that. ≈ marks an estimate from a small sample. What a runtime takes and builds is what its project says, the numbers are measured.</p>
+  </section>
+
+  <section id="compare">
+    <div class="head"><h2>Side by side</h2><p>Up to three runtimes, picked here, in the overview or in the chart below</p></div>
+    <div class="controls" id="picked"></div>
+    <div class="sides"><div class="scroll framed"><table id="sides-table"></table></div><figure><svg id="triangle" role="img"></svg><figcaption class="note" id="triangle-note"></figcaption></figure></div>
+    <div class="head sub"><h2>All at a glance</h2><p>Each dot is a runtime. Better is always further right and further up. A click picks one.</p></div>
+    <div class="controls"><label>Upwards <select id="dots-y"></select></label><label>To the right <select id="dots-x"></select></label></div>
+    <figure class="dots"><svg id="dots" role="group" aria-label="The runtimes by two measures"></svg><figcaption class="note" id="dots-note"></figcaption></figure>
   </section>
 
   <section id="ranking">
@@ -198,6 +208,7 @@
   <p>Conformance results marked “test262.fyi” in the table above: <a href="https://github.com/test262-fyi/data">test262-fyi/data</a>, MIT licence, © 2025 test262.fyi. All other figures on this page, such as speed, size and npm packages, come from our own runs. Tests: <a href="https://github.com/tc39/test262">tc39/test262</a>, revision <a id="revision"></a>.</p>
   <p id="method"></p>
 </footer>
+<div id="tray" hidden></div>
 <dialog id="details" tabindex="-1" aria-label="About this runtime"></dialog>
 <div id="tip" role="status" hidden></div>
 <script type="module" src="js/main.js"></script>

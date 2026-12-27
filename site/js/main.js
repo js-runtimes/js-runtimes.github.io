@@ -17,7 +17,11 @@ import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
-import { feedbackLinks } from './details.js';
+import { feedbackLinks, openDetails } from './details.js';
+import { columnsBy, figuresOf } from './columns.js';
+import { tops } from './tops.js';
+import { dots } from './dots.js';
+import { sides } from './sides.js';
 import { editions, testFeatures } from './coverage.js';
 
 const get = async name => {
@@ -57,7 +61,18 @@ const { draw: drawFilters, shows } = filters(() => [...available(), ...planned],
 
 const layout = { by: ['kind', 'target'], together: asked.has('together'), reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
+/** The runtimes to compare side by side, at most three. */
+let picked = (asked.get('compare') ?? '').split(',').filter(id => compared.includes(id) || engines.some(e => e.id === id)).slice(0, 3);
 const state = {
+  picked: () => picked,
+  /** Takes a runtime into the comparison or out of it. A fourth one takes the place of the first. */
+  pick: (...ids) => {
+    for (const id of ids) picked = picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id].slice(-3);
+    setAddress('compare', picked.join(','));
+    drawAll();
+  },
+  engine: id => [...engines, ...planned].find(e => e.id === id),
+  open: e => openDetails(e, project.about(e.id), figuresOf(columns, e), state.tested(e)),
   /** Sorted engines in the groups that the switches at the top ask for. */
   arrange: (some, known) => arrange(some, layout, known),
   engines, measures,
@@ -91,7 +106,8 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 const hasHistory = history.days.length > 1;
 for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
-const sections = [overview(state, data), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
+const columns = columnsBy(state, data);
+const sections = [overview(state, columns), tops(state, columns), dots(state, columns), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => {
   $('conformance-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
   sections.forEach(draw => draw());

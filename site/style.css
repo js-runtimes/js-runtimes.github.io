@@ -132,6 +132,47 @@ i.sw.exp { background: none }
 .head .showing { margin-right: auto; color: var(--soft) }
 .showing strong { font-size: 1.3em; font-weight: 600; color: var(--ink) }
 .sub { margin-top: 48px }
+.tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; align-items: start; margin: 4px 0 26px }
+.top { padding: 14px 16px 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel) }
+.top h3 { margin: 0 0 8px; font-size: 15px }
+.top ol { list-style: none }
+.top li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; line-height: 28px }
+.top li > :first-child, .top li.rest { color: var(--faint) }
+.top li > :first-child { font: 13px/28px var(--mono) }
+.top li > :last-child { font: 13px/28px var(--mono) }
+.top li .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.top li.rest { display: block; font: inherit; font-size: 13px }
+.name:hover { text-decoration: underline; text-underline-offset: 3px }
+.compare { margin: 0 0 0 auto; align-self: start; font-size: 12px; color: var(--faint) }
+.sides { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 32px; align-items: start }
+figure { margin: 0 }
+figure svg { display: block; width: 100%; overflow: visible; font: 13px var(--sans); fill: var(--soft) }
+#sides-table { width: 100%; border-collapse: collapse; background: var(--panel) }
+#sides-table :is(th, td) { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400 }
+#sides-table tbody tr:last-child > * { border-bottom: 0 }
+#sides-table thead th { font-weight: 500 }
+#sides-table tbody th { color: var(--soft); white-space: nowrap }
+#sides-table td { font: 14px var(--mono) }
+#sides-table .best { font-weight: 600 }
+#sides-table .best::after { content: ' ✓'; color: var(--pass) }
+#sides-table .unknown { color: var(--faint) }
+.picked { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 9px; background: var(--panel) }
+.picked:hover { border-color: var(--ink) }
+.key { flex: none; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--c) }
+.picked .key { margin: 0 }
+figure .grid { stroke: var(--line); fill: none }
+figure .axis { fill: var(--ink); font-weight: 500 }
+#triangle polygon.of { fill: var(--c); fill-opacity: .14; stroke: var(--c); stroke-width: 2; stroke-linejoin: round }
+#triangle circle { fill: var(--c); stroke: var(--bg); stroke-width: 2 }
+#dots .dot { cursor: pointer; outline: 0 }
+#dots .dot circle.seen { fill: var(--c, var(--gray)); fill-opacity: .5; stroke: var(--bg); stroke-width: 2 }
+#dots .dot.on circle.seen { fill-opacity: .9 }
+#dots .dot.hollow circle.seen { fill: none; stroke: var(--c, var(--gray)); stroke-dasharray: 3 2 }
+#dots .dot:is(:hover, :focus-visible) circle.seen { stroke: var(--ink) }
+#dots .dot.on text { fill: var(--ink); font-weight: 500 }
+#tray { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: center; gap: 18px; width: max-content; max-width: calc(100% - 32px); margin: 0 auto; padding: 10px 18px; border-radius: 12px; background: var(--ink); color: var(--bg); box-shadow: 0 6px 24px rgb(0 0 0 / .25) }
+main:has(#compare:not([hidden])) ~ #tray { display: none }
+#tray button { text-decoration: underline; text-underline-offset: 3px }
 .line { padding: 0; min-height: 30px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px }
 .line:hover { color: var(--ink) }
 .columns { display: flex; flex-wrap: wrap; gap: 0 22px; margin: -8px 0 8px; line-height: 30px; color: var(--soft) }
@@ -205,6 +246,7 @@ input[type=search] { flex: 0 1 380px; appearance: none }
 .check input { flex: none; width: 17px; height: 17px; accent-color: var(--ink) }
 .panel { background: var(--panel); border: 1px solid var(--line) }
 .scroll { overflow-x: auto }
+.framed { border: 1px solid var(--line) }
 .heads { position: sticky; top: var(--bar, 0px); z-index: 2; overflow-x: auto; scrollbar-width: none; border-bottom: 0 }
 .heads::-webkit-scrollbar { display: none }
 .heads table { table-layout: fixed }
@@ -366,6 +408,8 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .actions :is(a, button) { flex: 1 0 auto; text-align: center }
   .asks > .ask, .asks > div > .ask, .asks .ask.part { grid-template-columns: minmax(0, 1fr) }
   h2 { font-size: 29px }
+  .sides { grid-template-columns: minmax(0, 1fr) }
+  .compare { display: none }
   .how { grid-template-columns: minmax(0, 1fr); gap: 4px }
   .how dd { margin-bottom: 14px }
   .starts { flex-direction: column }
