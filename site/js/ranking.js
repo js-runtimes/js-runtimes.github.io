@@ -1,4 +1,4 @@
-import { $, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf } from './ui.js';
+import { $, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf, withoutLimits } from './ui.js';
 import { resultOf } from './results.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
@@ -69,19 +69,23 @@ export const ranking = (state, { summary, history, programs }) => {
           el('span', { class: 'none', text: last ? `No result in this run. ${percent(last.pass, last.total)} on ${date(last.day)}.` : e.reason ?? 'Not measured yet' }));
       }
       const pass = scope.pass[e.index], total = ranIn(scope, e), left = total - pass;
-      const cells = engineCells(e, place, sampled(e) ? `${number(total)} of the tests` : undefined, state.signal(e.id));
+      const about = [sampled(e) && `${number(total)} of the tests`, e.provisional && 'provisional'].filter(Boolean).join(', ');
+      const cells = engineCells(e, place, about || undefined, state.signal(e.id));
       // the failures in a sample can't be compared with those in all tests
       if (!total || (sampled(e) && measure === 'fail')) return el('li', {}, ...cells, el('span', { class: 'none', text: total ? `${number(left)} of the ${number(total)} tests in our sample` : scope.total ? 'None of these tests are in our sample.' : 'There are no such tests.' }));
       const bar = el('i', { class: e.experimental && 'exp', colour: e.colour });
       bar.style.width = `${100 * (measure === 'pass' ? pass / total : left / most)}%`;
       const uncompiled = scope.uncompiled[e.index];
+      const patient = scope.total === summary.total ? withoutLimits(summary, e) : undefined;
       return el('li', {
         onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `${number(pass)} pass, ${number(left)} fail${uncompiled ? `, ${number(uncompiled)} of them already when they are compiled` : ''}` }), ...(e.id === REFERENCE ? [] : [el('p', { text: `Passes ${ofReference(scope, e)} of the tests that V8 passes` })]),
+          ...(patient ? [el('p', { text: `${number(patient.over)} tests fail only because they take more than 10 seconds or 1 GB` })] : []),
+         
           el('p', { text: `Version ${e.version}` }), el('p', { text: `Run by ${e.run >= 0 ? 'this page' : 'test262.fyi'}` })),
         onpointerleave: hideTip,
       }, ...cells,
       el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: measure === 'pass' ? percent(pass, total) : number(left) },
-        el('small', { text: e.id === REFERENCE ? 'reference' : `${ofReference(scope, e)} of V8` })));
+        el('small', { text: e.id === REFERENCE ? 'reference' : `${ofReference(scope, e)} of V8` }), ...(patient && measure === 'pass' ? [el('small', { text: patient.text })] : [])));
     }));
   };
 

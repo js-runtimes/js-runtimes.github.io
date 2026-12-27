@@ -163,6 +163,9 @@ export const arrange = (engines, grouped, known = () => true) => {
   return [...families.values()].flatMap(([best, ...others]) => [[best, known(best) ? ++place : '–'], ...others.map(e => [e, '↳'])]);
 };
 
+/** Engines that may fail tests because of our own setup, which we are still checking. */
+const provisional = ['js2_linear'];
+
 export const describe = id => {
   const experimental = id.endsWith('_exp');
   const base = experimental ? id.slice(0, -4) : id;
@@ -171,7 +174,7 @@ export const describe = id => {
   const other = others.indexOf(base), hues = other * 137.5;
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
-    id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
+    provisional: provisional.includes(base), id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
     list: listOf(own), reason: unscored[base]?.reason, wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), host: hosts[base], inside: inside[base], groups: { ...own, host: hosts[base] === 'js' ? ['js'] : hosts[base] === 'wasi' ? ['wasi'] : [], standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };
