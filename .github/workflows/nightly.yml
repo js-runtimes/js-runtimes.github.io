@@ -23,7 +23,6 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PAGE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
     steps:
       - uses: actions/checkout@v5
       - shell: bash
@@ -39,7 +38,8 @@ jobs:
           fi
 
           now=$(bash fork/versions.sh "$(jq -r .js2 fork/run.json)" | sort)
-          about=$(curl -fsSL --retry 5 --retry-all-errors "$PAGE/data/run.json")
+          bash fork/newest.sh published "$RUNNER_TEMP/published"
+          about=$(cat "$RUNNER_TEMP/published/run.json")
           published=$(jq -r '"js2=\(.js2Commit)", "official=\(.official)", "test262=\(.test262Revision)"' <<< "$about" | sort)
           if [ "$now" = "$published" ]; then
             echo "Nothing changed." | tee -a "$GITHUB_STEP_SUMMARY"

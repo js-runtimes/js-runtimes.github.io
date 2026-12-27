@@ -23,7 +23,6 @@ defaults:
 env:
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
-  PAGE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
 
 jobs:
   list:
@@ -39,7 +38,8 @@ jobs:
           JS2: ${{ inputs.js2 }}
           TARGETS: ${{ inputs.targets }}
         run: |
-          curl -fsSL --retry 5 --retry-all-errors "$PAGE/data/run.json" | jq -r '"test262=\(.test262Revision)", "id=\(.runUrl | split("/") | last)"' >> "$GITHUB_OUTPUT"
+          bash fork/newest.sh published "$RUNNER_TEMP/published"
+          jq -r '"test262=\(.test262Revision)", "id=\(.runUrl | split("/") | last)"' "$RUNNER_TEMP/published/run.json" >> "$GITHUB_OUTPUT"
           echo "js2=$(gh api "repos/loopdive/js2/commits/$JS2" --jq .sha)" >> "$GITHUB_OUTPUT"
           echo "parts=$(jq -nc --arg targets "$TARGETS" '[$targets | split(" ")[] | . as $target | (if . == "native" then 3 else 2 end) as $parts | range($parts) | {target: $target, part: ., parts: $parts}]')" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v7

@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       about:
-        description: 'The same as below, for when the page is not there to say it, such as after the repository got a new name'
+        description: 'The same as below, by hand'
         type: string
   workflow_call:
     inputs:
@@ -41,22 +41,26 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     env:
-      PAGE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: fork-pages # the newest page, not the one from when a long run began
       - id: run
         env:
           GIVEN: ${{ inputs.about }}
         run: |
-          about=${GIVEN:-$(curl -fsSL --retry 5 --retry-all-errors "$PAGE/data/run.json")}
+          bash fork/newest.sh published "$RUNNER_TEMP/published"
+          # only until the first page has left them behind
+          for name in run history; do
+            [ -e "$RUNNER_TEMP/published/$name.json" ] || curl -fsSL --create-dirs -o "$RUNNER_TEMP/published/$name.json" "https://loopdive.github.io/js-runtimes/data/$name.json"
+          done
+          about=${GIVEN:-$(cat "$RUNNER_TEMP/published/run.json")}
           {
             jq -r '"revision=\(.test262Revision)", "official=\(.official // "gh-pages")", "every=\(.every // 1)", "id=\(.runUrl | split("/") | last)"' <<< "$about"
             echo "about=$(jq -c '{js2Commit, test262Revision, official, runUrl, defaultBuild}' <<< "$about")"
           } | tee -a "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v5
-        with:
-          ref: fork-pages # the newest page, not the one from when a long run began
       - uses: actions/checkout@v5
         with:
           repository: tc39/test262
@@ -83,7 +87,7 @@ jobs:
         run: |
           bash fork/newest-engines.sh sampled
           ulimit -n "$(ulimit -Hn)"
-          node fork/publish.mjs parts ${{ steps.run.outputs.every }} "$ABOUT" "$PAGE" sampled
+          node fork/publish.mjs parts ${{ steps.run.outputs.every }} "$ABOUT" "$RUNNER_TEMP/published" sampled
           bash fork/newest.sh programs .test262-fyi/page/view
           bash fork/newest.sh packages .test262-fyi/page/view
           node fork/projects.mjs .test262-fyi/page/view/projects.json
@@ -92,3 +96,10 @@ jobs:
           path: .test262-fyi/page
       - id: deploy
         uses: actions/deploy-pages@v5
+      # what the next one starts from, wherever the page is then
+      - uses: actions/upload-artifact@v6
+        with:
+          name: published
+          path: |
+            .test262-fyi/page/data/run.json
+            .test262-fyi/page/data/history.json

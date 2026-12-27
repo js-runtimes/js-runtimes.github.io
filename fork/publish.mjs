@@ -1,7 +1,8 @@
 // Joins the results of all parts and builds the page in .test262-fyi/page. The figures of the engines that test262.fyi
 // has are the official ones in .test262-fyi/official, a checkout of the branch gh-pages of test262-fyi/data. Of our
 // own runs of V8 and Porffor, the page shows only the times.
-//   node fork/publish.mjs <parts> <every> <run.json as text> [address of the published page] [sampled]
+//   node fork/publish.mjs <parts> <every> <run.json as text> [published] [sampled]
+// <published> holds run.json and history.json of the page before this one.
 // <parts> holds <part>/<engine>.json of js2, and of V8 and Porffor unless <sampled> has them. Beside each may be a
 // reference.json, V8's results of the same tests on the same machine. <sampled> holds, for each of the other engines that we run,
 // <engine>/about.json (from .github/workflows/engines.yml) and <engine>/<part>/<engine>.json.
@@ -90,11 +91,7 @@ for (const engine in results) {
 
 // history of our own earlier full runs, empty before the first one
 let history = {};
-if (published) {
-  const response = await fetch(`${published}/data/history.json`);
-  if (response.ok) history = await response.json();
-    else if (response.status !== 404) throw new Error(`could not read the published history: ${response.status}`);
-}
+if (published && existsSync(`${published}/history.json`)) history = JSON.parse(readFileSync(`${published}/history.json`));
 
 const partial = +every !== 1;
 generate({ 'js2.json': results['js2.json'] }, 'own', { ...JSON.parse(about), every: +every, partial, files });
