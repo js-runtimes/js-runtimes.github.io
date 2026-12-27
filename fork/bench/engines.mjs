@@ -56,6 +56,9 @@ export default {
   static_hermes: native((source, program) => [ 'tools/static_hermes/build/bin/shermes', '-O', source, '-o', program ],
     [ 'tools/static_hermes/build/lib/libhermesvm.so', 'tools/static_hermes/build/tools/shermes/libshermes_console.so' ]),
   assemblyscript: wasm((source, program) => [ 'node', adapter('assemblyscript'), source, program ]),
+  // its programs import from its own runner, not from WASI
+  zena: { ...wasm((source, program) => [ 'node', adapter('zena'), source, program ]),
+    runtime: [ 'tools/zena/source/target/release/zena' ], run: program => [ 'tools/zena/source/target/release/zena', 'run', `${program}.wasm` ] },
   javy: wasm((source, program) => [ 'node', adapter('javy'), source, 'script', program ]),
   bun: { runtime: [ bin('bun', 'bun') ], run: (_, source) => [ bin('bun', 'bun'), source ] },
   sm: withLibraries('sm', name => /\.so$/.test(name), shell('sm/js')),
@@ -66,7 +69,7 @@ export default {
   qjs_ng: shell('./qjs_ng-installed'),
   boa: shell('./boa'),
   kiesel: shell('./kiesel'),
-  libjs: shell('./libjs'),
+  libjs: shell('./libjs', '--disable-ansi-colors', '--raw-strings'), // else `print` shows a string in quotes and colors
   nova: shell('./nova', 'eval'),
   njs: shell('./njs'),
   xs: shell('./xs', '-s'),
