@@ -28,7 +28,7 @@ const columns = [
   ['Language', e => languagesOf(e).join(', ')],
   ['Target', ({ groups }) => target(groups)],
   ['Host of the WebAssembly', ({ groups, host }) => (groups.output?.includes('wasm') ? hosts[host] : 'needs none')],
-  ['WebAssembly', ({ groups, wasmVersion }) => (wasmVersion ? `${wasmVersion}.0, ${groups.wasm.map(x => features[x]).join(', ')}` : 'none')],
+  ['WebAssembly, features needed or possible', ({ groups, wasmVersion }) => (wasmVersion ? `${wasmVersion}.0, ${groups.wasm.map(x => features[x]).join(', ')}` : 'none')],
   ['JavaScript engine', ({ groups, inside }) => (inside ? `${inside} is inside` : groups.runs?.includes('aot') ? 'none' : 'it is one')],
   ['Sandbox', sandbox],
   ['Module of one line', (e, measured) => (measured?.compile ? size(measured.module) : e.groups.output ? undefined : 'the source itself')],
