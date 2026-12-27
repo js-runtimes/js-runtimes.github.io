@@ -10,7 +10,7 @@ on:
         default: main
       targets:
         description: Targets to run, separated by spaces
-        default: linear native
+        default: gc linear native
 
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
         run: |
           curl -fsSL --retry 5 --retry-all-errors "$PAGE/data/run.json" | jq -r '"test262=\(.test262Revision)", "id=\(.runUrl | split("/") | last)"' >> "$GITHUB_OUTPUT"
           echo "js2=$(gh api "repos/loopdive/js2/commits/$JS2" --jq .sha)" >> "$GITHUB_OUTPUT"
-          echo "parts=$(jq -nc --arg targets "$TARGETS" '[$targets | split(" ")[] | . as $target | (if . == "native" then 3 else 1 end) as $parts | range($parts) | {target: $target, part: ., parts: $parts}]')" >> "$GITHUB_OUTPUT"
+          echo "parts=$(jq -nc --arg targets "$TARGETS" '[$targets | split(" ")[] | . as $target | (if . == "native" then 3 else 2 end) as $parts | range($parts) | {target: $target, part: ., parts: $parts}]')" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v7
         with:
           pattern: part-*
@@ -82,6 +82,11 @@ jobs:
         with:
           node-version: 25
       - run: bash fork/build-js2-program.sh js2
+      - if: matrix.target == 'gc'
+        working-directory: js2
+        run: |
+          node scripts/build-js2-executable.mjs "$GITHUB_WORKSPACE/.test262-fyi/js2"
+          cp scripts/test262-fyi-runtime.js ../engines/js2/runtime.js
       - if: matrix.target == 'linear'
         run: |
           version=$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)
@@ -94,4 +99,4 @@ jobs:
       - env:
           ENGINE_VERSION: ${{ needs.list.outputs.js2 }}
           FYI_PARALLEL_TESTS: ${{ matrix.target == 'native' && '2' || '' }}
-        run: bash fork/within-memory.sh node fork/failures.mjs run failed.txt js2_${{ matrix.target }} ${{ matrix.part }} ${{ matrix.parts }} answers.txt
+        run: bash fork/within-memory.sh node fork/failures.mjs run failed.txt ${{ matrix.target == 'gc' && 'js2' || format('js2_{0}', matrix.target) }} ${{ matrix.part }} ${{ matrix.parts }} answers.txt

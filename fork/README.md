@@ -37,8 +37,8 @@ trial: nothing is kept or published. With names of `engines` it runs only those,
 
 The entries with `official` are engines of test262.fyi. They run when test262.fyi has a new version of them, only for the
 speed charts: their results
-stay the official ones, and times are left out when an engine passes far less here than there. LibJS is not among them,
-because it passes nothing at test262.fyi at the moment. Each engine is compared with V8 over the tests that both pass.
+stay the official ones, and times are left out when an engine passes far less here than there. If an engine passes nothing
+at test262.fyi, as LibJS since its download changed, the page shows our sample instead. Each engine is compared with V8 over the tests that both pass.
 
 Every job also runs V8 with the same tests (`reference.json`), because engines run on different days and machines. The
 page therefore shows the times of a run relative to V8, and beside them the time itself, the date and the processor.
@@ -71,6 +71,12 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   (`engines.yml`, the newest commit of loopdive/js2, compiled by `fork/js2-program.ts` with
   the settings of the js2 executable and the same host file). It has no `$262.agent`: js2's own CI translates the agents of the
   tests that use it, which a program of a user does not get. So about 120 tests of Atomics fail here and not there.
+- All three compile tests with `--prefer quick-build`, which js2 has for short programs in development. What fails is
+  compiled again as js2 does it by default (`fork/js2-default-build.mjs`), because the quick build leaves out tail calls
+  and some conversions of unused values. `failures.yml` prints what each target says on the tests that js2 fails.
+- **Static Hermes** is built from source, from the branch `static_h` as it was at the start of the week. It has no modules.
+- **Porffor Wasm** is the C that Porffor writes, compiled with the WASI SDK. **scriptc Wasm** is scriptc's own target
+  `wasm32-wasi`, for which it needs Zig.
 - NightMonkey's and Javy's programs, and those of js2 with linear memory, run in Wasmtime. Compiling includes `wasmtime compile`.
 
 ## Real programs

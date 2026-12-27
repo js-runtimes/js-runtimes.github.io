@@ -1,6 +1,7 @@
 // Runs test262 with another output of js2 than WebAssembly GC: `linear` memory or a `native` program.
 import { copyFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { orDefaultBuild } from './js2-default-build.mjs';
 import compileFirst, { programPath } from './compile-first.mjs';
 
 const js2 = 'js2-checkout'; // fork/build-js2-program.sh makes it
@@ -14,9 +15,10 @@ export const setup = target => () => {
 
 export default target => {
   const program = programPath(`js2-${target}`);
-  return (file, module = false) => compileFirst(
+  const run = (file, module, ...options) => compileFirst(
     file,
-    [ 'node', [ '--max-old-space-size=12288', join(js2, 'dist/js2-program.mjs'), target, file, program, ...(module ? [ '--module' ] : []) ] ],
+    [ 'node', [ '--max-old-space-size=12288', join(js2, 'dist/js2-program.mjs'), target, file, program, ...(module ? [ '--module' ] : []), ...options ] ],
     target === 'native' ? [ program, [] ] : [ 'wasmtime', [ 'run', '--allow-precompiled', program ] ]
   );
+  return (file, module = false) => orDefaultBuild(run(file, module), () => run(file, module, '--default-build'));
 };
