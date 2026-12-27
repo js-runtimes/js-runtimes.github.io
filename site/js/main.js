@@ -77,7 +77,7 @@ $('up-to').replaceChildren(...scopes.map(([value, text]) => el('option', { value
 $('up-to').value = upTo;
 $('up-to').onchange = ({ target }) => { upTo = target.value; scope = scopeNow(); setAddress('tests', upTo); drawFilters(); drawAll(); redrawMap(); };
 
-$('total').textContent = engines.length;
+$('total').textContent = [...available(), ...planned].length;
 $('run').textContent = date(summary.generatedAt);
 drawSources(summary, engines);
 $('revision').textContent = summary.revision;

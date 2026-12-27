@@ -3,6 +3,8 @@
   --bg: light-dark(#f7f7f5, #000);
   --panel: light-dark(#fff, #0a0a0b);
   --raise: light-dark(#ededea, #17181b);
+  --well: light-dark(#eeeeeb, #131417);
+  --shadow: light-dark(#17181b26, #000000b3);
   --line: light-dark(#e2e2de, #1e2024);
   --edge: light-dark(#c9c9c4, #2e3137);
   --ink: light-dark(#17181b, #e7e9ec);
@@ -160,10 +162,15 @@ h3 { font-size: 22px; font-weight: 600 }
 .seg button:hover { color: var(--ink) }
 .seg button[aria-pressed=true] { background: var(--ink); color: var(--bg) }
 .seg button:focus-visible { outline-offset: -4px }
-select, input[type=search] { height: 40px; padding: 0 10px; background: var(--panel); border: 1px solid var(--edge); font-size: 16px }
+/* fields to fill in lie a little deeper than the page */
+select, input[type=search] { height: 40px; padding: 0 14px; background: var(--well) no-repeat right 14px center / 11px; border: 1px solid var(--line); border-radius: 9px; box-shadow: inset 0 1.5px 4px var(--shadow); font-size: 16px }
+select { padding-right: 36px; appearance: none; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 7' fill='none' stroke='%237b8189' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4.5 4.5L10 1'/%3E%3C/svg%3E") }
+.find { border-radius: 14px }
+.find button, .primary { border-radius: 9px }
+select option { background: var(--panel) }
 input[type=search] { flex: 0 1 380px; appearance: none }
 .check { display: flex; align-items: center; gap: 8px; min-height: 40px }
-.check input { width: 17px; height: 17px; accent-color: var(--ink) }
+.check input { flex: none; width: 17px; height: 17px; accent-color: var(--ink) }
 .panel { background: var(--panel); border: 1px solid var(--line) }
 .scroll { overflow-x: auto }
 .heads { position: sticky; top: var(--bar, 0px); z-index: 2; overflow-x: auto; scrollbar-width: none; border-bottom: 0 }
