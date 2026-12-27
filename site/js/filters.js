@@ -78,7 +78,8 @@ export const filters = (engines, measures, onchange) => {
       el('div', { class: 'ask' }, el('span', { text: 'All of these' }), el('div', {},
         el('button', { type: 'button', 'data-key': 'all', text: 'Show', onclick: () => set(some, true) }), el('button', { type: 'button', 'data-key': 'none', text: 'Hide', onclick: () => set(some, false) }))));
     const unknown = fitting(given, couldReach).length - some.length;
-    $('fitting').textContent = shown.length === engines().length ? `All ${shown.length} runtimes` : `${shown.length} of ${engines().length} runtimes${unknown ? `, ${unknown} hidden because not measured` : ''}`;
+    const big = n => el('strong', { text: n }), all = big(engines().length);
+    $('fitting').replaceChildren(...(shown.length === engines().length ? ['All ', all] : [big(shown.length), ' of ', all]), ` runtimes${unknown ? `, ${unknown} hidden because not measured` : ''}`);
     const count = Object.keys(given).length + (hidden.size > 0);
     $('filter-count').hidden = !count;
     $('filter-count').textContent = count;

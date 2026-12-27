@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>ECMAScript Runtimes: JS, TS and derivatives</title>
+<title>ECMAScript Runtimes: JavaScript and TypeScript</title>
 <meta name="claude:search" content="Comparison of ECMAScript runtimes: engines, interpreters and ahead-of-time compilers. Rank them by conformance, module and runtime size, stars, downloads and last commit, compare speed and memory with real npm packages, and see the results of test262, the official test suite of ECMAScript, by edition, feature and test.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -25,7 +25,7 @@
 <main id="top">
   <section class="hero">
     <div class="title">
-      <h1><i class="js"></i><span>ECMAScript <small>Runtimes: <span>JS, TS and derivatives</span></small></span></h1>
+      <h1><i class="js"></i><span>ECMAScript <small>Runtimes: <span>JavaScript and TypeScript</span></small></span></h1>
       <p class="count"><strong id="total"></strong><span id="count-label">runtimes compared</span><small id="run"></small></p>
     </div>
     <div class="intro">
@@ -62,14 +62,13 @@
   </div>
 
   <div class="quick" id="quick" aria-label="Which runtimes to show"></div>
-  <p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p>
 
   <section id="overview">
-    <div class="head"><h2>Overview</h2><p>Click a column to sort by it</p></div>
+    <div class="head"><h2>Overview</h2><p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p></div>
     <div class="scroll panel"><table class="matrix" id="overview-table"></table></div>
     <div class="scale"></div>
     <ul class="notes" id="overview-notes"></ul>
-    <p class="note">The colours show how close a number is to all there is, for speed to V8: 2 × V8 is half as fast as V8. Speed is the geometric mean over eight parts of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where the number of parts is below it. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. Conformance counts the tests up to the ECMAScript edition chosen above, without Intl and staging, which belong to no edition. ECMAScript is the newest edition that a runtime supports: it passes at least 90% of the tests that need this edition, and of those for every edition before. Below it stands the next edition, which falls short of that. ≈ marks an estimate from a small sample. What a runtime takes and builds is what its project says, the numbers are measured.</p>
+    <p class="note">Click a column to sort by it. The colours show how close a number is to all there is, for speed to V8: 2 × V8 is half as fast as V8. Speed is the geometric mean over eight parts of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where the number of parts is below it. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. Conformance counts the tests up to the ECMAScript edition chosen above, without Intl and staging, which belong to no edition. ECMAScript is the newest edition that a runtime supports: it passes at least 90% of the tests that need this edition, and of those for every edition before. Below it stands the next edition, which falls short of that. ≈ marks an estimate from a small sample. What a runtime takes and builds is what its project says, the numbers are measured.</p>
   </section>
 
   <section id="ranking">

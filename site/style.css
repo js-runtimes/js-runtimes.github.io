@@ -49,7 +49,7 @@ section { padding: 72px var(--gutter) 0 }
 h1 { display: flex; align-items: center; gap: .3em; font-size: clamp(40px, 7vw, 84px); font-weight: 600; line-height: 1; letter-spacing: -.035em; white-space: nowrap }
 h1 span { text-box: trim-both cap alphabetic }
 h1 .js { width: 1.53em }
-h1 small { display: block; margin-top: .4em; font-size: .645em; text-box: inherit; font-weight: 400; letter-spacing: -.02em; color: var(--soft) }
+h1 small { display: block; margin-top: .4em; font-size: .52em; text-box: inherit; font-weight: 400; letter-spacing: -.02em; color: var(--soft) }
 h1 small span { display: inline-block }
 h1 > span { min-width: 0 }
 .count { text-align: right; color: var(--soft) }
@@ -102,7 +102,6 @@ details.asks summary { padding: 11px 0 }
 .bar-top nav a:first-child { padding-left: 0 }
 .bar-top nav a:hover { color: var(--ink) }
 .bar-top nav a[aria-current] { color: var(--ink); font-weight: 500; border-color: var(--ink) }
-.showing { margin: 14px 0 0; padding: 0 var(--gutter); font-weight: 500 }
 #reset { margin-left: 8px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; color: var(--ink) }
 .bar-top ~ section { padding-top: 40px }
 .layout { gap: 0 26px; margin-top: 14px; padding: 0 var(--gutter) }
@@ -117,7 +116,6 @@ details.asks summary { padding: 11px 0 }
 .fold::before { content: ''; width: 7px; height: 7px; margin: -4px 3px 0 2px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg) }
 .fold[aria-expanded=false]::before { margin: 0 4px 0 0; transform: rotate(-45deg) }
 .fold small { color: var(--soft); font: 400 12px/1 var(--mono) }
-.showing + section { padding-top: 14px }
 .seg a { flex: none; padding: 8px 14px; border-right: 1px solid var(--line); color: var(--soft); font-size: 14px; text-decoration: none }
 nav.seg { margin-top: 18px }
 .seg a:last-child { border-right: 0 }
@@ -129,6 +127,8 @@ i.sw.exp { background: none }
 
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 24px; flex-wrap: wrap; margin-bottom: 18px }
 .head p { color: var(--faint) }
+.head .showing { margin-right: auto; color: var(--soft) }
+.showing strong { font-size: 1.3em; font-weight: 600; color: var(--ink) }
 .sub { margin-top: 48px }
 h2 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em }
 h3 { font-size: 22px; font-weight: 600 }
