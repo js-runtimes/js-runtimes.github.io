@@ -1,6 +1,6 @@
 // Lets the rows of the tables and boards fade out and move when others are shown, in place of a jump. Rows are told apart
 // by their `data-row`, which ui.js gives them.
-const FADE = 160, MOVE = 260;
+const FADE = 160, MOVE = 260, FOCUSABLE = 'a, button, input';
 
 const rowsIn = node => new Map([...node.querySelectorAll('[data-row]')].map(row => [row.dataset.row, row]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -11,7 +11,7 @@ export const moving = draw => {
   finish(); // the change before this one, at once
   const lists = calm.matches ? [] : [...document.querySelectorAll('table.matrix, ol.board')].filter(node => node.offsetParent && node.querySelector('[data-row]'));
   const before = lists.map(node => [...node.childNodes]), row = document.activeElement?.closest?.('[data-row]');
-  const focused = row && [row.closest('[id]').id, row.dataset.row, [...row.querySelectorAll('a, button')].indexOf(document.activeElement)];
+  const focused = row && [row.closest('[id]').id, row.dataset.row, [...row.querySelectorAll(FOCUSABLE)].indexOf(document.activeElement)];
   draw();
 
   const changes = lists.map((node, i) => ({ node, after: [...node.childNodes], rows: rowsIn(node), before: before[i] }));
@@ -37,7 +37,7 @@ export const moving = draw => {
     for (const fade of fades) fade.cancel();
     if (focused) {
       const [list, name, at] = focused;
-      document.querySelector(`#${list} [data-row="${CSS.escape(name)}"]`)?.querySelectorAll('a, button')[at]?.focus({ preventScroll: true });
+      document.querySelector(`#${list} [data-row="${CSS.escape(name)}"]`)?.querySelectorAll(FOCUSABLE)[at]?.focus({ preventScroll: true });
     }
   };
   if (gone.length) timer = setTimeout(() => finish(true), FADE);

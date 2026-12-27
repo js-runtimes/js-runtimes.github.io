@@ -8,7 +8,7 @@ import { logo } from './logos.js';
 /** The columns that are there even if the window is too narrow for more, the width of the names, at least and at best, and the edge of the window. */
 const FIRST = ['typescript', 'conformance', 'packages', 'speed', 'size', 'stars'];
 
-const NAMES = [380, 400], EDGE = 24;
+const NAMES = [410, 430], EDGE = 24;
 
 export const overview = (state, columns) => {
   const asked = new URLSearchParams(location.search);
@@ -40,29 +40,43 @@ export const overview = (state, columns) => {
     $('columns').replaceChildren(...all.map(id => el('label', { class: 'check', title: columns[id].title }, el('input', { type: 'checkbox', checked: visible.has(id), onchange: ({ target }) => show(all.filter(x => (x === id ? target.checked : visible.has(x)))) }), columns[id].name)));
   };
 
+  /** The box that chooses whether the chart shows a runtime. V8 is always there. */
+  const tickOf = (e, place) => [place === 'ref' ? el('span', { class: 'tick' }) : el('label', { class: 'tick', title: 'Show only the runtimes with a tick' }, el('input', { type: 'checkbox', checked: state.ticked.has(e.id), 'aria-label': `Show ${e.name}`, onchange: () => state.tick(e) }))];
+  /** A click on a row picks its runtime, but not one on something in it that does something else, or the end of selecting text. */
+  const pickBy = e => ({ target }) => { if (!target.closest('a, button, input, label') && getSelection().isCollapsed) state.pick(e.id); };
+  const drawTicked = () => {
+    const n = state.ticked.size, only = state.onlyTicked();
+    $('ticked').hidden = !n;
+    $('ticked').replaceChildren(el('span', { text: `${n} ticked, the chart shows only ${n === 1 ? 'this one' : 'these'} and V8` }),
+      el('button', { type: 'button', class: 'line', text: only ? 'Show all rows' : 'Show only these rows', onclick: () => state.showOnlyTicked(!only) }),
+      el('button', { type: 'button', class: 'line', text: 'Untick all', onclick: state.untick }));
+  };
+
   const nameCell = (e, place) => {
     const tested = state.tested(e), limits = limitsOf(e), isPicked = state.picked().includes(e.id);
-    return el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, logo(e), el('span', {},
+    return el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, ...tickOf(e, place), logo(e), el('span', {},
       el('button', { type: 'button', class: 'name', title: 'All about it', text: e.name, onclick: () => state.open(e) }),
       el('small', { title: e.about, text: place === 'ref' ? 'Gold standard' : e.about }),
       ...(tested ? [el('small', { class: 'tested', title: `Version ${tested.version}, tested with test262 on ${date(tested.at)}`, text: `${tested.version} · ${date(tested.at)}` })] : []),
-      el('span', { class: 'tags' }, ...tagsOf(e), el('button', { type: 'button', class: 'tag', 'aria-pressed': String(isPicked), title: 'Compare up to three side by side', text: isPicked ? '✓ Compare' : '+ Compare', onclick: () => state.pick(e.id) }),
+      el('span', { class: 'tags' }, ...tagsOf(e), el('button', { type: 'button', class: 'tag', 'aria-pressed': String(isPicked), title: 'Marks it here and in the chart, and compares up to three side by side', text: isPicked ? '✓ Compare' : '+ Compare', onclick: () => state.pick(e.id) }),
         el('a', { class: 'tag', href: state.report(e), title: 'Something wrong here? Tell us on GitHub', 'aria-label': `Report a wrong measurement of ${e.name}`, text: '⚑ Report' })), ...(limits ? [el('small', { class: 'limit', title: limits, text: limits })] : []))));
   };
 
   const draw = () => {
     const { value, more } = columns[sortBy], cells = Object.entries(columns).filter(([id]) => visible.has(id));
     const known = e => value(e) !== undefined;
-    const groups = state.arrange(state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || byName(a, b)), known);
+    const listed = state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || byName(a, b));
+    const groups = state.arrange(state.onlyTicked() ? listed.filter(state.charts) : listed, known);
     const shown = groups.flatMap(x => x.places);
-    const largest = Object.fromEntries(cells.map(([id, { value: of }]) => [id, Math.max(...shown.map(([e]) => of(e) ?? 0))]));
-    const best = new Map(Object.values(Object.groupBy(shown.map(([e]) => e), isWasm)).flatMap(some => [...bestBy(cells.map(([, column]) => column), some)]));
+    drawTicked();
+    const largest = Object.fromEntries(cells.map(([id, { value: of }]) => [id, Math.max(...listed.map(e => of(e) ?? 0))]));
+    const best = new Map(Object.values(Object.groupBy(listed, isWasm)).flatMap(some => [...bestBy(cells.map(([, column]) => column), some)]));
     /** Among the best by several columns, so that the whole row stands out. */
     const stands = e => (best.get(e.id)?.length ?? 0) > 1;
     $('overview-table').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...cells.map(([id, { name, title, runs, results, logo: language }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
         el('button', { type: 'button', title: `${title}. Sort by it.`, onclick: () => { sortBy = id; setAddress('sort', id === 'conformance' ? '' : id); draw(); } }, ...(language ? [el('i', { class: `language ${language}` })] : []), name), ...(runs ? [el('small', {}, results ? el('a', { href: results, title: 'Shows each program', text: runs }) : runs)] : []))))),
-      el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: place === 'ref' ? 'gold' : stands(e) && 'top-row', title: stands(e) && `Among the three best ${isWasm(e) ? 'in WebAssembly' : 'of the native ones'} by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
+      el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: [place === 'ref' ? 'gold' : stands(e) && 'top-row', state.picked().includes(e.id) && 'chosen', !state.charts(e) && 'unticked'].filter(Boolean).join(' '), onclick: pickBy(e), title: stands(e) && `Among the three best ${isWasm(e) ? 'in WebAssembly' : 'of the native ones'} by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
         ...cells.map(([id, column]) => {
           if (column.ofJavaScript && !e.runsJavaScript) return el('td', { title: `${e.name} does not claim to run JavaScript or npm packages` });
           const x = column.value(e);

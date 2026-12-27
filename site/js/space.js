@@ -58,13 +58,14 @@ export const space = (root, turned) => {
     });
 
     const nearest = points.map(point => ({ point, p: project(point.at), foot: project([point.at[0], 0, point.at[2]]) })).sort((a, b) => a.p.k - b.p.k);
-    for (const { point: { ball, area, stem, shadow, dot }, p, foot } of nearest) {
-      const r = RADIUS * p.k;
+    const isMarked = points.some(({ on }) => on);
+    for (const { point: { ball, area, stem, shadow, dot, on }, p, foot } of nearest) {
+      const r = RADIUS * p.k * (on ? 1.4 : 1);
       place(ball, { cx: p.x, cy: p.y, r });
       place(area, { cx: p.x, cy: p.y, r: 15 });
       place(stem, { x1: p.x, y1: Math.min(p.y + r, foot.y), x2: foot.x, y2: foot.y });
       place(shadow, { cx: foot.x, cy: foot.y, rx: r * .9, ry: r * .9 * Math.sin(TILT) });
-      dot.style.opacity = Math.min(1, .62 + (p.k - .82) * 1.1);
+      dot.style.opacity = on ? 1 : Math.min(1, .62 + (p.k - .82) * 1.1) * (isMarked ? .4 : 1);
     }
     // names of what is picked or near come first, and one that has its place keeps it against others
     const taken = nearest.map(({ p }) => [p.x - 9, p.y - 9, p.x + 9, p.y + 9]);
@@ -146,7 +147,7 @@ export const space = (root, turned) => {
         axes: axes.map(({ name, short, ticks }) => ({ name: width < 640 ? short : name, title: svg('text', { class: 'axis' }), ticks: ticks.map(([at, text]) => ({ at, node: svg('text', { class: 'tick' }, text) })) })),
         points: points.map(({ e, at, on, dot, partial, colour }) => {
           const ball = svg('circle', { class: 'seen', ...(!partial && { style: `fill: url(#ball-${colours.indexOf(colour)})` }) }), area = svg('circle', { fill: 'transparent' }), name = svg('text', {}, e.name);
-          const stem = svg('line', { class: 'stem', style: `--c: ${colour}` }), shadow = svg('ellipse', { class: 'shadow', style: `--c: ${colour}` });
+          const stem = svg('line', { class: on ? 'stem on' : 'stem', style: `--c: ${colour}` }), shadow = svg('ellipse', { class: on ? 'shadow on' : 'shadow', style: `--c: ${colour}` });
           dot.append(ball, area, name);
           stems.append(shadow, stem);
           return { at, on, dot, ball, area, name, stem, shadow, width: e.name.length * 7.2 + 4 };

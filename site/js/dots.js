@@ -1,7 +1,7 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
 import { $, el, hideTip, showTip, setAddress, svg } from './ui.js';
 import { anyValue, fairValue, nameWithRuns } from './columns.js';
-import { KINDS, kindOf, projectOf } from './engines.js';
+import { KINDS, byName, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
 import { space } from './space.js';
 import { onePerCompiler } from './variants.js';
@@ -38,7 +38,7 @@ export const dots = (state, columns) => {
   const dotOf = (e, used, on) => {
     const texts = [...new Set(used)].map(column => { const text = column.text(column.value(e), e); return `${column.name}: ${[text.textContent ?? text, column.note?.(e)].filter(Boolean).join(', ')}`; });
     const pick = () => { hideTip(); state.pick(e.id); };
-    const dot = svg('g', { class: `dot${on ? ' on' : ''}${isPartial(e, used) ? ' partial' : ''}`, tabindex: 0, role: 'button', 'aria-pressed': on, 'aria-label': `${e.name}. ${texts.join('. ')}`, style: `--c: ${KINDS[kindOf(e)][1]}` });
+    const dot = svg('g', { class: `dot${on ? ' on' : ''}${isPartial(e, used) ? ' partial' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts.join('. ')}`, style: `--c: ${KINDS[kindOf(e)][1]}` });
     dot.addEventListener('pointermove', event => showTip(event, el('strong', { text: e.name }), ...texts.map(text => el('p', { text }))));
     dot.addEventListener('pointerleave', hideTip);
     dot.addEventListener('click', pick);
@@ -50,7 +50,7 @@ export const dots = (state, columns) => {
     const width = $('dots').clientWidth;
     if (!width) return; // another part of the page is open
     const used = ['x', 'y', ...(flat ? [] : ['z'])].map(id => columns[axes[id]]), picked = state.picked();
-    const known = state.ofSide(state.listed()).map(e => ({ e, values: used.map(column => anyValue(column, e)) }));
+    const known = state.ofSide(state.listed()).filter(state.charts).map(e => ({ e, values: used.map(column => anyValue(column, e)) }));
     const { true: complete = [], false: incomplete = [] } = Object.groupBy(known, ({ values }) => !values.includes(undefined));
     // the target that is better by more of the measures, and if that is a draw, by the one upwards
     const lead = (a, b, i) => Math.sign(a.values[i] - b.values[i]) * (used[i].more ? 1 : -1);
@@ -66,14 +66,18 @@ export const dots = (state, columns) => {
     // every runtime that has no place in the chart, by what it lacks
     const lacks = ({ values }) => [...new Set(used.filter((_, i) => values[i] === undefined).map(({ name }) => name))].join(', ');
     $('dots-note').replaceChildren(...(left.length ? [el('p', { text: `${left.length} runtimes have no place in it, because a number is missing:` }), el('ul', {}, ...[...Map.groupBy(left, lacks)].sort(([, a], [, b]) => a.length - b.length)
-      .map(([names, some]) => el('li', {}, el('b', { text: `Without ${names}: ` }), some.map(({ e }) => e.name).sort((a, b) => a.localeCompare(b)).join(', '))))] : []));
+      .map(([names, some]) => el('li', {}, el('b', { text: `Without ${names}: ` }), ...some.map(({ e }) => e).sort(byName).flatMap((e, i) => [i ? ', ' : '', el('span', { class: picked.includes(e.id) && 'chosen', text: e.name })]))))] : []));
     if (flat || !shown.length) solid.stop();
     if (!shown.length) return $('dots').replaceChildren(svg('text', { x: width / 2, y: HEIGHT / 2, 'text-anchor': 'middle' }, 'No runtime that fits has all these numbers.'));
 
+    $('dots').classList.toggle('some', shown.some(({ e }) => picked.includes(e.id)));
+    const focused = $('dots').contains(document.activeElement) && document.activeElement.dataset.dot;
     const scales = used.map((column, i) => axisOf(column, shown.map(({ values }) => values[i])));
     const points = shown.map(({ e, values }) => { const on = picked.includes(e.id); return { e, on, at: values.map((x, i) => scales[i].place(x)), dot: dotOf(e, used, on), partial: isPartial(e, used), colour: KINDS[kindOf(e)][1] }; });
     if (flat) drawFlat($('dots'), points, scales, width, HEIGHT);
     else size(solid.draw(points, scales, Object.values(KINDS).map(([, colour]) => colour), width));
+    // the dots are new ones, so the keyboard goes on where it was
+    if (focused) points.find(({ e }) => e.id === focused)?.dot.focus({ preventScroll: true });
   };
 
   $('dots-kinds').replaceChildren(...Object.values(KINDS).map(([name, colour]) => el('span', {}, el('i', { class: 'key', colour }), name)));

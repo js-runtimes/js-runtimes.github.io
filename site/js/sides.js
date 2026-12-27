@@ -58,6 +58,13 @@ export const sides = (state, columns) => {
     $('triangle-note').textContent = `${missing.length ? `Not drawn, because a number is missing: ${missing.join(', ')}. ` : ''}Further out is always better. Conformance to ECMAScript goes from 0% in the middle to 100%. Speed goes from 1% of V8's to V8's or more, and size from 100 MB to 100 kB or less, both in steps of ten.`;
   };
 
+  /** Shows the row of a runtime, or all about it if there is no row now. */
+  const goTo = e => {
+    document.querySelector('nav a[href="#overview"]').click();
+    const row = document.querySelector(`#overview-table [data-row="${CSS.escape(e.id)}"]`);
+    if (row) row.scrollIntoView({ block: 'center', behavior: 'smooth' }); else state.open(e);
+  };
+
   return () => {
     const { ids, change } = comparedBy(state, columns), engines = ids.map(state.engine), picked = state.picked().map(state.engine);
     const others = state.listed().filter(e => !ids.includes(e.id)).sort((a, b) => a.name.localeCompare(b.name));
@@ -66,8 +73,8 @@ export const sides = (state, columns) => {
     drawTable(engines);
     drawTriangle(engines);
     $('tray').hidden = !picked.length;
-    $('tray').replaceChildren(el('span', { text: picked.map(e => e.name).join(', ') }),
-      el('button', { type: 'button', text: 'Compare', onclick: () => { document.querySelector('nav a[href="#compare"]').click(); $('compare').scrollIntoView(); } }),
-      el('button', { type: 'button', text: 'Clear', onclick: () => state.pick(...state.picked()) }));
+    $('tray').replaceChildren(...picked.map(e => el('button', { type: 'button', title: 'Go to its row', text: e.name, onclick: () => goTo(e) })),
+      el('button', { type: 'button', class: 'does', text: 'Compare', onclick: () => { document.querySelector('nav a[href="#compare"]').click(); $('compare').scrollIntoView(); } }),
+      el('button', { type: 'button', class: 'does', text: 'Clear', onclick: () => state.pick(...state.picked()) }));
   };
 };

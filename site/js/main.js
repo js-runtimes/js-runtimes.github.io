@@ -67,15 +67,32 @@ const sideNow = () => (state.listed().some(e => e.id !== REFERENCE && isOn(e, 'n
 const layout = { by: ['side'], together: asked.has('together'), onlyBest: asked.get('targets') !== 'all', reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
 /** The runtimes to compare side by side, at most three. */
-let picked = (asked.get('compare') ?? '').split(',').filter(id => compared.includes(id) || engines.some(e => e.id === id)).slice(0, 3);
+const askedFor = name => (asked.get(name) ?? '').split(',').filter(id => compared.includes(id) || engines.some(e => e.id === id));
+let picked = askedFor('compare').slice(0, 3);
+/** The runtimes with a tick: if there are any, the chart shows only these and V8, and `onlyTicked` says whether the table does, too. */
+const ticked = new Set(askedFor('only'));
+let onlyTicked = asked.get('rows') === 'ticked';
+/** Draws the page again, on the side of the chart that has the engine if it is given. */
+const drawWith = e => { if (e && !isOn(e, sideNow())) showSide(isWasm(e) ? 'wasm' : 'native'); else moving(drawAll); };
 const state = {
   picked: () => picked,
   /** Takes a runtime into the comparison or out of it. A fourth one takes the place of the first. */
   pick: (...ids) => {
     for (const id of ids) picked = picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id].slice(-3);
     setAddress('compare', picked.join(','));
-    drawAll();
+    drawWith(state.engine(ids.findLast(id => picked.includes(id))));
   },
+  ticked, onlyTicked: () => onlyTicked && ticked.size > 0,
+  /** Whether the ticks leave a runtime in the chart. */
+  charts: e => !ticked.size || ticked.has(e.id) || e.id === REFERENCE,
+  tick: e => {
+    const isFirst = ![...ticked].some(id => isOn(state.engine(id), sideNow()));
+    if (!ticked.delete(e.id)) ticked.add(e.id);
+    setAddress('only', [...ticked].join(','));
+    state.showOnlyTicked(onlyTicked && ticked.size > 0, isFirst && ticked.has(e.id) ? e : undefined);
+  },
+  showOnlyTicked: (on, e) => { onlyTicked = on; setAddress('rows', on && 'ticked'); drawWith(e); },
+  untick: () => { ticked.clear(); setAddress('only', ''); state.showOnlyTicked(false); },
   engine: id => [...engines, ...planned].find(e => e.id === id),
   open: e => openDetails(e, project.about(e.id), figuresOf(columns, e), state.tested(e)),
   report: e => reportOf(e, figuresOf(columns, e), state.tested(e)),

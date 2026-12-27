@@ -28,7 +28,7 @@ export const drawFlat = (root, points, [across, up], width, height) => {
   };
   for (const place of [...places].sort((a, b) => b.on - a.on)) {
     const { dot, cx, cy } = place;
-    dot.append(svg('circle', { class: 'seen', cx, cy, r: RADIUS }), svg('circle', { cx, cy, r: 14, fill: 'transparent' }), ...label(place));
+    dot.append(svg('circle', { class: 'seen', cx, cy, r: place.on ? RADIUS * 1.4 : RADIUS }), svg('circle', { cx, cy, r: 14, fill: 'transparent' }), ...label(place));
   }
   root.replaceChildren(...grid, ...places.map(({ dot }) => dot));
 };
