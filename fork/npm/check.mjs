@@ -6,7 +6,8 @@ import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import engines from '../bench/engines.mjs';
 
-const COMPILE_SECONDS = 300, RUN_SECONDS = 20, MEMORY_RUN_SECONDS = 60;
+// Only what never ends should meet these, so that a result says what an engine can do and not how fast it is.
+const COMPILE_SECONDS = 3600, RUN_SECONDS = 120, MEMORY_RUN_SECONDS = 120;
 
 const [ bundles, resultsFile, engine, ...wanted ] = process.argv.slice(2);
 const { compile, run: start } = engines[engine];
@@ -30,11 +31,14 @@ const reason = ({ timeout, code, signal, output, errors }, seconds) => {
   return line?.replaceAll(/(\/[\w.@-]+)+\//g, '').slice(0, 200) || `ended with ${signal ?? `code ${code}`}`;
 };
 
+/** Gives [ status, reason or null ], with the seconds that the engine took to compile the program, if it did. */
 const check = async name => {
   const source = resolve(bundles, `${name}.js`), program = join(folder, name);
+  let built = [];
   if (compile) {
-    const compiled = await run(compile(source, program), COMPILE_SECONDS);
+    const before = performance.now(), compiled = await run(compile(source, program), COMPILE_SECONDS);
     if (compiled.code !== 0 || !existsSync(program)) return [ 'not built', reason(compiled, COMPILE_SECONDS) ];
+    built = [ Math.round((performance.now() - before) / 100) / 10 ];
   }
   // a program that starts with this needs more only if what it no longer uses is never freed
   const [ , allowed ] = /^\/\/ memory below (\d+) MB$/m.exec(readFileSync(source, 'utf8')) ?? [];
@@ -42,11 +46,11 @@ const check = async name => {
   const ran = await run([ ...(allowed ? [ peak, report, seconds ] : []), ...start(program, source) ], seconds);
   rmSync(program, { force: true });
   const [ , answer ] = /^result (.*)$/m.exec(ran.output) ?? [];
-  if (!answer) return [ 'fails', reason(ran, seconds) ];
+  if (!answer) return [ 'fails', reason(ran, seconds), ...built ];
   const right = readFileSync(resolve(bundles, `${name}.answer`), 'utf8');
   const memory = allowed && Math.round(Number(readFileSync(report, 'utf8').split(' ')[2]) / 1024);
-  if (allowed && memory > allowed) return [ 'wrong', `needs ${memory} MB, so it does not free what the program no longer uses` ];
-  return answer === right ? [ 'works', ...(allowed ? [ `needs ${memory} MB` ] : []) ] : [ 'wrong', `${answer.slice(0, 150)} instead of ${right.slice(0, 150)}` ];
+  if (allowed && memory > allowed) return [ 'wrong', `needs ${memory} MB, so it does not free what the program no longer uses`, ...built ];
+  return answer === right ? [ 'works', allowed ? `needs ${memory} MB` : null, ...built ] : [ 'wrong', `${answer.slice(0, 150)} instead of ${right.slice(0, 150)}`, ...built ];
 };
 
 const names = wanted.length ? wanted : readdirSync(bundles).filter(x => x.endsWith('.answer')).map(x => x.replace('.answer', ''));

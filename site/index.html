@@ -110,7 +110,7 @@
     <p class="lead">A short program for each of the 50 most downloaded packages calls what the package is known for. It works if it prints the same as with Node.js.</p>
     <ol class="board" id="packages-board"></ol>
     <div class="scroll panel"><table class="matrix" id="packages-table"></table></div>
-    <p class="note">Every runtime gets the same file: the program and its packages in one bundle, with small stand-ins for the parts of Node.js that they load, such as a file system in memory. So this shows whether a runtime runs the code of the packages, not whether it installs them or has Node's modules. Packages that hold only types, and esbuild, which is an executable, are left out. The order is that of the downloads by npm-high-impact 1.14.0. Building may take 5 minutes and running 20 seconds.</p>
+    <p class="note">Every runtime gets the same file: the program and its packages in one bundle, with small stand-ins for the parts of Node.js that they load, such as a file system in memory. So this shows whether a runtime runs the code of the packages, not whether it installs them or has Node's modules. Packages that hold only types, and esbuild, which is an executable, are left out. The order is that of the downloads by npm-high-impact 1.14.0. The seconds are the median time that a compiler takes to build a package, on a shared machine that builds three at once. Building may take an hour and running two minutes, so that only what never ends is stopped; results from before 28 December 2026 had 5 minutes and 20 seconds.</p>
   </section>
 
   <section id="conformance">
