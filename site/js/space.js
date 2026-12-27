@@ -142,7 +142,8 @@ export const space = (root, turned) => {
         return gradient;
       }));
       scene = { width, size, floor, walls, layer,
-        axes: axes.map(({ name, ticks }) => ({ name, title: svg('text', { class: 'axis' }), ticks: ticks.map(([at, text]) => ({ at, node: svg('text', { class: 'tick' }, text) })) })),
+        // a narrow window has no room for more, and the menus above say the rest
+        axes: axes.map(({ name, short, ticks }) => ({ name: width < 640 ? short : name, title: svg('text', { class: 'axis' }), ticks: ticks.map(([at, text]) => ({ at, node: svg('text', { class: 'tick' }, text) })) })),
         points: points.map(({ e, at, on, dot, colour }) => {
           const ball = svg('circle', { class: 'seen', style: `fill: url(#ball-${colours.indexOf(colour)})` }), area = svg('circle', { fill: 'transparent' }), name = svg('text', {}, e.name);
           const stem = svg('line', { class: 'stem', style: `--c: ${colour}` }), shadow = svg('ellipse', { class: 'shadow', style: `--c: ${colour}` });

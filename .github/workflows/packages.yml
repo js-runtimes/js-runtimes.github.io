@@ -120,37 +120,11 @@ jobs:
     needs: [ prepare, check ]
     # an engine whose job failed does not hold up the others, the next run tries it again
     if: ${{ !cancelled() && !inputs.trial && needs.prepare.outputs.jobs != '[]' && needs.prepare.result == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 25
-      - uses: actions/download-artifact@v7
-        with:
-          name: prepared
-          path: prepared
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: checked-*
-          path: checked
-      - env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          bash fork/newest.sh packages packages
-          mkdir -p packages
-          node fork/npm/merge.mjs prepared checked packages/packages.json "$RUN_URL"
-      - uses: actions/upload-artifact@v6
-        with:
-          name: packages
-          path: packages
-
-  publish:
-    needs: keep
-    if: ${{ !cancelled() && needs.keep.result == 'success' }}
-    uses: ./.github/workflows/publish.yml
+    uses: ./.github/workflows/keep-packages.yml
     permissions:
       contents: read
       actions: read
       pages: write
       id-token: write
+    with:
+      run: ${{ github.run_id }}

@@ -4,30 +4,29 @@ import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
 import { isPorted, speedOf } from './results.js';
 
-/** What an engine says of its TypeScript, for one without a number. */
-const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'new language' : accepts?.includes('ts') ? 'yes' : 'subset');
+/** What stands for TypeScript at one without a number. */
+const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'new language' : 'not measured');
 
 export const columnsBy = (state, { programs, packages }) => {
   const { ran, parts, time } = speedOf(programs), { measures } = state;
   const hello = programs?.programs.find(x => x.program === 'hello')?.engines ?? {};
-  const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && `${ran(e.id)} of ${parts(e.id)} parts`, ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
+  const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && `${ran(e.id)} of ${parts(e.id)} programs`, ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
   const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   const notOnNpm = e => ({ v8: 'inside Node.js' })[e.id] ?? 'not on npm';
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better,
-   *  whether an engine was tried, what stands there if there is `none`, a `note` below it, a `limit` behind an asterisk, and what makes a part of a whole out of the value, which gets a colour. Other values get a bar.
-   *  `logo` stands above the name. `scale` is how a chart shows it: the `ticks` it may have, whether it is a `log`, and the values at the `edges` of the triangle, where further out is better. `fair` is the value where it is only good to show if it can be compared. */
+   *  whether an engine was tried, what stands there if there is `none`, a `note` below it, what the title of a cell says `about` it, a `limit` behind an asterisk, and what makes a part of a whole out of the value, which gets a colour. Other values get a bar.
+   *  `runs` says which programs the number comes from, and stands with the name; `results` is where they are shown one by one. `logo` stands above the name. `scale` is how a chart shows it: the `ticks` it may have, whether it is a `log`, and the values at the `edges` of the triangle, where further out is better. `fair` is the value where it is only good to show if it can be compared. */
   const columns = {
-    typescript: { name: 'TypeScript', logo: 'typescript', value: measures.typescript, tried: () => true, none: typeScriptOf, text: x => percent(x, 1), title: 'Programs made of the TypeScript compiler’s own tests that run right as they are. This is our own method, there is no official one. Without a number, it is what the project says', more: true, scale: { ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(100 * x)}%` }, part: x => x || undefined, note: e => e.groups.accepts?.includes('ts-subset') && 'subset' },
-    conformance: { name: 'Conformance', logo: 'javascript', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass', more: true, scale: { ticks: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], label: x => `${Math.round(100 * x)}%`, edges: [0, 1] }, part: x => x, limit: e => limitOf(e, state.scope()) },
-    edition: { name: 'ECMAScript', ofJavaScript: true, value: measures.edition, tried: e => e.index !== undefined, text: (x, e) => { const { edition, open } = measures.supports(e); return edition ? `${edition.name}${open ? ' or newer' : ''}` : open ? 'not known' : 'below ES5'; }, title: 'The newest edition that it supports: it passes at least 90% of the tests for this edition, and of those for every edition before', more: true, plain: true,
-      note: e => { const { next, share } = measures.supports(e) ?? {}; return next && `${next.name}: ${percent(share, 1)}`; },
-      about: e => { const { open } = measures.supports(e); return open && `Too few tests of ${open.name} were run to tell`; } },
+    typescript: { name: 'TypeScript', logo: 'typescript', value: measures.typescript, tried: () => true, none: typeScriptOf, text: x => percent(x, 1), title: 'Programs made of the TypeScript compiler’s own tests that run right as they are. This is our own method, there is no official one. “New language” is one that comes from TypeScript and can’t run its programs', more: true, scale: { ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(100 * x)}%` }, part: x => x || undefined, note: e => e.groups.accepts?.includes('ts-subset') && 'subset' },
+    conformance: { name: 'ECMAScript', runs: 'test262', results: '#conformance', logo: 'javascript', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass, and below it the newest edition that it supports: it passes at least 90% of the tests for this edition, and of those for every edition before', more: true, scale: { ticks: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], label: x => `${Math.round(100 * x)}%`, edges: [0, 1] }, part: x => x, limit: e => limitOf(e, state.scope()),
+      note: e => { const { edition, open } = measures.supports(e) ?? {}; return edition ? `${edition.name}${open ? ' or newer' : ''}` : open ? 'not known' : 'below ES5'; },
+      about: e => { const { open, next, share } = measures.supports(e) ?? {}; return open ? `Too few tests of ${open.name} were run to tell` : next && `${next.name}: ${percent(share, 1)} of its tests`; } },
     ...(packages && { packages: { name: 'npm packages', ofJavaScript: true, value: measures.packages, tried: e => packages.engines[e.id], text: x => `${Math.round(x * packages.packages.length)} of ${packages.packages.length}`, title: 'Of the most downloaded npm packages, those that work', more: true, scale: { ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(x * packages.packages.length)}` }, part: x => x } }),
     ...(packages && { frees: { name: 'Frees memory', ofJavaScript: true, value: e => { const x = measures.features(e); return x && x.includes('collection') + x.includes('cycles'); }, tried: e => packages.engines[e.id], text: x => ['no', 'not cycles', 'yes'][x], title: 'Whether it frees the memory of objects that are no longer used, tried with a program that makes many', more: true, part: x => x / 2 } }),
     ...(programs && {
-      ...(parts('v8') && { speed: { name: 'Speed', value: measures.speed, tried: e => ran(e.id) !== undefined, text: shareOfV8, more: true, title: `Speed at the benchmark Octane as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast: the geometric mean of ${parts('v8')} parts. For derivatives of TypeScript, programs of Are We Fast Yet that were ported to them`, part: x => Math.min(1, x), note: partial,
+      ...(parts('v8') && { speed: { name: 'Speed', runs: `Octane, ${parts('v8')} programs`, results: '#programs', value: measures.speed, tried: e => ran(e.id) !== undefined, text: shareOfV8, more: true, title: `Speed at the benchmark Octane as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast: the geometric mean of ${parts('v8')} programs. For derivatives of TypeScript, programs of Are We Fast Yet that were ported to them`, part: x => Math.min(1, x), note: partial,
         fair: e => (isPorted(e.id) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.001, .003, .01, .03, .1, .3, 1, 3], label: x => `${100 * x}%`, edges: [.01, 1] } } }),
-      size: { name: 'Size', value: measures.size, tried: e => hello[e.id], text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host', scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
+      size: { name: 'Size', runs: 'one-line program', value: measures.size, tried: e => hello[e.id], text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host', scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
     }),
     stars: { name: 'GitHub stars', value: measures.stars, tried: () => true, text: starred, title: 'Stars of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6], label: compact } },
     downloads: { name: 'npm downloads', value: e => state.project(e.id).downloads, tried: () => true, none: notOnNpm, text: x => compact(x), title: 'Downloads from npm in the last week, of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7], label: compact } },
@@ -41,6 +40,9 @@ export const columnsBy = (state, { programs, packages }) => {
   };
   return columns;
 };
+
+/** The name of a column with the programs that its numbers come from. */
+export const nameWithRuns = ({ name, runs }) => (runs ? `${name} (${runs})` : name);
 
 /** The value of a runtime that can be compared with others, undefined without one. */
 export const fairValue = (column, e) => (column.ofJavaScript && !e.runsJavaScript ? undefined : (column.fair ?? column.value)(e));
@@ -59,9 +61,9 @@ export const bestBy = (columns, engines) => {
 };
 
 /** The figures of a runtime as [ name, text ]. */
-export const figuresOf = (columns, e) => Object.values(columns).filter(x => !x.show && x.inWindow !== false && (!x.ofJavaScript || e.runsJavaScript)).flatMap(({ name, value, text }) => {
+export const figuresOf = (columns, e) => Object.values(columns).filter(x => !x.show && x.inWindow !== false && (!x.ofJavaScript || e.runsJavaScript)).flatMap(({ name, value, text, note }) => {
   const x = value(e);
   if (x === undefined) return [];
   const shown = text(x, e);
-  return [[name, shown.textContent ?? shown]];
+  return [[name, [shown.textContent ?? shown, note?.(e)].filter(Boolean).join(', ')]];
 });

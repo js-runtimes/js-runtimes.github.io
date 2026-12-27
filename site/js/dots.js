@@ -1,6 +1,6 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
 import { $, el, hideTip, showTip, setAddress, svg } from './ui.js';
-import { fairValue } from './columns.js';
+import { fairValue, nameWithRuns } from './columns.js';
 import { KINDS, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
 import { space } from './space.js';
@@ -9,14 +9,14 @@ import { onePerCompiler } from './variants.js';
 const HEIGHT = 440;
 
 /** From a value to a place between 0 and 1, where 1 is best, for the values that are there. */
-const axisOf = ({ name, scale, more }, values) => {
+const axisOf = ({ scale, more, ...column }, values) => {
   const f = scale.log ? Math.log10 : Number;
   let low = Math.min(...values.map(f)), high = Math.max(...values.map(f));
   const room = Math.max((high - low) * 0.06, 0.02);
   low -= room;
   high += room;
   const place = x => { const at = (f(x) - low) / (high - low); return more ? at : 1 - at; };
-  return { name, place, ticks: scale.ticks.filter(x => x > 0 || !scale.log).map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
+  return { name: nameWithRuns(column), short: column.name, place, ticks: scale.ticks.filter(x => x > 0 || !scale.log).map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
 };
 
 export const dots = (state, columns) => {
@@ -67,7 +67,7 @@ export const dots = (state, columns) => {
 
   $('dots-kinds').replaceChildren(...Object.values(KINDS).map(([name, colour]) => el('span', {}, el('i', { class: 'key', colour }), name)));
   for (const id of ['x', 'y', 'z']) {
-    $(`dots-${id}`).replaceChildren(...measures.map(value => el('option', { value, text: columns[value].name })));
+    $(`dots-${id}`).replaceChildren(...measures.map(value => el('option', { value, text: nameWithRuns(columns[value]) })));
     $(`dots-${id}`).value = axes[id];
     $(`dots-${id}`).onchange = ({ target }) => { axes[id] = target.value; setAddress(id, target.value); draw(); };
   }

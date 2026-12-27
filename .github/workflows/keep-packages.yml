@@ -1,0 +1,69 @@
+name: publish npm packages of a run
+
+# Joins what a run of packages.yml has measured with the older results and publishes the page. By hand, it takes the
+# engines that are done while that run still works on others.
+on:
+  workflow_call:
+    inputs:
+      run:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of the run of packages.yml
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          name: prepared
+          path: prepared
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: checked-*
+          path: checked
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ inputs.run }}
+        run: |
+          bash fork/newest.sh packages packages
+          mkdir -p packages
+          node fork/npm/merge.mjs prepared checked packages/packages.json "$RUN_URL"
+          jq -r '.engines | to_entries[] | [.key, (.value.results | to_entries | map(select(.key | startswith("typescript-")) | .value[0] == "works") | "\(map(select(.)) | length) of \(length) TypeScript programs")] | @tsv' packages/packages.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: packages
+          path: packages
+
+  publish:
+    needs: keep
+    if: ${{ !cancelled() && needs.keep.result == 'success' }}
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write

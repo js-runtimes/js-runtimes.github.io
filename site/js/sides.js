@@ -1,6 +1,6 @@
 // The runtimes that were picked, side by side: a table of all figures, and a triangle of the three that matter most.
 import { $, el, svg } from './ui.js';
-import { fairValue } from './columns.js';
+import { fairValue, nameWithRuns } from './columns.js';
 
 const COLOURS = ['var(--blue)', 'var(--orange)', 'var(--aqua)'];
 /** What to show as long as nobody picked anything: the first three of these that have all figures of the triangle. */
@@ -30,10 +30,10 @@ export const sides = (state, columns) => {
     el('tbody', {}, ...Object.values(columns).filter(x => !x.show).map(column => {
       const values = engines.map(e => fairValue(column, e)), some = values.filter(x => x !== undefined);
       const best = !column.plain && some.length > 1 && new Set(some).size > 1 ? Math[column.more ? 'max' : 'min'](...some) : undefined;
-      return el('tr', {}, el('th', { scope: 'row', title: column.title, text: column.name }), ...engines.map((e, i) => {
+      return el('tr', {}, el('th', { scope: 'row', title: column.title, text: nameWithRuns(column) }), ...engines.map((e, i) => {
         const x = values[i] ?? (column.ofJavaScript && !e.runsJavaScript ? undefined : column.value(e));
         return x === undefined ? el('td', { class: 'unknown', text: '–', title: 'No number' })
-          : el('td', { class: values[i] !== undefined && values[i] === best && 'best', title: column.limit?.(e) }, column.text(x, e), ...(values[i] === undefined ? [el('small', { text: ' not comparable' })] : []));
+          : el('td', { class: values[i] !== undefined && values[i] === best && 'best', title: column.limit?.(e) }, column.text(x, e), ...(column.note?.(e) ? [el('small', { text: ` ${column.note(e)}` })] : []), ...(values[i] === undefined ? [el('small', { text: ' not comparable' })] : []));
       }));
     })));
 
@@ -55,7 +55,7 @@ export const sides = (state, columns) => {
         return [svg('polygon', { class: 'of', points: outline(r), style }), ...corners.map((corner, i) => { const [cx, cy] = at(corner, r[i]); return svg('circle', { cx, cy, r: 5, style }); })];
       }));
     const missing = engines.filter(e => !complete(e)).map(e => e.name);
-    $('triangle-note').textContent = `${missing.length ? `Not drawn, because a number is missing: ${missing.join(', ')}. ` : ''}Further out is always better. Conformance goes from 0% in the middle to 100%. Speed goes from 1% of V8's to V8's or more, and size from 100 MB to 100 kB or less, both in steps of ten.`;
+    $('triangle-note').textContent = `${missing.length ? `Not drawn, because a number is missing: ${missing.join(', ')}. ` : ''}Further out is always better. Conformance to ECMAScript goes from 0% in the middle to 100%. Speed goes from 1% of V8's to V8's or more, and size from 100 MB to 100 kB or less, both in steps of ten.`;
   };
 
   return () => {

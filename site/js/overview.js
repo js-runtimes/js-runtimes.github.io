@@ -6,13 +6,14 @@ import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 
 /** The columns that are there even if the window is too narrow for more, the width of the names, at least and at best, and the edge of the window. */
-const FIRST = ['typescript', 'conformance', 'edition', 'packages', 'speed', 'size', 'stars'];
+const FIRST = ['typescript', 'conformance', 'packages', 'speed', 'size', 'stars'];
 
 const NAMES = [380, 400], EDGE = 24;
 
 export const overview = (state, columns) => {
   const asked = new URLSearchParams(location.search);
-  const known = names => (names ?? '').split(',').filter(id => Object.hasOwn(columns, id));
+  /** Older links name a column that is part of another one now. */
+  const known = names => (names ?? '').split(',').map(id => (id === 'edition' ? 'conformance' : id)).filter(id => Object.hasOwn(columns, id));
   let [sortBy = 'conformance'] = known(asked.get('sort'));
   const all = Object.keys(columns), first = FIRST.filter(id => columns[id]);
   /** Until the visitor chooses columns, there are as many as fit into the window. */
@@ -59,8 +60,8 @@ export const overview = (state, columns) => {
     /** Among the best by several columns, so that the whole row stands out. */
     const stands = e => (best.get(e.id)?.length ?? 0) > 1;
     $('overview-table').replaceChildren(
-      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...cells.map(([id, { name, title, logo: language }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
-        el('button', { type: 'button', title: `${title}. Sort by it.`, onclick: () => { sortBy = id; setAddress('sort', id === 'conformance' ? '' : id); draw(); } }, ...(language ? [el('i', { class: `language ${language}` })] : []), name))))),
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...cells.map(([id, { name, title, runs, results, logo: language }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
+        el('button', { type: 'button', title: `${title}. Sort by it.`, onclick: () => { sortBy = id; setAddress('sort', id === 'conformance' ? '' : id); draw(); } }, ...(language ? [el('i', { class: `language ${language}` })] : []), name), ...(runs ? [el('small', {}, results ? el('a', { href: results, title: 'Shows each program', text: runs }) : runs)] : []))))),
       el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: place === 'ref' ? 'gold' : stands(e) && 'top-row', title: stands(e) && `Among the three best ${isWasm(e) ? 'in WebAssembly' : 'of the native ones'} by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
         ...cells.map(([id, column]) => {
           if (column.ofJavaScript && !e.runsJavaScript) return el('td', { title: `${e.name} does not claim to run JavaScript or npm packages` });
@@ -74,7 +75,7 @@ export const overview = (state, columns) => {
           const note = column.note?.(e), limit = column.limit?.(e);
           const shownText = column.text(x), text = typeof shownText === 'string' ? figure(shownText) : shownText;
           if (best.get(e.id)?.includes(column)) text.classList.add('best');
-          return column.part ? el('td', rated(column.part(x)), text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]));
+          return column.part ? el('td', { ...rated(column.part(x)), title: column.about?.(e) }, text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]));
         })))));
     drawNotes($('overview-notes'), shown.map(([e]) => e), e => (!visible.has('conformance') || columns.conformance.value(e) === undefined ? undefined : columns.conformance.limit(e)));
     $('overview').style.setProperty('--table', `${Math.min(room(), needed([...visible], NAMES[1]))}px`);

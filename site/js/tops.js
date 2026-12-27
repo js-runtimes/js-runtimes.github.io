@@ -38,7 +38,7 @@ export const tops = (state, columns) => {
       el('button', { type: 'button', class: 'name', text: e.name, onclick: () => state.open(e) }),
       el('span', { title: column.limit?.(e) }, figure(column.text(x, e))),
       el('i', { class: 'share', style: `--share: ${!first ? 0 : Math.min(1, column.more ? x / first.x : first.x / x)}`, title: 'Compared with the first' }));
-    return el('div', { class: 'top' }, el('div', { class: 'first' }, ...(first ? [node] : []), el('h3', { title: column.title }, title, ...(first ? [el('small', { text: MARKS[id] ?? first.e.name })] : []))),
+    return el('div', { class: 'top' }, el('div', { class: 'first' }, ...(first ? [node] : []), el('h3', { title: column.title }, title, ...(first ? [el('small', { text: MARKS[id] ?? first.e.name })] : []), ...(column.runs ? [el('small', { text: column.runs })] : []))),
       el('ol', {}, ...(v8 === undefined ? [] : [row(reference, v8, 'ref')]), ...shown.map(({ e, x }) => row(e, x, all.findIndex(other => other.x === x) + 1)),
       ...(equal ? [el('li', { class: 'rest', text: `and ${equal} more with ${column.text(last)}` })] : [])),
       ...(all.length > SHOWN ? [el('button', { type: 'button', class: 'line', text: long.has(id) ? `Top ${SHOWN}` : `Show all ${all.length}`, onclick: () => { if (!long.delete(id)) long.add(id); draw(); } })]
