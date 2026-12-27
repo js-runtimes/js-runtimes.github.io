@@ -1,5 +1,6 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
 import { $, el, meter, ofV8, percent, rowsOf, shaded, size, limitOf, starred, tagsOf } from './ui.js';
+import { originOf, startOf } from './about.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 import { isPorted, speedOf } from './results.js';
@@ -12,6 +13,7 @@ export const overview = (state, { programs, packages }) => {
   const { ran, parts } = speedOf(programs), { measures } = state;
   const hello = programs?.programs.find(x => x.program === 'hello')?.engines ?? {};
   const partial = e => [ran(e.id) < parts(e.id) && `${ran(e.id)} of ${parts(e.id)} parts`, ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
+  const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better,
    *  whether an engine was tried, and what makes a part of a whole out of the value, which gets a colour. Other values get a bar. */
   const columns = {
@@ -26,6 +28,7 @@ export const overview = (state, { programs, packages }) => {
       size: { name: 'Size', value: measures.size, tried: e => hello[e.id], text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host' },
     }),
     stars: { name: 'GitHub stars', value: measures.stars, tried: () => true, text: starred, title: 'Stars of the whole project', more: true },
+    started: { name: 'Started', value: e => start(e).at, tried: () => true, text: (_, e) => start(e).text, title: 'When the project was started or became public, the oldest first', plain: true, note: () => undefined, about: e => originOf(e.id, state.project(e.id).firstCommitAt).join('. ') },
     commit: { name: 'Last commit', value: measures.commit, tried: () => true, title: 'The newest commit on the main branch', more: true, show: e => state.signal(e.id) },
   };
 

@@ -221,7 +221,7 @@ th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: ri
 td { font: 13px var(--mono) }
 tr > :first-child { text-align: left }
 .matrix { border-collapse: separate; border-spacing: 0 }
-.matrix td, .matrix thead th { min-width: 72px; padding-inline: 9px; border-right: 1px solid var(--line); text-align: center }
+.matrix td, .matrix thead th { min-width: 72px; padding-inline: 8px; border-right: 1px solid var(--line); text-align: center }
 .matrix tr > :last-child { border-right: 0 }
 .matrix tbody tr:last-child > * { border-bottom: 0 }
 .matrix tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 230px; max-width: 420px; background: var(--panel); border-right: 1px solid var(--edge); text-align: left; overflow: hidden; text-overflow: ellipsis }
@@ -245,7 +245,7 @@ p.lead + .headed { margin-top: 16px }
 #overview-table tr > :first-child { min-width: var(--first); max-width: var(--first) }
 #overview-table tbody small { white-space: normal }
 #overview-table td.unknown { font-size: 12px }
-.matrix .takes { font-family: var(--sans); font-size: 13px; white-space: nowrap }
+.matrix .takes { font-family: var(--sans); font-size: 13px }
 .matrix .takes span { display: block }
 .matrix .groups th { border-left: 1px solid var(--edge); color: var(--ink); font-weight: 500 }
 .shaded { --shade: var(--pass); background: color-mix(in oklab, var(--shade) calc(14% + 44% * var(--part)), var(--panel)) }

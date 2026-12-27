@@ -65,7 +65,7 @@ const compilers = {
     who: 'fcapolini', since: 'Public since December 2025', text: 'TypeScript without the parts of JavaScript that its author calls bad, compiled through C++ to one executable.', site: 'https://github.com/fcapolini/goodscript' },
   nectarjs: { name: 'Nerd (NectarJS)', github: 'NectarJS/nectarjs', accepts: 'js-subset', output: ['native', 'wasm'], wasm: ['linear'], compatible: ['npm', 'node'],
     reason: 'Not tried yet',
-    who: 'The NectarJS project', since: 'Before 2021', text: 'Compiles NerdLang, a part of JavaScript with additions, without a virtual machine or a garbage collector.', site: 'https://github.com/NectarJS/nectarjs' },
+    who: 'The NectarJS project', since: 'First commit in January 2017', text: 'Compiles NerdLang, a part of JavaScript with additions, without a virtual machine or a garbage collector.', site: 'https://github.com/NectarJS/nectarjs' },
 };
 
 /** A compiler with WebAssembly beside other targets is two entries, because the numbers of the two can't be compared. */

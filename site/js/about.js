@@ -33,17 +33,30 @@ const texts = {
 
 for (const [id, { who, since, text, site }] of Object.entries(unscored)) texts[projectOf(id)] = [who, since, text, site, new URL(site).host.replace(/^www\./, '').replace('github.com', 'GitHub')];
 
+/** Their repositories hold older code of others, so that the first commit does not tell when they were started. */
+const inOlderCode = ['qjs_ng', 'scriptw', 'libjs', 'bun_aot'];
+/** When a project was started as { at, text }: the first date that is known of it, from the text above or its first commit. */
+export const startOf = (id, firstCommitAt) => {
+  const [, month = '', year] = /(?:([A-Z][a-z]+) )?(\d{4})/.exec(texts[projectOf(id)][1]);
+  const told = { at: Date.parse(`${month || 'December'} 1, ${year} UTC`), text: `${month.slice(0, 3)} ${year}`.trim() };
+  const committed = Date.parse(firstCommitAt);
+  return committed < told.at + 31 * 86_400_000 && !inOlderCode.includes(projectOf(id))
+    ? { at: committed, text: new Date(committed).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }) } : told;
+};
+/** What is known of the start, as sentences. */
+export const originOf = (id, firstCommitAt) => [texts[projectOf(id)][1], ...(firstCommitAt ? [`First commit in the repository: ${date(firstCommitAt)}`] : [])];
+
 /** GitHub's mark, a star and how many the project has, as a link to the repository. */
 const starsOf = (stars, { id, name }) => el('a', { class: 'stars', href: `https://github.com/${projects[projectOf(id)].github}`, title: `${number(stars)} stars of ${projects[projectOf(id)].github} on GitHub`, 'aria-label': `${name} on GitHub, ${number(stars)} stars` },
   el('i', { class: 'github' }), el('i', { class: 'star' }), compact(stars));
 
 const card = ({ firstCommitAt, stars }, engine) => {
-  const [who, since, highlights, address, site] = texts[projectOf(engine.id)];
+  const [who, , highlights, address, site] = texts[projectOf(engine.id)];
   return el('article', {},
     el('h4', {}, logo(engine), el('span', { text: projectName(engine) }), ...(stars !== undefined && projects[projectOf(engine.id)].github ? [starsOf(stars, engine)] : [])),
     el('p', { class: 'tags' }, ...tagsOf(engine)),
     el('p', { text: highlights }),
-    el('p', { class: 'by' }, who, el('br'), since, ...(firstCommitAt ? [el('br'), `First commit in the repository: ${date(firstCommitAt)}`] : [])),
+    el('p', { class: 'by' }, who, ...originOf(engine.id, firstCommitAt).flatMap(text => [el('br'), text])),
     el('p', {}, el('a', { href: address, text: site })));
 };
 
