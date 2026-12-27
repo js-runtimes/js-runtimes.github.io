@@ -7,13 +7,15 @@ const has = (e, group, value) => !!e.groups[group]?.includes(value);
 const isWasm = e => has(e, 'output', 'wasm'), compiles = e => has(e, 'runs', 'aot');
 const existing = Object.fromEntries(questions.find(({ id }) => id === 'code').answers.map(([id, , fits]) => [id, fits]));
 
-/** Each row: { id, title, values: { id: label }, of(engine, measures) }, where `of` gives the values of a runtime, none if the row is not about it. The row `part` only
+/** Each row: { id, title, values: { id: label }, of(engine, measures) }, where `of` gives the values of a runtime, as a list where
+ *  several must be on together, and none if the row is not about it. The row `part` only
  *  divides one value of another row and stands behind it, as long as that one is on. */
 const rows = [
   { id: 'engine', title: 'Engines', values: { jit: 'With a JIT compiler', interpreter: 'Interpreters' }, of: e => (compiles(e) ? [] : [has(e, 'runs', 'jit') ? 'jit' : 'interpreter']) },
   { id: 'target', title: 'Compilers to', values: { native: 'Native', wasm: 'WebAssembly' }, of: e => (compiles(e) ? [isWasm(e) ? 'wasm' : 'native'] : []),
     part: { id: 'memory', of: e => (compiles(e) && isWasm(e) ? [has(e, 'wasm', 'gc') ? 'gc' : 'linear'] : []), title: 'Memory of the WebAssembly', behind: 'wasm', values: { gc: 'GC', linear: 'Linear' } } },
-  { id: 'language', title: 'Language', values: { js: 'JavaScript', 'js-subset': 'JavaScript subset', ts: 'TypeScript', 'ts-subset': 'TypeScript subset', new: 'TypeScript derivative' }, of: e => e.groups.accepts ?? [] },
+  { id: 'language', title: 'Language', values: { js: 'JavaScript', ts: 'TypeScript', subset: 'Include subsets', derivative: 'Include derivatives' },
+    of: e => (e.groups.accepts ?? []).map(x => ({ 'js-subset': ['js', 'subset'], 'ts-subset': ['ts', 'subset'], new: ['ts', 'derivative'] })[x] ?? x) },
   { id: 'frees', title: 'Garbage collection', values: { yes: 'Yes', no: 'No', unknown: 'Not measured' }, of: (e, { features }) => { const works = features(e); return [!works ? 'unknown' : works.includes('collection') ? 'yes' : 'no']; } },
 ];
 const groups = rows.flatMap(({ part, ...row }) => [row, ...(part ? [part] : [])]);
@@ -45,6 +47,6 @@ export const quickFilters = (node, { without, needs }, measures, onchange) => {
   draw();
   return {
     off, needed, draw,
-    keeps: e => [...needed].every(id => compatible[id][1](e, {})) && groups.every(({ id, of }) => { const values = of(e, measures); return !values.length || values.some(x => !off.has(`${id}-${x}`)); }),
+    keeps: e => [...needed].every(id => compatible[id][1](e, {})) && groups.every(({ id, of }) => { const values = of(e, measures); return !values.length || values.some(x => [x].flat().every(value => !off.has(`${id}-${value}`))); }),
   };
 };
