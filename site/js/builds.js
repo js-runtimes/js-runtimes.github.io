@@ -16,6 +16,7 @@ export const builds = {
   nightmonkey: `ComponentizeJS with enableNightmonkey, ${wasmtime}`,
   static_hermes: 'shermes -O',
   assemblyscript: `asc -O3, ${wasmtime}`,
-  zena: 'zena -O2 build',
+  zena: 'zena -O2 build --dispatch table, then zena-run --precompile',
+  zena_v8: 'zena -O2 build --target zena-js, on V8',
   javy: `javy build -J event-loop=y, ${wasmtime}`,
 };

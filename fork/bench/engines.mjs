@@ -14,7 +14,7 @@ const v8 = (...flags) => ({ runtime: [ 'v8/d8', 'v8/icudtl.dat', 'v8/snapshot_bl
 const js2 = target => (source, program) => [ 'node', join(import.meta.dirname, '../js2-build.mjs'), target, source, program ];
 
 /** The engine that has to be installed: the tiers of V8 and the targets of js2 are one program each. */
-export const installedAs = name => /^(v8|js2)_/.exec(name)?.[1] ?? name;
+export const installedAs = name => /^(v8|js2|zena)_/.exec(name)?.[1] ?? name;
 
 /** The source for a shell that may have `print` instead of a console that writes to the output. */
 const printing = source => {
@@ -30,7 +30,7 @@ const withLibraries = (folder, isLibrary, engine) => ({
 });
 
 /** Languages of their own, which run a port of some programs (awfy.mjs). */
-export const ported = [ 'assemblyscript', 'zena' ];
+export const ported = [ 'assemblyscript', 'zena', 'zena_v8' ];
 
 /** The first one is the reference: its results are the right ones. */
 export default {
@@ -57,7 +57,9 @@ export default {
   assemblyscript: wasm((source, program) => [ 'node', adapter('assemblyscript'), source, program ]),
   // its programs import from its own runner, not from WASI
   zena: { ...wasm((source, program) => [ 'node', adapter('zena'), source, program ]),
-    runtime: [ 'tools/zena/source/target/release/zena' ], run: program => [ 'tools/zena/source/target/release/zena', 'run', `${program}.wasm` ] },
+    runtime: [ 'tools/zena/source/target/release/zena-run' ], run: program => [ 'tools/zena/source/target/release/zena-run', `${program}.wasm` ] },
+  zena_v8: { compile: (source, program) => [ 'node', adapter('zena'), source, program, '--v8' ],
+    module: program => `${program}.wasm`, runtime: [ 'v8/d8', 'v8/icudtl.dat', 'v8/snapshot_blob.bin' ], run: program => [ 'v8/d8', program ] },
   javy: wasm((source, program) => [ 'node', adapter('javy'), source, 'script', program ]),
   bun: { runtime: [ bin('bun', 'bun') ], run: (_, source) => [ bin('bun', 'bun'), source ] },
   sm: withLibraries('sm', name => /\.so$/.test(name), shell('sm/js')),

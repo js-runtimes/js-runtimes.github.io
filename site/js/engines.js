@@ -109,7 +109,7 @@ const groups = {
 };
 
 /** The project of an engine with flags on, a tier of V8 or one of the targets of a compiler. */
-export const projectOf = id => id.replace(/_exp$/, '').replace(/_(wasm|linear|native|maglev|sparkplug|ignition)$/, '');
+export const projectOf = id => id.replace(/_exp$/, '').replace(/_(wasm|linear|native|v8|maglev|sparkplug|ignition)$/, '');
 
 /** Where the projects are: on GitHub or Codeberg, and on npm where that is a way to install the engine itself. */
 export const projects = {
@@ -176,7 +176,7 @@ const placesOf = (engines, together, known) => {
   return [...families.values()].flatMap(([best, ...others]) => [[best, known(best) ? ++place : '–'], ...others.map(e => [e, '↳'])]);
 };
 /** The name without the target. */
-export const projectName = ({ name }) => name.replace(/ Wasm.*$/, '');
+export const projectName = ({ name }) => name.replace(/ (Wasm.*|V8)$/, '');
 
 const takes = (e, language) => !!e.groups.accepts?.some(x => x.startsWith(language)), has = (e, group, value) => !!e.groups[group]?.includes(value);
 const compiles = e => has(e, 'runs', 'aot');
