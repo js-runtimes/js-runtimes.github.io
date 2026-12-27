@@ -15,8 +15,10 @@ on:
 permissions:
   contents: read
 
+# one measuring workflow at a time, with 18 of the 20 machines of the organization: the other two publish the page meanwhile
 concurrency:
-  group: results
+  group: measuring
+  queue: max
 
 defaults:
   run:
@@ -43,11 +45,11 @@ jobs:
           every=${EVERY:-$(jq -r .every fork/run.json)}
           [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
           versions=$(bash fork/versions.sh "$js2")
-          # A job may take 6 hours. All tests take js2 up to 60, so that a part holds at most this many tests.
+          # A job may take 6 hours. All tests take js2 up to 60 hours: with twice as many parts as machines, no machine waits long for the last one.
           {
             echo "$versions"
             echo "every=$every"
-            echo "parts=$(jq -nc --argjson n "$(( 54000 / every / 2500 + 2 ))" '[range($n) | {part: ., parts: $n}]')"
+            echo "parts=$(jq -nc --argjson n "$(( 54000 / every / 1500 + 1 ))" '[range($n) | {part: ., parts: $n}]')"
           } | tee -a "$GITHUB_OUTPUT"
 
   js2:
@@ -84,8 +86,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # the organization may use 20 machines at a time, for all workflows
-      max-parallel: 10
+      max-parallel: 18
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: js2 ${{ matrix.part }}

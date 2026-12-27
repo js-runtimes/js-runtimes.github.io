@@ -56,11 +56,16 @@ export const meter = part => {
   return el('span', { class: 'meter', 'aria-hidden': 'true' }, bar);
 };
 
-/** Colours the background of a cell that shows a part of a whole: green above 90%, yellow above 50%, else red, and the
- *  paler the smaller it is. */
-export const shaded = part => ({ class: `shaded ${part > 0.9 ? 'good' : part > 0.5 ? 'fair' : 'poor'}`, style: `--part: ${part}` });
+/** Colours what a cell says about a part of a whole: green above 90%, yellow above 50%, else red. */
+export const rated = part => ({ class: `rated ${part > 0.9 ? 'good' : part > 0.5 ? 'fair' : 'poor'}` });
 /** What the colours mean, for a table with such cells. */
-export const drawScale = node => node.replaceChildren(...[[1, '100%'], [0.95, 'above 90%'], [0.7, 'above 50%'], [0.4, '50% and less']].map(([part, label]) => el('span', {}, el('i', shaded(part)), label)));
+export const drawScale = node => node.replaceChildren(...[[1, 'above 90%'], [0.7, 'above 50%'], [0.4, '50% and less']].map(([part, label]) => el('span', {}, el('i', rated(part)), label)));
+
+/** A text such as “98.7%” or “42 of 50” with a large number and a small unit. What does not start with a number stays as it is. */
+export const figure = text => {
+  const [, value, unit] = /^([\d.,]+)(.*)$/.exec(text) ?? [];
+  return value ? el('span', { class: 'figure' }, value, el('i', { text: unit })) : el('span', { text });
+};
 
 /** What a runtime can be, in some cases several of them: the name and what it means. */
 export const categories = {
@@ -133,6 +138,9 @@ export const when = value => new Date(value).toLocaleString('en-GB', { day: 'num
 export const size = bytes => (bytes >= 1e7 ? `${Math.round(bytes / 1e6)} MB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : bytes >= 1000 ? `${Math.round(bytes / 1000)} kB` : `${bytes} B`);
 /** How many times of V8's a value is. */
 export const ofV8 = ratio => `${ratio < 0.095 ? ratio.toFixed(2) : ratio < 9.95 ? ratio.toFixed(1) : Math.round(ratio)} × V8`;
+/** The factor to V8, and `quiet` the time itself, which another machine would not repeat. */
+export const factor = (ratio, quiet) => [figure(ofV8(ratio)), el('small', { text: quiet })];
+export const duration = ms => (ms >= 10_000 ? `${Math.round(ms / 1000)} s` : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : ms >= 10 ? `${Math.round(ms)} ms` : `${ms.toFixed(1)} ms`);
 export const processor = model => model.replace(/\(R\)|\(TM\)| CPU| \d+-Core| Processor/g, '').replace(/ @.*/, '').trim();
 
 /** A row of buttons of which one is pressed. */

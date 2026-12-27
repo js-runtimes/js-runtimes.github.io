@@ -1,5 +1,5 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
-import { $, columnsOf, date, el, meter, ofV8, processor, REFERENCE, rowsOf, segmented, shaded, size, swatch, when } from './ui.js';
+import { $, columnsOf, date, duration, el, factor, figure, meter, ofV8, processor, REFERENCE, rowsOf, segmented, rated, size, swatch, when } from './ui.js';
 import { isPorted, running, speedOf } from './results.js';
 import { describe } from './engines.js';
 
@@ -10,7 +10,6 @@ const names = {
 };
 const order = Object.keys(names);
 
-const duration = ms => (ms >= 10_000 ? `${Math.round(ms / 1000)} s` : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : ms >= 10 ? `${Math.round(ms)} ms` : `${ms.toFixed(1)} ms`);
 const times = (value, reference) => (reference ? ofV8(value / reference) : null);
 
 /**
@@ -24,7 +23,7 @@ const columns = [
   ['Memory', r => r.memory, r => size(r.memory * 1024), r => times(r.memory, r.v8.memory)],
   ['Module', r => r.module, r => size(r.module), r => (r.compile ? `${size(r.compressed)} gzip` : 'the source itself')],
   ['Runtime beside it', r => r.runtime, r => (r.runtime ? size(r.runtime) : 'none')],
-  ['Measured', r => new Date(r.measuredAt), r => when(r.measuredAt), r => processor(r.system)],
+  ['Measured', r => new Date(r.measuredAt), r => el('span', { text: when(r.measuredAt) }), (r, usual) => `${processor(r.system) === usual ? '' : 'other processor: '}${processor(r.system)}`],
 ];
 
 export const programs = (state, { programs: { programs: list, wasmtime, generatedAt } }) => {
@@ -44,7 +43,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
         if (!result) return el('td', { title: isPorted(id) && !program.startsWith('awfy-') ? `There is no version of it in ${name}` : `${name}: not measured yet`, text: '–' });
         if (result.status !== 'right') return el('td', { class: 'no', title: `${name} ${result.status}: ${result.reason}`, text: result.status === 'wrong result' ? 'wrong' : result.status === 'fails' ? 'fails' : 'not built' });
         const ratio = running(result) / running(result.v8);
-        return el('td', { ...shaded(Math.min(1, 1 / ratio)), title: `${name}: ${duration(running(result))}`, text: id === REFERENCE ? duration(running(result)) : `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}×` });
+        return el('td', { ...rated(Math.min(1, 1 / ratio)), title: `${name}, measured with ${processor(result.system)}` }, ...factor(ratio, duration(running(result))));
       })))));
   };
 
@@ -53,6 +52,8 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
     const { engines: results } = list.find(x => x.program === chosen);
     const shown = engines().filter(e => results[e.id]);
     const most = columns.map(([, number]) => Math.max(...shown.filter(e => results[e.id].status === 'right').map(e => number(results[e.id]) ?? 0)));
+    const machines = shown.filter(e => results[e.id].system).map(e => processor(results[e.id].system)), often = machine => machines.filter(x => x === machine).length;
+    const usual = machines.toSorted((a, b) => often(b) - often(a))[0];
     const value = id => (results[id].status === 'right' ? columns[sortBy][1](results[id]) ?? 0 : Infinity);
     $('programs-details').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Engine' }), ...columns.map(([title], i) => el('th', { scope: 'col', 'aria-sort': i === sortBy && 'ascending' },
@@ -63,8 +64,8 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
         if (result.status !== 'right') return el('tr', {}, head, el('td', { class: 'reason', colspan: columns.length }, el('b', { text: { fails: 'Fails', 'wrong result': 'Wrong result', 'does not compile': 'Does not compile' }[result.status] }), ` ${result.reason}`));
         return el('tr', {}, head, ...columns.map(([, number, text, second], i) => {
           if (number(result) === undefined) return el('td', { class: 'unknown', title: 'Compiles while it runs', text: '–' });
-          const small = second?.(result);
-          return el('td', {}, text(result), ...(small ? [el('small', { text: small })] : []), ...(typeof number(result) === 'number' && number(result) ? [meter(number(result) / most[i])] : []));
+          const shown = text(result), small = second?.(result, usual);
+          return el('td', {}, typeof shown === 'string' ? figure(shown) : shown, ...(small ? [el('small', { text: small })] : []), ...(typeof number(result) === 'number' && number(result) ? [meter(number(result) / most[i])] : []));
         }));
       })));
   };

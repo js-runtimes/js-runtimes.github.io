@@ -1,7 +1,6 @@
 // How long the engines take for a test, all measured in our own runs because test262.fyi does not have it.
-import { $, boardOf, el, engineCells, hideTip, number, ofV8, processor, showTip, when } from './ui.js';
+import { $, boardOf, duration, el, factor, figure, engineCells, hideTip, number, processor, showTip, when } from './ui.js';
 
-const duration = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms >= 10 ? Math.round(ms) : ms.toFixed(1)} ms`);
 const GITHUB = 'https://github.com/tc39/test262/blob/main/test/';
 
 export const speed = (state, { summary }) => {
@@ -26,8 +25,8 @@ export const speed = (state, { summary }) => {
         onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `Half of the tests take less than ${duration(value.median)}` }),
           el('p', { text: `${duration(value.mean)} on average, over ${number(files)} tests` }), el('p', { text: `Version ${version}` }), ...(step === 'compile' && start ? [el('p', { text: `${duration(start.median)} of it is the start of the engine` })] : [])),
         onpointerleave: hideTip,
-      }, ...cells, el('span', { class: 'bar' }, line), step !== 'compile' ? el('span', { class: 'v', text: ofV8(shownValue(e, step)) }, el('small', { text: duration(value.median) }))
-        : el('span', { class: 'v', text: duration(value.median) }));
+      }, ...cells, el('span', { class: 'bar' }, line), step !== 'compile' ? el('span', { class: 'v' }, ...factor(shownValue(e, step), duration(value.median)))
+        : el('span', { class: 'v' }, figure(duration(value.median))));
     }));
   };
 

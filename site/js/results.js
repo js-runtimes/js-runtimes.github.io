@@ -19,17 +19,19 @@ export const running = ({ load, work }) => load + work;
 const geometricMean = values => Math.exp(values.reduce((sum, x) => sum + Math.log(x), 0) / values.length);
 /**
  * How long engines take for Octane, as times of V8's: the geometric mean over the `parts` that an engine runs, at least
- * half of them. `ran` tells how many that are, undefined if it was not measured. A language of its own can't run Octane:
+ * half of them. `time` is what they took together, in milliseconds. `ran` tells how many they are, undefined if it was not measured. A language of its own can't run Octane:
  * its number is of the suite Are We Fast Yet, which exists in such languages.
  */
 export const speedOf = programs => {
   const suite = name => programs?.programs.filter(x => x.program.startsWith(name)) ?? [];
   const octane = suite('octane-'), ported = suite('awfy-');
   const partsOf = id => (isPorted(id) ? ported : octane);
-  const ratios = id => partsOf(id).map(({ program }) => resultOf(programs, program, id)).filter(Boolean).map(x => running(x) / running(x.v8));
+  const right = id => partsOf(id).map(({ program }) => resultOf(programs, program, id)).filter(Boolean);
+  const ratios = id => right(id).map(x => running(x) / running(x.v8));
   return {
     parts: id => partsOf(id).length,
     speed: id => { const known = ratios(id); return known.length && known.length >= partsOf(id).length / 2 ? geometricMean(known) : undefined; },
+    time: id => right(id).reduce((sum, x) => sum + running(x), 0),
     ran: id => (partsOf(id).some(({ engines }) => engines[id]) ? ratios(id).length : undefined),
   };
 };

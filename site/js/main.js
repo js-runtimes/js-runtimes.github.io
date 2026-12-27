@@ -136,6 +136,9 @@ const groupBy = (first, second) => {
 $('group-by').onchange = ({ target }) => groupBy(target.value, target.value && layout.by[1]);
 $('group-then').onchange = ({ target }) => groupBy(layout.by[0], target.value);
 drawGrouping();
+const options = $('open-options'), showOptions = on => { options.setAttribute('aria-expanded', on); $('options').hidden = !on; };
+options.onclick = () => showOptions($('options').hidden);
+showOptions(['tests', 'group', 'together', 'without', 'needs'].some(name => asked.has(name)));
 $('copy').onclick = async ({ target }) => {
   await navigator.clipboard.writeText(location.href);
   target.textContent = 'Link copied';

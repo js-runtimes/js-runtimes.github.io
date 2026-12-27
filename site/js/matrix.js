@@ -1,13 +1,13 @@
 // The table with one column per engine, used for folders, editions and features.
-import { el, number, percent, ranIn, shaded, share, swatch } from './ui.js';
+import { el, figure, number, percent, ranIn, rated, share, swatch } from './ui.js';
 
 const cell = (row, engine) => {
   const pass = row.pass[engine.index], total = ranIn(row, engine), label = engine.name;
   if (!total) return el('td', { class: 'unknown', title: `${label}: not in our sample`, text: '–' });
   const title = `${label}: ${number(pass)} of ${number(total)}`;
-  if (total === 1) return el('td', { ...(pass ? shaded(1) : { class: 'no' }), title: `${label} ${pass ? 'passes' : 'fails'}`, text: pass ? '✓' : '✕' });
+  if (total === 1) return el('td', { ...(pass ? rated(1) : { class: 'no' }), title: `${label} ${pass ? 'passes' : 'fails'}`, text: pass ? '✓' : '✕' });
   const part = share(row, engine);
-  return el('td', { ...shaded(part), title }, percent(pass, total, part > 0.99 ? 1 : 0));
+  return el('td', { ...rated(part), title }, figure(percent(pass, total, part > 0.99 ? 1 : 0)));
 };
 
 /**

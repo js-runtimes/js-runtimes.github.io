@@ -31,7 +31,7 @@ export const filters = (engines, measures, project, onchange) => {
     draw();
     onchange();
   };
-  const quick = quickFilters($('quick'), { without: listed('without'), needs: listed('needs') }, measures, project, () => changed());
+  const quick = quickFilters($('quick'), $('quick-more'), { without: listed('without'), needs: listed('needs') }, measures, project, () => changed());
   /** What the others are compared with stays, unless it is searched for something else or switched off. */
   const suits = (e, answers, by = reaches) => e.id === REFERENCE || (quick.keeps(e) && fits(e, answers, by));
   const fitting = (answers, by) => engines().filter(e => found(e) && suits(e, answers, by));

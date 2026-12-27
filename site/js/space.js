@@ -53,7 +53,7 @@ export const space = (root, turned) => {
         if (fits) shown = p;
       }
       const p = project(edges[i](i === 1 ? 1 : .5)), left = p.x < middle.x;
-      place(title, i === 1 ? { x: Math.max(0, p.x - 60), y: p.y - 16, 'text-anchor': 'start' } : { x: p.x + (left ? -22 : 22), y: p.y + 40, 'text-anchor': left ? 'end' : 'start' });
+      place(title, i === 1 ? { x: Math.max(0, p.x - 60), y: p.y - 16, 'text-anchor': 'start' } : { x: p.x + (left ? -48 : 48), y: p.y + 42, 'text-anchor': left ? 'end' : 'start' });
       title.textContent = i === 1 ? `↑ ${axes[i].name}` : from.x < to.x ? `${axes[i].name} →` : `← ${axes[i].name}`;
     });
 
@@ -133,7 +133,7 @@ export const space = (root, turned) => {
   return {
     /** Draws `points` of { e, at: [ x, y, z ], dot, colour }, on `axes` as in flat.js. Answers how high the picture is. */
     draw: (points, axes, colours, width) => {
-      const size = Math.min(width * .55, 370);
+      const size = Math.min(width * .55, 320);
       const floor = plane('floor'), walls = [plane('wall'), plane('wall')], layer = svg('g'), stems = svg('g');
       const defs = svg('defs');
       defs.append(...colours.map((colour, i) => {

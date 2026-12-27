@@ -175,7 +175,7 @@ export const projectName = ({ name }) => name.replace(/ (native|Wasm.*)$/, '');
 const takes = (e, language) => !!e.groups.accepts?.some(x => x.startsWith(language)), has = (e, group, value) => !!e.groups[group]?.includes(value);
 const compiles = e => has(e, 'runs', 'aot');
 /** The kinds that the charts tell apart, with their names and colours. */
-export const KINDS = { jit: ['Engines with a JIT compiler', 'var(--blue)'], interpreter: ['Interpreters', 'var(--orange)'], compiler: ['AOT compilers', 'var(--aqua)'] };
+export const KINDS = { jit: ['JIT engines', 'var(--blue)'], interpreter: ['Interpreters', 'var(--orange)'], compiler: ['AOT compilers', 'var(--aqua)'] };
 export const kindOf = e => (compiles(e) ? 'compiler' : has(e, 'runs', 'jit') ? 'jit' : 'interpreter');
 
 /** What the page can group by: the name, and its groups as [ title, whether an engine belongs to it ]. The first that fits counts. */

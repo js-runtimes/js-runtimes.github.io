@@ -32,8 +32,8 @@ const wants = {
 };
 const known = new Set(groups.flatMap(({ id, values }) => Object.keys(values).map(value => `${id}-${value}`)));
 
-/** Starts with `without`, the names that are off, such as target-wasm, and with what is needed. `keeps(engine)` tells whether it stays. */
-export const quickFilters = (node, { without, needs }, measures, project, onchange) => {
+/** Puts the kinds of runtimes into `node` and the rest into `more`. Starts with `without`, the names that are off, such as target-wasm, and with what is needed. `keeps(engine)` tells whether it stays. */
+export const quickFilters = (node, more, { without, needs }, measures, project, onchange) => {
   const off = new Set(without.filter(x => known.has(x))), needed = new Set(needs.filter(x => x in wants));
   const boxes = [];
   /** A checkbox that puts `name` into the set or takes it out. It is on if `some` has the name, or has not (`whenOff`). */
@@ -51,7 +51,9 @@ export const quickFilters = (node, { without, needs }, measures, project, onchan
   });
   const line = (title, inputs) => el('div', { role: 'group', 'aria-label': title }, el('span', { text: title }), el('div', {}, ...inputs));
   const draw = () => boxes.forEach(update => update());
-  node.replaceChildren(...rows.map(row => line(row.title, boxesOf(row))), line('Compatible with', ['js', 'ts', 'npm', 'node'].map(want)), line('Show only', ['production', 'maintained', 'threads', 'simd'].map(want)));
+  const [engines, compilers, ...others] = rows.map(row => line(row.title, boxesOf(row)));
+  node.replaceChildren(engines, compilers);
+  more.replaceChildren(...others, line('Compatible with', ['js', 'ts', 'npm', 'node'].map(want)), line('Show only', ['production', 'maintained', 'threads', 'simd'].map(want)));
   draw();
   return {
     off, needed, draw,

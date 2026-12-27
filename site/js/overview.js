@@ -1,10 +1,11 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
-import { $, asterisk, date, drawNotes, el, meter, rowsOf, setAddress, shaded, tagsOf } from './ui.js';
+import { $, asterisk, date, drawNotes, el, figure, meter, rowsOf, setAddress, rated, tagsOf } from './ui.js';
+import { bestBy } from './columns.js';
 import { limitsOf } from './limits.js';
 import { languageLogos, languagesOf, logo } from './logos.js';
 
 /** The columns that the page starts with. */
-const FIRST = ['conformance', 'packages', 'speed', 'size'];
+const FIRST = ['conformance', 'edition', 'packages', 'speed', 'size', 'stars'];
 
 export const overview = (state, columns) => {
   const asked = new URLSearchParams(location.search);
@@ -42,10 +43,13 @@ export const overview = (state, columns) => {
     const groups = state.arrange(state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || a.name.localeCompare(b.name)), known);
     const shown = groups.flatMap(x => x.places);
     const largest = Object.fromEntries(cells.map(([id, { value: of }]) => [id, Math.max(...shown.map(([e]) => of(e) ?? 0))]));
+    const best = bestBy(cells.map(([, column]) => column), shown.map(([e]) => e));
+    /** Among the best by several columns, so that the whole row stands out. */
+    const stands = e => (best.get(e.id)?.length ?? 0) > 1;
     $('overview-table').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), el('th', { scope: 'col', text: 'Runs' }), ...cells.map(([id, { name, title }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
         el('button', { type: 'button', title: `${title}. Sort by it.`, text: name, onclick: () => { sortBy = id; setAddress('sort', id === 'conformance' ? '' : id); draw(); } }))))),
-      el('tbody', {}, ...rowsOf(groups, cells.length + 1, (e, place) => el('tr', { class: place === 'ref' && 'gold' }, nameCell(e, place),
+      el('tbody', {}, ...rowsOf(groups, cells.length + 1, (e, place) => el('tr', { class: place === 'ref' ? 'gold' : stands(e) && 'top-row', title: stands(e) && `Among the three best by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
         el('td', { title: languagesOf(e).join(', ') }, el('div', { class: 'takes' }, ...languageLogos(e))),
         ...cells.map(([id, column]) => {
           if (column.ofJavaScript && !e.runsJavaScript) return el('td', { title: `${e.name} does not claim to run JavaScript or npm packages` });
@@ -57,7 +61,9 @@ export const overview = (state, columns) => {
           if (column.show) return el('td', {}, ...column.show(e));
           if (column.plain) return el('td', { title: column.about(e) }, column.text(x, e), ...(column.note(e) ? [el('small', { text: column.note(e) })] : []));
           const note = column.note?.(e), limit = column.limit?.(e);
-          return column.part ? el('td', shaded(column.part(x)), column.text(x), ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, column.text(x), meter(x / largest[id]));
+          const shownText = column.text(x), text = typeof shownText === 'string' ? figure(shownText) : shownText;
+          if (best.get(e.id)?.includes(column)) text.classList.add('best');
+          return column.part ? el('td', rated(column.part(x)), text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]));
         })))));
     drawNotes($('overview-notes'), shown.map(([e]) => e), e => (!visible.has('conformance') || columns.conformance.value(e) === undefined ? undefined : columns.conformance.limit(e)));
     state.refreshSignals();

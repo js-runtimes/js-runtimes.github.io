@@ -1,5 +1,5 @@
 // What a program can count on with each engine: the programs feature-* of view/packages.json, from fork/features.
-import { $, columnsOf, date, el, shaded } from './ui.js';
+import { $, columnsOf, date, el, rated } from './ui.js';
 import { describe } from './engines.js';
 
 /** By group: [ program, name, what it means for a program ]. */
@@ -54,7 +54,7 @@ export const features = (state, { packages: { engines: results } }) => {
           const [status, reason] = results[e.id].results[program(feature[0])] ?? [];
           if (!status) return el('td', { class: 'unknown', title: `${e.name}: not run yet`, text: '–' });
           const works = status === 'works';
-          return el('td', { ...(works ? shaded(1) : { class: 'no' }), title: `${feature[1]} with ${e.name}: ${works ? 'yes' : 'no'}${reason ? `, ${reason}` : ''}`, text: works ? '✓' : '✕' });
+          return el('td', { ...(works ? rated(1) : { class: 'no' }), title: `${feature[1]} with ${e.name}: ${works ? 'yes' : 'no'}${reason ? `, ${reason}` : ''}`, text: works ? '✓' : '✕' });
         }))),
       ])));
   };

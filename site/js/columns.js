@@ -1,13 +1,13 @@
 // What the runtimes are compared by: the columns of the overview, which the lists of the best and the charts use, too.
-import { compact, el, limitOf, ofV8, percent, size, starred } from './ui.js';
+import { compact, duration, el, limitOf, ofV8, percent, REFERENCE, size, starred } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
 import { isPorted, speedOf } from './results.js';
 
 export const columnsBy = (state, { programs, packages }) => {
-  const { ran, parts } = speedOf(programs), { measures } = state;
+  const { ran, parts, time } = speedOf(programs), { measures } = state;
   const hello = programs?.programs.find(x => x.program === 'hello')?.engines ?? {};
-  const partial = e => [ran(e.id) < parts(e.id) && `${ran(e.id)} of ${parts(e.id)} parts`, ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
+  const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && `${ran(e.id)} of ${parts(e.id)} parts`, ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
   const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   const notOnNpm = e => ({ v8: 'inside Node.js' })[e.id] ?? 'not on npm';
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better,
@@ -40,6 +40,19 @@ export const columnsBy = (state, { programs, packages }) => {
 
 /** The value of a runtime that can be compared with others, undefined without one. */
 export const fairValue = (column, e) => (column.ofJavaScript && !e.runsJavaScript ? undefined : (column.fair ?? column.value)(e));
+
+/** Which runtimes are among the three best by a column, as a Map of ids to columns. V8 does not take a place from the ones
+ *  that are compared with it, and with less than four numbers nobody stands out. */
+export const bestBy = (columns, engines) => {
+  const best = new Map();
+  for (const column of columns.filter(x => x.scale)) {
+    const known = engines.filter(e => e.id !== REFERENCE).map(e => [e.id, fairValue(column, e)]).filter(([, x]) => x !== undefined);
+    if (known.length < 4) continue;
+    const third = known.map(([, x]) => x).sort((a, b) => (column.more ? b - a : a - b))[2];
+    for (const [id, x] of known) if (column.more ? x >= third : x <= third) best.set(id, [...best.get(id) ?? [], column]);
+  }
+  return best;
+};
 
 /** The figures of a runtime as [ name, text ]. */
 export const figuresOf = (columns, e) => Object.values(columns).filter(x => !x.show && x.inWindow !== false && (!x.ofJavaScript || e.runsJavaScript)).flatMap(({ name, value, text }) => {

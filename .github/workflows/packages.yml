@@ -18,8 +18,10 @@ permissions:
   contents: read
   actions: read
 
+# one measuring workflow at a time, with 18 of the 20 machines of the organization: the other two publish the page meanwhile
 concurrency:
-  group: packages${{ inputs.trial && '-trial' }}
+  group: measuring
+  queue: max
 
 defaults:
   run:
@@ -70,8 +72,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # the organization may use 20 machines at a time, for all workflows
-      max-parallel: 4
+      max-parallel: 18
       matrix:
         engine: ${{ fromJSON(needs.prepare.outputs.jobs) }}
     name: ${{ matrix.engine }}

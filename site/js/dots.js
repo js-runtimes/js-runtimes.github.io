@@ -23,7 +23,7 @@ export const dots = (state, columns) => {
   const axis = (name, first) => (measures.includes(asked.get(name)) ? asked.get(name) : measures.includes(first) ? first : measures[0]);
   const axes = { x: axis('x', 'speed'), y: axis('y', 'conformance'), z: axis('z', 'size') };
   let flat = asked.get('chart') === 'flat';
-  const turns = on => { $('dots-turn').textContent = on ? 'Stop turning' : 'Turn'; $('dots-turn').onclick = () => { turns(!on); solid.run(!on); }; };
+  const turns = on => { $('dots-turn').textContent = on ? 'Stop' : 'Turn'; $('dots-turn').onclick = () => { turns(!on); solid.run(!on); }; };
   const solid = space($('dots'), () => { turns(false); solid.run(false); });
 
   /** The node of a runtime, to which the charts add how it looks. */
@@ -47,8 +47,8 @@ export const dots = (state, columns) => {
     const size = height => { $('dots').setAttribute('viewBox', `0 0 ${width} ${height}`); $('dots').style.height = `${height}px`; };
     size(HEIGHT);
     for (const id of ['dots-deep', 'dots-turn', 'dots-hint']) $(id).hidden = flat;
-    $('dots-flat').textContent = flat ? 'Show in 3D' : 'Show flat';
-    $('dots-note').replaceChildren(...(left.length ? [el('details', {}, el('summary', { text: `${left.length} runtimes are not in the chart` }), `A number is not there yet or can't be compared: ${left.map(({ e }) => e.name).sort((a, b) => a.localeCompare(b)).join(', ')}.`)] : []));
+    $('dots-flat').textContent = flat ? '3D' : 'Flat';
+    $('dots-note').replaceChildren(...(left.length ? [el('details', {}, el('summary', { text: `${left.length} runtimes are not in it` }), `A number is not there yet or can't be compared: ${left.map(({ e }) => e.name).sort((a, b) => a.localeCompare(b)).join(', ')}.`)] : []));
     if (flat || !shown.length) solid.stop();
     if (!shown.length) return $('dots').replaceChildren(svg('text', { x: width / 2, y: HEIGHT / 2, 'text-anchor': 'middle' }, 'No runtime that fits has all these numbers.'));
 

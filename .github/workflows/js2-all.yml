@@ -16,8 +16,10 @@ on:
 permissions:
   contents: read
 
+# one measuring workflow at a time, with 18 of the 20 machines of the organization: the other two publish the page meanwhile
 concurrency:
-  group: js2 on all tests ${{ inputs.group }}
+  group: measuring
+  queue: max
 
 defaults:
   run:
@@ -40,8 +42,8 @@ jobs:
           JS2: ${{ inputs.js2 }}
           GROUP: ${{ inputs.group }}
         run: |
-          # each part takes two to three hours of the six that a job may take
-          case $GROUP in new) parts=7;; old) parts=10;; rest) parts=12;; esac
+          # parts of about an hour, as many as machines or twice that
+          case $GROUP in new) parts=18;; old) parts=18;; rest) parts=36;; esac
           {
             bash fork/versions.sh "$JS2" | grep '^test262='
             echo "js2=$(gh api "repos/loopdive/js2/commits/$JS2" --jq .sha)"
@@ -54,8 +56,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # the organization may use 20 machines at a time, for all workflows
-      max-parallel: 8
+      max-parallel: 18
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: ${{ inputs.group }} ${{ matrix.part }}
