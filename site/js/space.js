@@ -11,6 +11,11 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 /** The places of a wall's or the floor's grid lines. */
 const LINES = [0, .25, .5, .75, 1];
 
+/** Where the name of a ball at `p` can stand, by its left upper corner: first right beside it, and if others are there, farther away with a line to it. */
+const BESIDE = 4, FARTHER = [30, 48, 66, 84, 102, 120, 138, 156, 174];
+const placesAround = (p, r, width) => [[p.x + r, p.y - 8], [p.x - r - width, p.y - 8], [p.x - width / 2, p.y - r - 14], [p.x - width / 2, p.y + r - 2],
+  ...FARTHER.flatMap(far => [-far - 16, far].flatMap(y => [-width / 2, r, -r - width].map(x => [p.x + x, p.y + y])))];
+
 /** Answers `draw`, `stop`, and `run(on)`. `turned()` is called when somebody turned it by hand. */
 export const space = (root, turned) => {
   let angle = START, scene, running = false, visible = false, held = false, last;
@@ -68,17 +73,21 @@ export const space = (root, turned) => {
       dot.style.opacity = on ? 1 : Math.min(1, .62 + (p.k - .82) * 1.1) * (isMarked ? .4 : 1);
     }
     // names of what is picked or near come first, and one that has its place keeps it against others
-    const taken = nearest.map(({ p }) => [p.x - 9, p.y - 9, p.x + 9, p.y + 9]);
+    const taken = nearest.map(({ p }) => [p.x - 9, p.y - 9, p.x + 9, p.y + 9]), title = project([sides[0][0], 1, sides[0][1]]);
+    taken.push([title.x - 60, title.y - 30, title.x - 60 + axes[1].name.length * 7.6 + 16, title.y - 10]);
     for (const { point, p } of [...nearest].reverse().sort((a, b) => b.point.on - a.point.on)) {
-      const { name, width } = point, r = RADIUS * p.k + 6;
-      const free = [[p.x + r, p.y - 8], [p.x - r - width, p.y - 8], [p.x - width / 2, p.y - r - 14], [p.x - width / 2, p.y + r - 2]].map(([left, top]) => [left, top, left + width, top + 16])
-        .map(box => (box[0] < 0 || box[2] > scene.width || taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]) ? undefined : box));
-      if (!free[point.side]) point.side = Math.max(0, free.findIndex(Boolean));
+      const { name, leader, width } = point, r = RADIUS * p.k + 6;
+      const free = placesAround(p, r, width).map(([left, top]) => [left, top, left + width, top + 16])
+        .map(box => (box[0] < 0 || box[1] < 0 || box[2] > scene.width || taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]) ? undefined : box));
+      // it goes back beside its ball as soon as there is room
+      if (!free[point.side] || point.side >= BESIDE) point.side = Math.max(0, free.findIndex((x, i) => x && (i < BESIDE || !free[point.side] || i === point.side)));
       const box = free[point.side];
       name.classList.toggle('away', !box);
+      leader.classList.toggle('away', !box || point.side < BESIDE);
       if (!box) continue;
       taken.push(box);
       place(name, { x: box[0], y: box[1] + 13 });
+      if (point.side >= BESIDE) place(leader, { x1: p.x, y1: p.y, x2: Math.max(box[0], Math.min(box[2], p.x)), y2: box[1] > p.y ? box[1] : box[3] });
     }
     // the nearer one covers the farther one
     const order = nearest.map(({ point }) => point.dot);
@@ -146,12 +155,12 @@ export const space = (root, turned) => {
         // a narrow window has no room for more, and the menus above say the rest
         axes: axes.map(({ name, short, ticks }) => ({ name: width < 640 ? short : name, title: svg('text', { class: 'axis' }), ticks: ticks.map(([at, text]) => ({ at, node: svg('text', { class: 'tick' }, text) })) })),
         points: points.map(({ e, at, on, dot, partial, colour }) => {
-          const ball = svg('circle', { class: 'seen', ...(!partial && { style: `fill: url(#ball-${colours.indexOf(colour)})` }) }), area = svg('circle', { fill: 'transparent' }), name = svg('text', {}, e.name);
+          const ball = svg('circle', { class: 'seen', ...(!partial && { style: `fill: url(#ball-${colours.indexOf(colour)})` }) }), area = svg('circle', { fill: 'transparent' }), name = svg('text', {}, e.name), leader = svg('line', { class: 'leader away' });
           const marks = `${on ? ' on' : ''}${dot.classList.contains('faded') ? ' faded' : ''}`;
           const stem = svg('line', { class: `stem${marks}`, style: `--c: ${colour}` }), shadow = svg('ellipse', { class: `shadow${marks}`, style: `--c: ${colour}` });
-          dot.append(ball, area, name);
+          dot.append(leader, ball, area, name);
           stems.append(shadow, stem);
-          return { at, on, dot, ball, area, name, stem, shadow, width: e.name.length * 7.2 + 4 };
+          return { at, on, dot, ball, area, name, leader, stem, shadow, width: e.name.length * 7.2 + 4 };
         }) };
       root.replaceChildren(defs, ...floor.nodes, ...walls.flatMap(({ nodes }) => nodes), ...scene.axes.flatMap(({ title, ticks }) => [title, ...ticks.map(({ node }) => node)]), stems, layer);
       update();
