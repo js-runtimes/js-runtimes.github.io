@@ -106,7 +106,7 @@ if (!partial) {
 }
 writeFileSync('own/history.json', JSON.stringify(history));
 
-let extra = []; // the engines that test262.fyi does not have
+let extra = []; // the engines that test262.fyi has no results of
 const engines = sampled && existsSync(sampled) ? readdirSync(sampled) : [];
 if (engines.length) {
   const abouts = Object.fromEntries(engines.map(engine => [ engine, json(join(sampled, engine, 'about.json')) ]));
@@ -126,7 +126,7 @@ if (engines.length) {
   const official = json('official/index.json');
   for (const file of Object.keys(more)) {
     const engine = file.replace('.json', '');
-    if (!(engine in official.engines)) continue;
+    if (!official.engines[engine]) continue; // not there, or it passes nothing, as when its download is broken
     const share = Object.values(more[file].passes).filter(Boolean).length / Object.keys(more[file].passes).length;
     if (share > 0.9 * official.engines[engine] / official.total) results[file] = more[file];
       else {

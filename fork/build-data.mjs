@@ -17,13 +17,13 @@ mkdirSync(out, { recursive: true });
 const index = read('index.json');
 const meta = read('meta.json');
 const rawHistory = read('history.json');
-const official = Object.keys(index.engines);
-
 const OWN = 'js2';
 const runs = ownFolders.map(folder => Object.fromEntries(['index', 'meta', 'history', 'passes', 'uncompiled', 'run'].map(name => [name, json(join(folder, `${name}.json`))])));
 for (const run of runs) run.engines = Object.keys(run.passes);
 const [own] = runs;
 const ownEngines = runs.flatMap(run => run.engines);
+// one that passes nothing there could not start, then ours counts
+const official = Object.keys(index.engines).filter(e => index.engines[e] || !ownEngines.includes(e));
 const engines = [...official, ...ownEngines];
 const taken = ownEngines.find(id => official.includes(id));
 if (taken) throw new Error(`test262.fyi has results of ${taken} now, ours are not needed any more`);
@@ -41,16 +41,18 @@ const counts = (node, find) => ({
 
 // tests.json: one record per folder, [folder, { test: mask of the engines that fail it }, the editions of the tests as letters].
 // The bits after the last engine are for our runs: set for a test that the run does not hold.
-if (engines.length + runs.length > 31) throw new Error('too many engines for the bits of a number');
+// Plain numbers hold 53 bits, but the operators for bits only 32.
+if (engines.length + runs.length > 53) throw new Error('too many engines for the bits of a number');
 const ownMask = name => {
-  let mask = 0, bit = 1 << official.length;
+  let mask = 0, bit = 2 ** official.length;
   runs.forEach((run, i) => {
     const held = name in run.passes[run.engines[0]];
-    if (!held) mask |= 1 << (engines.length + i);
-    for (const e of run.engines) { if (held && !run.passes[e][name]) mask |= bit; bit <<= 1; }
+    if (!held) mask += 2 ** (engines.length + i);
+    for (const e of run.engines) { if (held && !run.passes[e][name]) mask += bit; bit *= 2; }
   });
   return mask;
 };
+const isSet = (mask, i) => Math.floor(mask / 2 ** i) % 2 === 1;
 const REFERENCE = official.indexOf('v8');
 const runOf = engines.map(e => runs.findIndex(run => run.engines.includes(e)));
 const uncompiled = engines.map((e, i) => new Set(runOf[i] < 0 ? [] : runs[runOf[i]].uncompiled[e]));
@@ -62,11 +64,11 @@ const editionName = n => (n === 99 ? 'ESNext' : n <= 6 ? (n === 5 ? 'ES5' : 'ES2
 const parts = {};
 const count = (area, edition, name, mask) => {
   const part = parts[`${area} ${edition}`] ??= { area, edition, total: 0, ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8', 'uncompiled'].map(key => [key, engines.map(() => 0)])) };
-  const v8Passes = !(mask >> REFERENCE & 1);
+  const v8Passes = !isSet(mask, REFERENCE);
   part.total++;
   engines.forEach((e, i) => {
-    if (runOf[i] >= 0 && mask >> (engines.length + runOf[i]) & 1) return;
-    const passes = !(mask >> i & 1);
+    if (runOf[i] >= 0 && isSet(mask, engines.length + runOf[i])) return;
+    const passes = !isSet(mask, i);
     part.ran[i]++;
     part.pass[i] += passes;
     part.v8[i] += v8Passes;
@@ -86,8 +88,8 @@ const walk = path => {
     if (!name.endsWith('.js')) { walk(name); continue; }
     if (node.total !== 1) throw new Error(`${name}: expected a single test, got ${node.total}`);
     let mask = ownMask(name);
-    if (own && !(mask >> engines.length & 1)) ownCount++;
-    official.forEach((e, i) => { if (!node.engines[e]) mask |= 1 << i; });
+    if (own && !isSet(mask, engines.length)) ownCount++;
+    official.forEach((e, i) => { if (!node.engines[e]) mask += 2 ** i; });
     const edition = testEdition(readFileSync(join('test262/test', name), 'utf8'));
     count(path.split('/')[0], editionName(edition), name, mask);
     letters += letter(edition);

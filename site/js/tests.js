@@ -32,9 +32,11 @@ export const testViews = (state, { summary }, tests) => {
   let folder = '', filter = null, query = '', sortBy = null, limit = PAGE;
 
   // ---- Map ----
-  const ranBy = (test, engine) => !engine || engine.run < 0 || !((test.mask >> (engineCount + engine.run)) & 1);
+  /** A mask has more bits than the operators for bits can read. */
+  const bit = ({ mask }, i) => Math.floor(mask / 2 ** i) % 2;
+  const ranBy = (test, engine) => !engine || engine.run < 0 || !bit(test, engineCount + engine.run);
   const compared = test => state.inEdition(test.edition) && ranBy(test, a) && ranBy(test, b);
-  const fails = (test, engine) => (test.mask >> engine.index) & 1;
+  const fails = (test, engine) => bit(test, engine.index);
   /** Which of the legend's groups a test is in. */
   const groupOf = test => (b ? fails(test, a) * 2 + fails(test, b) : fails(test, a));
   const groups = () => (b
