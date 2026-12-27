@@ -132,6 +132,36 @@ i.sw.exp { background: none }
 .head .showing { margin-right: auto; color: var(--soft) }
 .showing strong { font-size: 1.3em; font-weight: 600; color: var(--ink) }
 .sub { margin-top: 48px }
+.line { padding: 0; min-height: 30px; color: var(--soft); text-decoration: underline; text-underline-offset: 3px }
+.line:hover { color: var(--ink) }
+.columns { display: flex; flex-wrap: wrap; gap: 0 22px; margin: -8px 0 8px; line-height: 30px; color: var(--soft) }
+.columns details { flex: 1 1 200px }
+.columns summary { width: max-content; min-height: 30px; padding: 0 }
+#columns { display: flex; flex-wrap: wrap; gap: 0 18px }
+.effort { margin-top: 18px; color: var(--soft) }
+.effort a { margin-right: 8px; color: var(--ink) }
+.effort .button { display: inline-block; padding: 4px 13px; border: 1px solid var(--edge); border-radius: 9px; background: var(--panel); font-weight: 500; text-decoration: none }
+.effort .button:hover { border-color: var(--ink) }
+.starts { display: flex; align-items: baseline; gap: 12px; margin-top: 14px; color: var(--soft) }
+.starts > span { flex: none }
+#starts { display: flex; flex-wrap: wrap; gap: 8px }
+#starts button { min-height: 34px; padding: 0 13px; border: 1px solid var(--edge); border-radius: 17px; background: var(--panel) }
+#starts button:hover { border-color: var(--ink) }
+#starts button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
+.how { display: grid; grid-template-columns: 170px minmax(0, 76ch); gap: 12px 24px; margin: 0 }
+.how dt { font-weight: 500 }
+.how dd { margin: 0; color: var(--soft) }
+#how .actions { margin-top: 18px }
+#details { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 40px); padding: 26px 28px; background: var(--panel); color: var(--ink); border: 1px solid var(--edge); border-radius: 14px }
+#details::backdrop { background: rgb(0 0 0 / .45) }
+#details h3 { display: flex; align-items: center; gap: 12px; margin-bottom: 12px }
+#details p { margin-bottom: 10px }
+#details dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 22px; margin: 18px 0; padding: 14px 0; border-block: 1px solid var(--line) }
+#details dt { color: var(--soft) }
+#details dd { margin: 0; font: 14px var(--mono) }
+#details .by { color: var(--soft) }
+#details .actions { margin: 18px 0 0 }
+#details .actions > * { border-radius: 9px }
 h2 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em }
 h3 { font-size: 22px; font-weight: 600 }
 .inner { padding: 28px 0 0 }
@@ -143,7 +173,9 @@ h3 { font-size: 22px; font-weight: 600 }
 .logo { flex: none; width: 40px; height: 40px; padding: 8px; background: #17171a; color: #fff; font: 500 15px/24px 'IBM Plex Mono', monospace; text-align: center }
 .stars { flex: none; display: flex; align-items: center; gap: 5px; margin-left: auto; color: var(--soft); font: 13px var(--mono); text-decoration: none }
 .stars:hover { color: var(--ink) }
-.stars .github { width: 14px; height: 14px; margin-right: 2px; background: currentColor; mask: url(logos/github.svg) center / contain no-repeat }
+.github { width: 14px; height: 14px; background: currentColor; mask: url(logos/github.svg) center / contain no-repeat }
+.stars .github { margin-right: 2px }
+.icon .github { width: 19px; height: 19px }
 .starred { white-space: nowrap }
 .starred .star { display: inline-block; color: var(--soft); margin-left: 5px; vertical-align: -1px }
 .star { width: 14px; height: 14px; background: currentColor; clip-path: polygon(50% 3%, 62% 37%, 98% 38%, 69% 60%, 79% 95%, 50% 74%, 21% 95%, 31% 60%, 2% 38%, 38% 37%) }
@@ -244,8 +276,10 @@ tr > :first-child { text-align: left }
 .matrix thead button, .matrix thead span { display: inline-flex; align-items: center; gap: 6px; min-height: 28px }
 .matrix thead [aria-sort] button { color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
 .matrix tbody tr:hover > :first-child { background: var(--raise) }
+.matrix .gold > :is(th, td:not(.shaded)) { background: var(--raise) }
+.matrix tbody .gold:hover > :is(th, td:not(.shaded)) { background: color-mix(in oklab, var(--raise), var(--edge) 45%) }
 .matrix .count-col { color: var(--faint) }
-.matrix tbody th button:not(.fold, .tag) { font-family: var(--mono) }
+.matrix tbody th button:not(.fold, .tag, .name) { font-family: var(--mono) }
 .matrix th button:hover, .matrix th a:hover { text-decoration: underline }
 .matrix th a { text-decoration: none }
 .matrix th small { display: block; font-size: 13px; color: var(--faint); overflow: hidden; text-overflow: ellipsis }
@@ -259,6 +293,8 @@ p.lead + .headed { margin-top: 16px }
 #overview-table { --first: 262px }
 #overview-table tr > :first-child { min-width: var(--first); max-width: var(--first) }
 #overview-table tbody small { white-space: normal }
+.name { padding: 0; color: inherit; font: inherit; text-align: left }
+#overview-table .tested { font: 11px/17px var(--mono); white-space: nowrap }
 #overview-table td.unknown { font-size: 12px }
 #overview-table :is(td, thead th) { padding-inline: 6px }
 .takes { display: flex; justify-content: center; gap: 7px; color: var(--soft); font: 11px/15px var(--sans) }
@@ -330,6 +366,10 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .actions :is(a, button) { flex: 1 0 auto; text-align: center }
   .asks > .ask, .asks > div > .ask, .asks .ask.part { grid-template-columns: minmax(0, 1fr) }
   h2 { font-size: 29px }
+  .how { grid-template-columns: minmax(0, 1fr); gap: 4px }
+  .how dd { margin-bottom: 14px }
+  .starts { flex-direction: column }
+  #overview-table .tested { white-space: normal }
   .board li { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px 10px; padding: 11px 14px }
   .board > li > :is(.bar, .track) { grid-column: 2 / -1; grid-row: 2 }
   .board .none { grid-column: 2 / -1; text-align: left }

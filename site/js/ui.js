@@ -30,6 +30,12 @@ export const sumOf = scopes => ({
   // the editions of test262.fyi don't have all of these, and without a scope every count is 0
   ...Object.fromEntries(COUNTS.map(key => [key, (scopes[0]?.[key] ?? new Array(32).fill(0)).map((_, i) => scopes.reduce((n, s) => n + (s[key]?.[i] ?? 0), 0))])),
 });
+/** Keeps a choice in the address, so that a link shows the page as it is. An empty `value` leaves it out. */
+export const setAddress = (name, value) => {
+  const url = new URL(window.location.href);
+  if (value) url.searchParams.set(name, value); else url.searchParams.delete(name);
+  window.history.replaceState(null, '', url);
+};
 /** V8 is what every engine is compared with: how many of the tests that V8 passes an engine passes, of those it ran. */
 export const REFERENCE = 'v8';
 export const ofReference = (scope, engine) => (scope.v8[engine.index] ? percent(scope.withV8[engine.index], scope.v8[engine.index]) : '–');

@@ -12,6 +12,11 @@ export const drawSources = (summary, engines) => {
     return url ? link(url, 'this page') : 'this page';
   };
 
+  const tested = engines.filter(e => e.ran && !e.experimental).sort((a, b) => a.name.localeCompare(b.name));
+  const names = list => list.map(e => e.name).join(', ');
+  $('official').textContent = names(tested.filter(e => !summary.runs[e.run]));
+  $('own').textContent = names(tested.filter(e => summary.runs[e.run]));
+
   $('sources').replaceChildren(
     el('thead', {}, el('tr', {}, ...['Runtime', 'Version', 'Run by', 'test262', 'Tests', 'Date', 'Machine'].map(text => el('th', { scope: 'col', text })))),
     el('tbody', {}, ...engines.filter(e => !e.experimental).sort((a, b) => a.name.localeCompare(b.name)).map(e => {

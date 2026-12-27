@@ -2,7 +2,7 @@
 // by one. The address keeps all three, such as ?target=wasm&find=rust&hide=jz.
 import { $, el, pickedTags, REFERENCE, swatch } from './ui.js';
 import { byCategory } from './engines.js';
-import { chosen, fits, questions } from './questions.js';
+import { chosen, fits, questions, starts } from './questions.js';
 import { wordsOf } from './about.js';
 import { quickFilters } from './quick.js';
 
@@ -66,6 +66,10 @@ export const filters = (engines, measures, onchange) => {
     const focused = document.activeElement?.dataset?.key;
     const asked = more => questions.filter(x => !!x.more === more && (!x.when || x.when(given)));
     Object.entries(menus).forEach(drawMenu);
+    $('starts').replaceChildren(...starts.map(([label, answers]) => {
+      const on = questions.every(({ id }) => `${given[id] ?? ''}` === `${answers[id] ?? ''}`);
+      return el('button', { type: 'button', 'data-key': label, 'aria-pressed': String(on), text: label, onclick: () => startWith(on ? {} : answers) });
+    }));
     quick.draw();
     $('names').replaceChildren(...engines().map(({ name }) => el('option', { value: name })));
     $('questions').replaceChildren(...asked(false).map(row));
@@ -87,7 +91,9 @@ export const filters = (engines, measures, onchange) => {
     // the buttons are new ones, so the keyboard goes on where it was
     if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   };
-  $('reset').onclick = () => { for (const id in given) delete given[id]; hidden.clear(); quick.off.clear(); quick.needed.clear(); $('find').value = ''; changed(); };
+  /** Takes back all filters, for these answers. */
+  const startWith = answers => { for (const id in given) delete given[id]; Object.assign(given, structuredClone(answers)); hidden.clear(); quick.off.clear(); quick.needed.clear(); $('find').value = ''; changed(); };
+  $('reset').onclick = () => startWith({});
   $('find').oninput = changed;
   document.addEventListener('tag', ({ detail }) => {
     const tags = new Set(given.runs);

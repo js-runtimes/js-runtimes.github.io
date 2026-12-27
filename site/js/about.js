@@ -50,10 +50,11 @@ export const originOf = (id, firstCommitAt) => [texts[projectOf(id)][1], ...(fir
 const starsOf = (stars, { id, name }) => el('a', { class: 'stars', href: `https://github.com/${projects[projectOf(id)].github}`, title: `${number(stars)} stars of ${projects[projectOf(id)].github} on GitHub`, 'aria-label': `${name} on GitHub, ${number(stars)} stars` },
   el('i', { class: 'github' }), el('i', { class: 'star' }), compact(stars));
 
-const card = ({ firstCommitAt, stars }, engine) => {
+/** What is known of a runtime, as a card. */
+export const cardOf = ({ firstCommitAt, stars }, engine, title = 'h4') => {
   const [who, , highlights, address, site] = texts[projectOf(engine.id)];
   return el('article', {},
-    el('h4', {}, logo(engine), el('span', { text: projectName(engine) }), ...(stars !== undefined && projects[projectOf(engine.id)].github ? [starsOf(stars, engine)] : [])),
+    el(title, {}, logo(engine), el('span', { text: projectName(engine) }), ...(stars !== undefined && projects[projectOf(engine.id)].github ? [starsOf(stars, engine)] : [])),
     el('p', { class: 'tags' }, ...tagsOf(engine)),
     el('p', { text: highlights }),
     el('p', { class: 'by' }, who, ...originOf(engine.id, firstCommitAt).flatMap(text => [el('br'), text])),
@@ -68,5 +69,5 @@ export const wordsOf = ({ id, name, about, groups }) => [name, about, ...texts[p
 /** A small text about each engine that is shown. */
 export const about = state => () => {
   const shown = [...Map.groupBy(state.listed(), ({ id }) => projectOf(id)).values()].map(([first]) => first); // one card for all targets
-  $('about-list').replaceChildren(...byCategory(shown, state.stars).flatMap(([title, some]) => [el('h3', { text: title }), el('div', { class: 'cards' }, ...some.map(engine => card(state.project(engine.id), engine)))]));
+  $('about-list').replaceChildren(...byCategory(shown, state.stars).flatMap(([title, some]) => [el('h3', { text: title }), el('div', { class: 'cards' }, ...some.map(engine => cardOf(state.project(engine.id), engine)))]));
 };

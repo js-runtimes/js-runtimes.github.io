@@ -1,4 +1,4 @@
-import { $, date, drawScale, el, number, REFERENCE, segmented, share, sumOf } from './ui.js';
+import { $, date, drawScale, el, number, REFERENCE, segmented, setAddress, share, sumOf } from './ui.js';
 import { arrange, byCategory, groupings, compared, describe, projects } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
@@ -17,6 +17,7 @@ import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
+import { feedbackLinks } from './details.js';
 import { editions, testFeatures } from './coverage.js';
 
 const get = async name => {
@@ -54,7 +55,7 @@ let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
 const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, () => moving(drawAll));
 
-const layout = { by: ['kind', 'target'], together: false, reference: REFERENCE };
+const layout = { by: ['kind', 'target'], together: asked.has('together'), reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
 const state = {
   /** Sorted engines in the groups that the switches at the top ask for. */
@@ -67,12 +68,14 @@ const state = {
   /** All engines that are switched on, without the ones with flags on. */
   listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(shows),
   address: addressOf,
+  /** The version whose tests were run last, and when that was, for those that ran. */
+  tested: ({ id, version, run, index }) => (index === undefined ? undefined
+    : { version: version.replace(/[0-9a-f]{40}/, commit => commit.slice(0, 9)), at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt }),
   /** For an engine that has other results than those of test262. */
   visible: id => { const of = id.startsWith(REFERENCE) ? REFERENCE : id; return shows([...engines, ...planned].find(e => e.id === of) ?? describe(of)); },
   counts, scope: () => scope,
   stars: id => project.about(id).stars, project: project.about, signal: project.signal, refreshSignals: project.refresh,
 };
-const setAddress = (name, value) => { const url = new URL(window.location.href); url.searchParams.set(name, value); window.history.replaceState(null, '', url); };
 $('up-to').replaceChildren(...scopes.map(([value, text]) => el('option', { value, text })));
 $('up-to').value = upTo;
 $('up-to').onchange = ({ target }) => { upTo = target.value; scope = scopeNow(); setAddress('tests', upTo); drawFilters(); drawAll(); redrawMap(); };
@@ -80,6 +83,7 @@ $('up-to').onchange = ({ target }) => { upTo = target.value; scope = scopeNow();
 $('total').textContent = [...available(), ...planned].length;
 $('run').textContent = date(summary.generatedAt);
 drawSources(summary, engines);
+feedbackLinks();
 $('revision').textContent = summary.revision;
 $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}`;
 
@@ -94,7 +98,8 @@ const drawAll = () => {
 };
 
 document.addEventListener('fold', () => moving(drawAll));
-$('together').onchange = ({ target }) => { layout.together = target.checked; drawAll(); };
+$('together').checked = layout.together;
+$('together').onchange = ({ target }) => { layout.together = target.checked; setAddress('together', target.checked && 'yes'); drawAll(); };
 const drawGrouping = () => {
   const [first, second] = layout.by, menu = (id, none, others, value) => {
     $(id).replaceChildren(...others.map(x => el('option', { value: x, text: groupings[x][0] })), el('option', { value: '', text: none }));
@@ -114,6 +119,11 @@ const groupBy = (first, second) => {
 $('group-by').onchange = ({ target }) => groupBy(target.value, target.value && layout.by[1]);
 $('group-then').onchange = ({ target }) => groupBy(layout.by[0], target.value);
 drawGrouping();
+$('copy').onclick = async ({ target }) => {
+  await navigator.clipboard.writeText(location.href);
+  target.textContent = 'Link copied';
+  setTimeout(() => { target.textContent = 'Copy link'; }, 2000);
+};
 $('flags').hidden = !engines.some(e => e.experimental);
 segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawFilters(); drawAll(); });
 drawAll();

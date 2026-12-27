@@ -79,6 +79,16 @@ export const questions = [
   ] },
 ];
 
+/** Answers to start with, for what people often look for. */
+export const starts = [
+  ['Embed a small engine', { size: ['10'], runs: ['interpreter'], target: ['source'] }],
+  ['Compile to WebAssembly', { target: ['wasm'] }],
+  ['Make a native program', { target: ['native'] }],
+  ['Run npm packages', { packages: ['90'] }],
+  ['Run Node.js programs', { code: ['node'] }],
+  ['Compile TypeScript', { language: ['ts'], runs: ['aot'], part: ['all'] }],
+];
+
 /** The answers that count, as they are in the list. */
 export const chosen = ({ id, when, answers }, given) => (!when || when(given) ? answers.filter(([answer]) => given[id]?.includes(answer)) : []);
 /** Whether an engine fits to the answers. */

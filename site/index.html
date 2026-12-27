@@ -14,9 +14,7 @@
 <body>
 <header>
   <a class="mark" href="#top" aria-label="Back to the top"><i class="js"></i></a>
-  <a class="icon" href="https://github.com/test262-fyi/data" aria-label="Data source on GitHub">
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><ellipse cx="8" cy="3.6" rx="5.5" ry="2.1"/><path d="M2.5 3.6v8.8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1V3.6M2.5 8c0 1.2 2.5 2.1 5.5 2.1s5.5-.9 5.5-2.1"/></svg>
-  </a>
+  <a class="icon" href="https://github.com/loopdive/js-runtimes" aria-label="This page on GitHub"><i class="github"></i></a>
   <button class="icon" id="theme" type="button" aria-label="Switch between light and dark">
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>
   </button>
@@ -32,6 +30,7 @@
       <p id="finding"><b>Everything that runs ECMAScript, JavaScript, TypeScript:</b> Engines, interpreters, compilers, the full set or subsets and derivatives.</p>
       <p class="actions"><button class="primary" type="button" id="choose" aria-expanded="false" aria-controls="finder">Help me choose</button></p>
     </div>
+    <p class="effort">This is our best effort to compare these runtimes fairly. If something looks wrong, please tell us. <a class="feedback button">Give feedback</a> <a href="#how">How we measure</a></p>
     <div class="find" role="search">
       <label class="wide">Runtime: <input type="search" id="find" list="names" placeholder="Any, or a name" autocomplete="off" spellcheck="false"></label><datalist id="names"></datalist>
       <label>Source language: <select id="pick-language"></select></label>
@@ -39,6 +38,7 @@
       <label>Memory: <select id="pick-memory"></select></label>
       <button type="button" id="open-filter" aria-expanded="false" aria-controls="finder"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 4h13M4 8h8M6.5 12h3"/></svg>Filter<b id="filter-count" hidden></b></button>
     </div>
+    <div class="starts" role="group" aria-label="What are you looking for?"><span>I want to</span><div id="starts"></div></div>
   </section>
 
   <section id="finder" aria-labelledby="finder-title" hidden>
@@ -50,7 +50,7 @@
 
   <div class="bar-top">
     <nav class="tabs" aria-label="Parts of the comparison">
-      <a href="#overview">Overview</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a>
+      <a href="#overview">Overview</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a><a href="#how">How we measure</a>
     </nav>
   </div>
 
@@ -64,7 +64,8 @@
   <div class="quick" id="quick" aria-label="Which runtimes to show"></div>
 
   <section id="overview">
-    <div class="head"><h2>Overview</h2><p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p></div>
+    <div class="head"><h2>Overview</h2><p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p><button type="button" class="line" id="copy">Copy link</button></div>
+    <div class="columns"><button type="button" class="line" id="more-columns"></button><details><summary>Choose columns</summary><div id="columns"></div></details></div>
     <div class="scroll panel"><table class="matrix" id="overview-table"></table></div>
     <div class="scale"></div>
     <ul class="notes" id="overview-notes"></ul>
@@ -99,6 +100,22 @@
     <div id="about-list"></div>
   </section>
 
+  <section id="how">
+    <div class="head"><h2>How we measure</h2></div>
+    <dl class="how">
+      <dt>Who we are</dt><dd>The makers of js2, one of the runtimes here, run this page. js2 is measured by the same rules as all the others. The <a href="https://github.com/loopdive/js-runtimes/tree/fork-pages/fork">scripts</a> and <a href="https://github.com/loopdive/js-runtimes/actions">every run</a> are public, so anyone can check them or run them again.</dd>
+      <dt>Flags and versions</dt><dd>Every runtime runs with its own defaults for finished programs, by <a href="https://github.com/loopdive/js-runtimes/blob/fork-pages/fork/bench/engines.mjs">these commands</a>. A click on a name shows its version.</dd>
+      <dt>Conformance</dt><dd>The share of test262’s tests that pass, up to the chosen edition, with Annex B. Intl counts only under “All of test262”. Many runtimes ran only a sample so far, which an asterisk tells. <a href="https://github.com/loopdive/js-runtimes/blob/fork-pages/fork/README.md#the-other-engines">More about the tests</a></dd>
+      <dt>Speed</dt><dd>Eight parts of Octane with the same work for everyone, on the same machine as V8, up to five times, of which the median counts. JIT compilers get no warm-up before the clock starts. What an ahead-of-time compiler takes to build is shown apart and does not count as speed. <a href="https://github.com/loopdive/js-runtimes/blob/fork-pages/fork/README.md#real-programs">More about the programs</a></dd>
+      <dt>Size</dt><dd>A finished program of one line and the runtime that it needs, as the files are on the disk: not compressed, and stripped only where the tool does that. For WebAssembly the host is not counted.</dd>
+      <dt>npm packages</dt><dd>A short program for each of 50 much used packages must print the same as with Node.js. <a href="https://github.com/loopdive/js-runtimes/blob/fork-pages/fork/README.md#npm-packages">More about the packages</a></dd>
+    </dl>
+    <div class="head sub"><h3>Help us get it right</h3></div>
+    <p class="lead">Do you work on one of these runtimes? Please check its numbers and what we say about it. Everyone is welcome to propose a runtime, a program or a better way to measure, and we would be glad to hear from members of TC39, the ECMAScript committee, on how we count test262. <a href="https://github.com/loopdive/js-runtimes/blob/fork-pages/fork/README.md#add-or-correct-a-runtime">How to add or correct a runtime</a></p>
+    <p class="actions"><a class="feedback">Give feedback</a><a href="https://github.com/loopdive/js-runtimes">Open the repository</a></p>
+    <p class="note">This page is independent and not affiliated with TC39 or Ecma International.</p>
+  </section>
+
   <section id="programs" hidden>
     <div class="head"><h2>Speed and size with real programs</h2><p id="programs-note"></p></div>
     <div class="scroll panel"><table class="matrix" id="programs-overview"></table></div>
@@ -119,6 +136,7 @@
   <section id="conformance">
     <div class="head"><h2>ECMAScript conformance</h2><p id="conformance-note"></p></div>
     <p class="lead">test262 is the official test suite of ECMAScript, the standard behind JavaScript. The ranking shows how much of it each runtime passes. Here are the results in detail.</p>
+    <p class="note">The test setup comes from <a href="https://test262.fyi">test262.fyi</a> by <a href="https://github.com/CanadaHonk">Oliver Medhurst</a> and contributors, and so do these results: <span id="official"></span>. We ran the others ourselves with that setup: <span id="own"></span>.</p>
     <nav class="tabs seg" aria-label="Results in detail"><a href="#editions">Editions</a><a href="#test-features">Features and proposals</a><a href="#tests">Every test</a><a href="#history">History</a><a href="#speed" hidden>Speed</a></nav>
 
   <section class="inner" id="history">
@@ -177,9 +195,10 @@
   <p>Our own runs give each test 120 seconds and 3 GB of memory, so that slow compilers are not counted as wrong ones. test262.fyi stops a test after 10 seconds or at 1 GB, so its figures, marked “with time limit”, could be a little higher without that. Older points of js2's history were counted within 10 seconds and 1 GB.</p>
   <details><summary>Versions, dates and machines of the test262 results</summary><div class="scroll"><table id="sources"></table></div></details>
   <p><strong>Credits.</strong> The test262 setup, which builds the engines and runs every test each day, is the work of <a href="https://github.com/CanadaHonk">Oliver Medhurst</a>, Linus Groh and the other contributors of <a href="https://test262.fyi">test262.fyi</a>. This page is made from a fork of it and is not run by or affiliated with it. The look follows <a href="https://wasm.fyi">wasm.fyi</a>.</p>
-  <p><span id="source">Results: <a href="https://github.com/test262-fyi/data">test262-fyi/data</a>, MIT licence, © 2025 test262.fyi. </span>Tests: <a href="https://github.com/tc39/test262">tc39/test262</a>, revision <a id="revision"></a>.</p>
+  <p>Conformance results marked “test262.fyi” in the table above: <a href="https://github.com/test262-fyi/data">test262-fyi/data</a>, MIT licence, © 2025 test262.fyi. All other figures on this page, such as speed, size and npm packages, come from our own runs. Tests: <a href="https://github.com/tc39/test262">tc39/test262</a>, revision <a id="revision"></a>.</p>
   <p id="method"></p>
 </footer>
+<dialog id="details" tabindex="-1" aria-label="About this runtime"></dialog>
 <div id="tip" role="status" hidden></div>
 <script type="module" src="js/main.js"></script>
 </body>

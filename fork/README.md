@@ -97,6 +97,16 @@ again, as a trial if you tick that. The same run tries `fork/features`: small pr
 engine has a feature. One that starts with `// memory below 300 MB` shows by its peak memory whether objects are freed.
 Their names and texts are in `site/js/features.js`. To take a newer version of a package, change `fork/npm/package.json`.
 
+## Add or correct a runtime
+
+- **Something about a runtime is wrong:** change its text in `site/js/about.js` or its groups in `site/js/engines.js`.
+- **It is built or started in the wrong way:** `engines/<name>/setup.js` installs it, `engines/<name>/run.js` runs a test
+  of test262, and `fork/bench/engines.mjs` has the commands for the other programs.
+- **A runtime is missing:** add these files, an entry in `fork/engines.json`, and one in `site/js/engines.js` and
+  `site/js/about.js`. If it can't run yet, `site/js/unscored.js` lists it with the reason.
+
+Open an issue or a pull request, as you like. Every runtime gets the same tests, programs and limits.
+
 ## What the page says about the runtimes
 
 The texts are in `site/js/about.js`, compilers without results and the reason in `site/js/unscored.js`, white logos in
