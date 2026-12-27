@@ -2,28 +2,39 @@
 import { $, asterisk, date, drawNotes, el, figure, meter, rowsOf, setAddress, rated, tagsOf } from './ui.js';
 import { bestBy } from './columns.js';
 import { limitsOf } from './limits.js';
-import { languageLogos, languagesOf, logo } from './logos.js';
+import { logo } from './logos.js';
 
-/** The columns that the page starts with. */
-const FIRST = ['conformance', 'edition', 'packages', 'speed', 'size', 'stars'];
+/** The columns that are there even if the window is too narrow for more, the width of the names, at least and at best, and the edge of the window. */
+const FIRST = ['typescript', 'conformance', 'edition', 'packages', 'speed', 'size', 'stars'];
+
+const NAMES = [380, 400], EDGE = 24;
 
 export const overview = (state, columns) => {
   const asked = new URLSearchParams(location.search);
   const known = names => (names ?? '').split(',').filter(id => Object.hasOwn(columns, id));
   let [sortBy = 'conformance'] = known(asked.get('sort'));
-  const visible = new Set(asked.has('columns') ? known(asked.get('columns')) : FIRST.filter(id => columns[id]));
+  const all = Object.keys(columns), first = FIRST.filter(id => columns[id]);
+  /** Until the visitor chooses columns, there are as many as fit into the window. */
+  let isChosen = asked.has('columns');
+  const visible = new Set(isChosen ? known(asked.get('columns')) : all);
+  /** The width of each column, known once all of them have been drawn. */
+  const widths = new Map();
+  const room = () => document.documentElement.clientWidth - 2 * EDGE;
+  const needed = (ids, names) => names + ids.reduce((sum, id) => sum + (widths.get(id) ?? 0), 0);
+  const fitting = () => all.filter((id, i) => first.includes(id) || needed([...new Set([...first, ...all.slice(0, i + 1)])], NAMES[0]) <= room());
+  const setVisible = ids => { visible.clear(); for (const id of ids) visible.add(id); };
   /** The menu that chooses the columns. */
   const drawColumns = () => {
     const show = ids => {
-      visible.clear();
-      for (const id of ids) visible.add(id);
-      setAddress('columns', [...visible].join(',') === FIRST.join(',') ? '' : [...visible].join(',') || 'none');
+      setVisible(ids);
+      isChosen = ids.join() !== fitting().join();
+      setAddress('columns', isChosen ? ids.join(',') || 'none' : '');
       drawColumns();
       draw();
     };
-    const all = Object.keys(columns), hidden = all.length - visible.size;
-    $('more-columns').textContent = hidden ? `${hidden} more columns` : 'Fewer columns';
-    $('more-columns').onclick = () => show(hidden ? all : FIRST);
+    const hidden = all.length - visible.size;
+    $('more-columns').textContent = hidden ? `${hidden} more column${hidden === 1 ? '' : 's'}` : 'Fewer columns';
+    $('more-columns').onclick = () => show(hidden ? all : first);
     $('columns').replaceChildren(...all.map(id => el('label', { class: 'check', title: columns[id].title }, el('input', { type: 'checkbox', checked: visible.has(id), onchange: ({ target }) => show(all.filter(x => (x === id ? target.checked : visible.has(x)))) }), columns[id].name)));
   };
 
@@ -47,10 +58,9 @@ export const overview = (state, columns) => {
     /** Among the best by several columns, so that the whole row stands out. */
     const stands = e => (best.get(e.id)?.length ?? 0) > 1;
     $('overview-table').replaceChildren(
-      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), el('th', { scope: 'col', text: 'Runs' }), ...cells.map(([id, { name, title }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
-        el('button', { type: 'button', title: `${title}. Sort by it.`, text: name, onclick: () => { sortBy = id; setAddress('sort', id === 'conformance' ? '' : id); draw(); } }))))),
-      el('tbody', {}, ...rowsOf(groups, cells.length + 1, (e, place) => el('tr', { class: place === 'ref' ? 'gold' : stands(e) && 'top-row', title: stands(e) && `Among the three best by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
-        el('td', { title: languagesOf(e).join(', ') }, el('div', { class: 'takes' }, ...languageLogos(e))),
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...cells.map(([id, { name, title, logo: language }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
+        el('button', { type: 'button', title: `${title}. Sort by it.`, onclick: () => { sortBy = id; setAddress('sort', id === 'conformance' ? '' : id); draw(); } }, ...(language ? [el('i', { class: `language ${language}` })] : []), name))))),
+      el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: place === 'ref' ? 'gold' : stands(e) && 'top-row', title: stands(e) && `Among the three best by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
         ...cells.map(([id, column]) => {
           if (column.ofJavaScript && !e.runsJavaScript) return el('td', { title: `${e.name} does not claim to run JavaScript or npm packages` });
           const x = column.value(e);
@@ -66,9 +76,27 @@ export const overview = (state, columns) => {
           return column.part ? el('td', rated(column.part(x)), text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]));
         })))));
     drawNotes($('overview-notes'), shown.map(([e]) => e), e => (!visible.has('conformance') || columns.conformance.value(e) === undefined ? undefined : columns.conformance.limit(e)));
+    $('overview').style.setProperty('--table', `${Math.min(room(), needed([...visible], NAMES[1]))}px`);
     state.refreshSignals();
     if (!shown.length) $('overview-table').replaceChildren(el('caption', { text: 'No runtime fits to all of this. “Start again” takes back the search and the filters.' }));
   };
-  drawColumns();
-  return draw;
+  /** Takes as many columns as fit now, unless the visitor has chosen them. */
+  const refit = () => {
+    if (!isChosen) setVisible(fitting());
+    drawColumns();
+    draw();
+  };
+  /** Draws all columns to see how wide they are, and then those that fit. */
+  const fit = () => {
+    const ids = [...visible];
+    setVisible(all);
+    draw();
+    $('overview-table').querySelectorAll('thead th').forEach((cell, i) => { if (i) widths.set(all[i - 1], cell.getBoundingClientRect().width); });
+    setVisible(ids);
+    refit();
+  };
+  document.fonts.ready.then(fit);
+  let width = innerWidth;
+  addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; refit(); } });
+  return () => (widths.size ? draw() : fit());
 };

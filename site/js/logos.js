@@ -7,11 +7,6 @@ const logos = { v8: 'v8', sm: 'sm', jsc: 'jsc', bun: 'bun', bun_aot: 'bun', njs:
 const languages = { js: ['JavaScript'], ts: ['TypeScript'], 'js-subset': ['JavaScript', 'subset'], 'ts-subset': ['TypeScript', 'subset'], new: ['TypeScript', 'derivative'] };
 /** The languages that an engine runs, as text. */
 export const languagesOf = ({ groups }) => (groups.accepts ?? []).map(x => languages[x].join(' '));
-/** The same as logos, with what it is of the language below. */
-export const languageLogos = engine => (engine.groups.accepts ?? []).map(x => {
-  const [language, kind] = languages[x];
-  return el('span', {}, el('i', { class: `language ${language.toLowerCase()}` }), language, ...(kind ? [el('small', { text: kind })] : []));
-});
 
 const initials = name => (name.match(/[A-Z]/g)?.slice(0, 2).join('') || name.slice(0, 2)).padEnd(2, name.slice(1));
 export const logo = engine => projectOf(engine.id) in logos

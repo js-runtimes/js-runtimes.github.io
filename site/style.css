@@ -4,6 +4,8 @@
   --panel: light-dark(#fff, #0a0a0b);
   --raise: light-dark(#ededea, #17181b);
   --well: light-dark(#eeeeeb, #131417);
+  --pill: light-dark(#fff, #26292f);
+  --glint: light-dark(#fff, #ffffff2b);
   --shadow: light-dark(#17181b26, #000000b3);
   --line: light-dark(#e2e2de, #1e2024);
   --edge: light-dark(#c9c9c4, #2e3137);
@@ -49,7 +51,7 @@ header { display: flex; align-items: center; gap: 8px; padding: 9px var(--gutter
 .icon:hover { color: var(--ink); border-color: var(--faint) }
 
 section { padding: 72px var(--gutter) 0 }
-.hero { padding-block: clamp(36px, 5vw, 64px) 44px; background: var(--panel) }
+.hero { padding-block: clamp(36px, 5vw, 64px) 44px; background: light-dark(#f7f7f5, #0a0a0b) }
 .title { display: flex; justify-content: space-between; align-items: end; gap: 28px }
 h1 { display: flex; align-items: center; gap: .3em; font-size: clamp(38px, 5.6vw, 68px); font-weight: 600; line-height: 1; letter-spacing: -.035em; white-space: nowrap }
 h1 span { text-box: trim-both cap alphabetic }
@@ -69,7 +71,7 @@ h1 > span { min-width: 0 }
 #choose::after { content: '↓'; margin-left: 9px }
 #choose[aria-expanded=true]::after { content: '↑' }
 
-.find { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 32px; padding: 10px 10px 10px 18px; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 1px 2px var(--shadow), 0 8px 24px -14px var(--shadow) }.find label { flex: none; display: flex; align-items: center; gap: 9px; font-weight: 500 }
+.find { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 32px; padding: 10px 10px 10px 18px; background: light-dark(#fff, #000); border: 1px solid var(--line); box-shadow: 0 1px 2px var(--shadow), 0 8px 24px -14px var(--shadow) }.find label { flex: none; display: flex; align-items: center; gap: 9px; font-weight: 500 }
 .find .wide { flex: 1 1 230px }
 .find input[type=search] { flex: 1 1 0; width: 0 }
 .find select { max-width: 175px }
@@ -234,9 +236,10 @@ main:has(#compare:not([hidden])) ~ #tray { display: none }
 .starts > span { flex: none }
 #starts { display: flex; flex-wrap: wrap; gap: 6px }
 #choose { flex: none; min-height: 40px; margin-left: auto; padding: 0 18px; background: var(--ink); color: var(--bg); font-weight: 500 }
-#starts button { min-height: 34px; padding: 0 9px; font-size: 14px; border: 1px solid var(--edge); border-radius: 17px; background: var(--panel) }
+#starts button { min-height: 34px; padding: 0 9px; font-size: 14px; border: 1px solid var(--edge); border-radius: 17px; background: linear-gradient(var(--pill), light-dark(#fbfbfa, #212429)); box-shadow: inset 0 1px var(--glint), 0 1px 1px var(--shadow), 0 2px 5px -1px var(--shadow) }
 #starts button:hover { border-color: var(--ink) }
-#starts button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
+#starts button:active { translate: 0 1px; box-shadow: inset 0 1px 2px var(--shadow) }
+#starts button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); box-shadow: inset 0 1px 2px var(--shadow) }
 .how { display: grid; grid-template-columns: 170px minmax(0, 76ch); gap: 12px 24px; margin: 0 }
 .how dt { font-weight: 500 }
 .how dd { margin: 0; color: var(--soft) }
@@ -389,13 +392,15 @@ p.lead + .headed { margin-top: 16px }
 #overview-table tr > :first-child { width: 100%; min-width: 262px; max-width: none }
 #overview-table :is(td, thead th):not(:first-child) { padding-inline: 12px; text-align: right }
 #overview-table thead button { justify-content: end }
+.matrix thead button:has(.language) { flex-direction: column; align-items: end; gap: 3px }
+#overview-table thead th { vertical-align: bottom }
+/* as wide as its columns need, up to the window */
+#overview .headed { width: max(100%, var(--table)); margin-inline: min(0px, calc((100% - var(--table)) / 2)) }
 #overview-table tbody small { white-space: normal }
 .name { padding: 0; color: inherit; font: inherit; text-align: left }
 #overview-table .tested { font: 11px/17px var(--mono); white-space: nowrap }
 #overview-table td.unknown { font-size: 12px }
-.takes { display: flex; justify-content: center; gap: 7px; color: var(--soft); font: 11px/15px var(--sans) }
-.matrix .takes small { font: inherit }
-.language { display: block; width: 26px; aspect-ratio: 1; margin: 0 auto 3px; background: var(--faint); mask: center / contain no-repeat }
+.language { display: block; width: 26px; aspect-ratio: 1; background: var(--faint); mask: center / contain no-repeat }
 .javascript { mask-image: url(logos/javascript.svg) }
 .typescript { mask-image: url(logos/typescript.svg) }
 .matrix .groups th { border-left: 1px solid var(--edge); color: var(--ink); font-weight: 500 }

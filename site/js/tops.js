@@ -5,15 +5,14 @@ import { KINDS, kindOf } from './engines.js';
 import { gauge } from './gauge.js';
 import { logo } from './logos.js';
 
-/** The most that the gauge for speed shows, as a multiple of V8's speed, and the sizes at the start and the end of the one for size. */
-const FASTEST = 1.5, SIZES = [1e9, 1e3];
-const lightness = bytes => Math.log(SIZES[0] / bytes) / Math.log(SIZES[0] / SIZES[1]);
-/** Each list: its title and what its gauge shows for the value of the first, also given V8's. */
+/** The most that the gauge for speed shows, as a multiple of V8's speed. */
+const FASTEST = 1.5;
+/** Each list: its title and what its gauge shows for the value of the first, also given V8's and the worst one. */
 const LISTS = {
   conformance: ['Most conformant', x => ({ part: x, text: percent(x, 1), about: 'The whole ring is all tests' })],
   packages: ['Runs most npm packages', x => ({ part: x, text: percent(x, 1, 0), about: 'The whole ring is all packages' })],
   speed: ['Fastest', x => ({ part: x / FASTEST, tick: 1 / FASTEST, text: `${Math.round(100 * x)}%`, about: `Speed as a share of V8's, which is at the mark. The whole ring is ${100 * FASTEST}%` })],
-  size: ['Smallest program', (x, v8) => ({ part: lightness(x), tick: v8 && lightness(v8), text: size(x), about: `Fuller is smaller: from ${size(SIZES[0])} to ${size(SIZES[1])}, each sixth of the ring is ten times less.${v8 ? ` V8, at the mark, has ${size(v8)}` : ''}` })],
+  size: ['Smallest program', (x, v8, worst) => ({ part: x / worst, tick: v8 && v8 / worst, text: size(x), about: `Emptier is smaller: the whole ring is the largest program here, ${size(worst)}.${v8 ? ` V8, at the mark, has ${size(v8)}` : ''}` })],
 };
 /** What stands below the title, for the lists whose gauge has a mark. */
 const MARKS = { speed: 'of V8’s speed', size: 'the mark is V8' };
@@ -28,7 +27,7 @@ export const tops = (state, columns) => {
       .sort((a, b) => (b.x - a.x) * (column.more ? 1 : -1) || a.e.name.localeCompare(b.e.name));
     const shown = all.slice(0, length), last = shown.at(-1)?.x, equal = all.slice(length).filter(({ x }) => x === last).length;
     const [first] = all, { node, show } = gauges[id];
-    if (first) show({ ...shows(first.x, fairValue(column, state.engine(REFERENCE))), colour: KINDS[kindOf(first.e)][1] });
+    if (first) show({ ...shows(first.x, fairValue(column, state.engine(REFERENCE)), all.at(-1).x), colour: KINDS[kindOf(first.e)][1] });
     return el('div', { class: 'top' }, el('div', { class: 'first' }, ...(first ? [node] : []), el('h3', { title: column.title }, title, ...(first ? [el('small', { text: MARKS[id] ?? first.e.name })] : []))),
       el('ol', {}, ...shown.map(({ e, x }) => el('li', { colour: KINDS[kindOf(e)][1] }, el('span', { text: all.findIndex(other => other.x === x) + 1 }), logo(e),
         el('button', { type: 'button', class: 'name', text: e.name, onclick: () => state.open(e) }),

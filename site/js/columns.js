@@ -4,6 +4,15 @@ import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
 import { isPorted, speedOf } from './results.js';
 
+/** What an engine can make of TypeScript, the most first: what it accepts, the word for it and what that means. */
+const TYPESCRIPT = [
+  ['ts', 'yes', 'Aims at the whole of TypeScript'],
+  ['ts-subset', 'subset', 'Runs a part of TypeScript'],
+  ['new', 'new language', 'A language of its own that comes from TypeScript and does not run TypeScript as it is'],
+  [undefined, '0%', 'Runs JavaScript only: TypeScript has to be turned into JavaScript first'],
+];
+const typeScriptOf = e => TYPESCRIPT.find(([language]) => !language || e.groups.accepts?.includes(language));
+
 export const columnsBy = (state, { programs, packages }) => {
   const { ran, parts, time } = speedOf(programs), { measures } = state;
   const hello = programs?.programs.find(x => x.program === 'hello')?.engines ?? {};
@@ -12,9 +21,10 @@ export const columnsBy = (state, { programs, packages }) => {
   const notOnNpm = e => ({ v8: 'inside Node.js' })[e.id] ?? 'not on npm';
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better,
    *  whether an engine was tried, what stands there if there is `none`, a `note` below it, a `limit` behind an asterisk, and what makes a part of a whole out of the value, which gets a colour. Other values get a bar.
-   *  `scale` is how a chart shows it: the `ticks` it may have, whether it is a `log`, and the values at the `edges` of the triangle, where further out is better. `fair` is the value where it is only good to show if it can be compared. */
+   *  `logo` stands above the name. `scale` is how a chart shows it: the `ticks` it may have, whether it is a `log`, and the values at the `edges` of the triangle, where further out is better. `fair` is the value where it is only good to show if it can be compared. */
   const columns = {
-    conformance: { name: 'Conformance', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass', more: true, scale: { ticks: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], label: x => `${Math.round(100 * x)}%`, edges: [0, 1] }, part: x => x, limit: e => limitOf(e, state.scope()) },
+    typescript: { name: 'TypeScript', logo: 'typescript', value: e => TYPESCRIPT.indexOf(typeScriptOf(e)), tried: () => true, text: x => TYPESCRIPT[x][1], title: 'How much of TypeScript it runs as it is, after what each project says', plain: true, note: () => undefined, about: e => typeScriptOf(e)[2] },
+    conformance: { name: 'Conformance', logo: 'javascript', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass', more: true, scale: { ticks: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], label: x => `${Math.round(100 * x)}%`, edges: [0, 1] }, part: x => x, limit: e => limitOf(e, state.scope()) },
     edition: { name: 'ECMAScript', ofJavaScript: true, value: measures.edition, tried: e => e.index !== undefined, text: (x, e) => { const { edition, open } = measures.supports(e); return edition ? `${edition.name}${open ? ' or newer' : ''}` : open ? 'not known' : 'below ES5'; }, title: 'The newest edition that it supports: it passes at least 90% of the tests for this edition, and of those for every edition before', more: true, plain: true,
       note: e => { const { next, share } = measures.supports(e) ?? {}; return next && `${next.name}: ${percent(share, 1)}`; },
       about: e => { const { open } = measures.supports(e); return open && `Too few tests of ${open.name} were run to tell`; } },
