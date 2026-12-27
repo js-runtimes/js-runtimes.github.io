@@ -12,9 +12,11 @@ const plan = json(join(prepared, 'plan.json')), { dependencies } = json(join(imp
 const generatedAt = Date.now();
 
 const engines = existsSync(file) ? json(file).engines : {};
-for (const folder of readdirSync(checked)) {
-  const name = folder.replace('checked-', ''), results = join(checked, folder, 'results.json');
+// the action that downloads the results of a single engine gives them no folder of their own
+const folders = existsSync(join(checked, 'versions.json')) ? [ [ Object.keys(plan)[0], checked ] ] : readdirSync(checked).map(folder => [ folder.replace('checked-', ''), join(checked, folder) ]);
+for (const [ name, folder ] of folders) {
+  const results = join(folder, 'results.json');
   if (!existsSync(results)) continue; // the engine can't be installed now, its older results stay
-  engines[name] = { version: json(join(checked, folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt: generatedAt, runUrl, results: json(results) };
+  engines[name] = { version: json(join(folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt: generatedAt, runUrl, results: json(results) };
 }
 writeFileSync(file, JSON.stringify({ generatedAt, packages: Object.keys(uses).map(name => ({ name, version: dependencies[name] })), engines }));
