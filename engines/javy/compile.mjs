@@ -2,6 +2,7 @@
 // Javy takes every file as a module. A script is handed to QuickJS as one, so that it need not be strict.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
+import { finish } from '../../fork/bench/host.mjs';
 
 const [ test, kind, program ] = process.argv.slice(2);
 const wasm = `${program}.wasm`;
@@ -17,4 +18,4 @@ const step = (command, args) => {
   if (status !== 0) process.exit(status ?? 1);
 };
 step('./javy', [ 'build', '-J', 'event-loop=y', source, '-o', wasm ]);
-step('wasmtime', [ 'compile', wasm, '-o', program ]);
+finish(program);

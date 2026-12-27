@@ -2,6 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { portOf } from '../../fork/bench/awfy.mjs';
+import { finish } from '../../fork/bench/host.mjs';
 
 const [ source, program ] = process.argv.slice(2);
 const { result, name, file = 'hello', rounds, size } = portOf(source);
@@ -17,20 +18,19 @@ function now(): i64 {
   return load<i64>(time) / 1000000;
 }
 
-const started = now();
-
 export function onAbort(message: string | null, fileName: string | null, line: u32, column: u32): void {
   print(message === null ? 'Error\\n' : 'Error: ' + message + '\\n');
   proc_exit(1);
 }
 
 export function _start(): void {
-  const loaded = now();
+  // here and not among the global variables: in V8 those are set before a host can reach the memory
+  const started = now();
   ${result ? `const right = '${result}';` : `const benchmark = newInstance();
   let right = true;
   for (let round = 0; round < ${rounds}; round++) right = benchmark.innerBenchmarkLoop(${size}) && right;`}
   const done = now();
-  print(\`result ${result ? '' : `${name} `}\${right}\\ntimes \${started} \${loaded} \${done}\\n\`);
+  print(\`result ${result ? '' : `${name} `}\${right}\\ntimes \${started} \${started} \${done}\\n\`);
 }
 `);
 
@@ -39,4 +39,4 @@ const step = (command, args) => {
   if (status !== 0) process.exit(status ?? 1);
 };
 step('tools/assemblyscript/node_modules/.bin/asc', [ `${main}.ts`, '-o', wasm, '-O3', '--use', `abort=${main}/onAbort` ]);
-step('wasmtime', [ 'compile', wasm, '-o', program ]);
+finish(program);

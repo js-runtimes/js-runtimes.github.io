@@ -6,7 +6,7 @@ This branch is a fork of [test262.fyi](https://github.com/test262-fyi/data) with
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
 - **js2** from our own run, with the same revision of test262. The page says so, and that a sample is a sample.
-- **Bun AOT, Chamois, Javy, Maligator, StarlingMonkey AOT, Perry, scriptc, tsn and visaljs** from our own runs of a sample, because test262.fyi does not have them.
+- **Bun AOT, Chamois, Javy, Maligator, StarlingMonkey, Perry, scriptc, tsn and visaljs** from our own runs of a sample, because test262.fyi does not have them.
 - **Times** from our own runs of all engines on the same kind of machine, because test262.fyi publishes none per test.
 
 What a proposal to test262.fyi would contain is on branch `claude/project-thread-ksa3hx`: three `engines/js2` files and a
@@ -58,7 +58,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   not a global variable, and the tests about that fail.
 - These three do not say "SyntaxError" when they refuse a program that is not valid JavaScript. `engines/*/run.js`
   recognizes their messages, so that such a refusal counts as test262 wants it.
-- **StarlingMonkey AOT** (engine `nightmonkey`, its compiler, which it took in on 24 November 2026; `componentize-js --nightmonkey`, whose submodule is that StarlingMonkey) runs a file's top level while it compiles. A script is therefore
+- **StarlingMonkey** (engine `nightmonkey`, its compiler, which it took in on 24 November 2026; `componentize-js --nightmonkey`, whose submodule is that StarlingMonkey) runs a file's top level while it compiles. A script is therefore
   wrapped into a function that the program calls. That takes an `eval`, whose code NightMonkey mostly leaves to its
   interpreter: the times of these tests are not those of its compiled code. A module can't be wrapped: it runs
   during the compilation, by SpiderMonkey's interpreter.
@@ -84,7 +84,10 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   compile its C with the WASI SDK. Its garbage collector looks for values in use on the stack, but in WebAssembly many are only in
   local variables, which no program can look at. So it freed some that were still in use. **scriptc Wasm** is scriptc's own target
   `wasm32-wasi`, for which it needs Zig.
-- NightMonkey's and Javy's programs, and those of js2 with linear memory, run in Wasmtime. Compiling includes `wasmtime compile`.
+- Every program in WebAssembly runs twice, in Wasmtime and in V8's shell, and the page shows one of the two. For Wasmtime,
+  compiling includes `wasmtime compile`. In V8 (names that end in `_v8`) the module gets what it needs of WASI from
+  `bench/v8-wasi.js`, and `jco` turns StarlingMonkey's component into modules and JavaScript, as V8 has no component model.
+  js2 builds another module for V8 (`js2-build.mjs`), and Zena uses V8's own strings there.
 
 ## Real programs
 

@@ -9,12 +9,21 @@ const native = (compile, runtime) => ({ compile, runtime, run: program => [ prog
 /** For compilers whose output runs in Wasmtime, which turns it into machine code first, as part of compiling. */
 const wasm = (compile, ...invoke) => ({ compile, module: program => `${program}.wasm`, runtime: [ 'wasmtime' ], run: program => [ 'wasmtime', 'run', '--allow-precompiled', ...invoke, program ] });
 const adapter = engine => join(import.meta.dirname, '../../engines', engine, 'compile.mjs');
-const v8 = (...flags) => ({ runtime: [ 'v8/d8', 'v8/icudtl.dat', 'v8/snapshot_blob.bin' ], run: (_, source) => [ 'v8/d8', ...flags, source ] });
+const V8 = [ 'v8/d8', 'v8/icudtl.dat', 'v8/snapshot_blob.bin' ];
+const v8 = (...flags) => ({ runtime: V8, run: (_, source) => [ 'v8/d8', ...flags, source ] });
 
 const js2 = target => (source, program) => [ 'node', join(import.meta.dirname, '../js2-build.mjs'), target, source, program ];
 
+/** The end of the name of a compiler to WebAssembly whose programs run in V8 and not in Wasmtime. */
+const IN_V8 = '_v8';
+/** The same compilers as `engines`, for V8. The option --v8 lets their compile.mjs write a script for V8's shell (host.mjs). */
+const inV8 = engines => Object.fromEntries(Object.entries(engines).map(([ name, engine ]) => [ name + IN_V8,
+  { ...engine, compile: (source, program) => [ ...engine.compile(source, program), '--v8' ], runtime: V8, run: program => [ 'v8/d8', program ] } ]));
+export const runsInV8 = name => name.endsWith(IN_V8);
+const withoutHost = name => (runsInV8(name) ? name.slice(0, -IN_V8.length) : name);
+
 /** The engine that has to be installed: the tiers of V8 and the targets of js2 are one program each. */
-export const installedAs = name => /^(v8|js2|zena)_/.exec(name)?.[1] ?? name;
+export const installedAs = name => /^(v8|js2)_/.exec(withoutHost(name))?.[1] ?? withoutHost(name);
 
 /** The source for a shell that may have `print` instead of a console that writes to the output. */
 const printing = source => {
@@ -30,7 +39,20 @@ const withLibraries = (folder, isLibrary, engine) => ({
 });
 
 /** Languages of their own, which run a port of some programs (awfy.mjs). */
-export const ported = [ 'assemblyscript', 'zena', 'zena_v8' ];
+export const ported = [ 'assemblyscript', 'zena' ].flatMap(name => [ name, name + IN_V8 ]);
+
+/** The compilers whose programs run in Wasmtime. */
+const toWasm = {
+  js2: wasm(js2('gc')),
+  js2_linear: wasm(js2('linear')),
+  scriptc_wasm: wasm((source, program) => [ 'node', adapter('scriptc_wasm'), source, program ]),
+  nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'packages', program ], '--invoke', 'run()'),
+  assemblyscript: wasm((source, program) => [ 'node', adapter('assemblyscript'), source, program ]),
+  // its programs import from its own runner, not from WASI
+  zena: { ...wasm((source, program) => [ 'node', adapter('zena'), source, program ]),
+    runtime: [ 'tools/zena/source/target/release/zena-run' ], run: program => [ 'tools/zena/source/target/release/zena-run', `${program}.wasm` ] },
+  javy: wasm((source, program) => [ 'node', adapter('javy'), source, 'script', program ]),
+};
 
 /** The first one is the reference: its results are the right ones. */
 export default {
@@ -39,28 +61,19 @@ export default {
   v8_maglev: v8('--no-turbofan'),
   v8_sparkplug: v8('--no-maglev', '--no-turbofan'),
   v8_ignition: v8('--no-sparkplug', '--no-maglev', '--no-turbofan'),
-  js2: wasm(js2('gc')),
-  js2_linear: wasm(js2('linear')),
   js2_native: native(js2('native')),
+  ...toWasm,
+  ...inV8(toWasm),
   porffor: native((source, program) => [ './porf', 'native', source, '-o', program ]),
   bun_aot: native((source, program) => [ bin('bun_aot', 'bun'), 'compile', source, '--outfile', program ]),
   perry: native((source, program) => [ bin('perry', 'perry'), 'compile', source, '-q', '-o', program ]),
   scriptc: native((source, program) => [ bin('scriptc', 'scriptc'), 'build', source, '--no-keep-llvm', '-o', program ]),
-  scriptc_wasm: wasm((source, program) => [ 'node', adapter('scriptc_wasm'), source, program ]),
   visaljs: native((source, program) => [ bin('visaljs', 'visaljs'), 'build', source, '-o', program ]),
   maligator: native((source, program) => [ 'node', adapter('maligator'), source, program, '--production' ]),
   tsn: native((source, program) => [ 'tools/tsn/bin/tsn', 'build', '--release', '--strip', source, '-o', program ]),
   chamois: native((source, program) => [ bin('chamois', 'chamois'), 'build', source, '--aot', '-o', program ]),
-  nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'packages', program ], '--invoke', 'run()'),
   static_hermes: native((source, program) => [ 'tools/static_hermes/build/bin/shermes', '-O', source, '-o', program ],
     [ 'tools/static_hermes/build/lib/libhermesvm.so', 'tools/static_hermes/build/tools/shermes/libshermes_console.so' ]),
-  assemblyscript: wasm((source, program) => [ 'node', adapter('assemblyscript'), source, program ]),
-  // its programs import from its own runner, not from WASI
-  zena: { ...wasm((source, program) => [ 'node', adapter('zena'), source, program ]),
-    runtime: [ 'tools/zena/source/target/release/zena-run' ], run: program => [ 'tools/zena/source/target/release/zena-run', `${program}.wasm` ] },
-  zena_v8: { compile: (source, program) => [ 'node', adapter('zena'), source, program, '--v8' ],
-    module: program => `${program}.wasm`, runtime: [ 'v8/d8', 'v8/icudtl.dat', 'v8/snapshot_blob.bin' ], run: program => [ 'v8/d8', program ] },
-  javy: wasm((source, program) => [ 'node', adapter('javy'), source, 'script', program ]),
   bun: { runtime: [ bin('bun', 'bun') ], run: (_, source) => [ bin('bun', 'bun'), source ] },
   sm: withLibraries('sm', name => /\.so$/.test(name), shell('sm/js')),
   // its Linux build works only with the C library and the loader beside it

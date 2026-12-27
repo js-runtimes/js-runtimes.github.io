@@ -53,8 +53,8 @@ const step = (cmd, args, opts = {}) => {
 try {
   if (isV8) {
     step(zena, [ '-O2', 'build', '--target', 'zena-js', relMain, '-o', wasmOut ], { cwd: zenaRoot });
-    writeFileSync(program, `const started = Date.now();
-const bytes = readbuffer(${JSON.stringify(wasmOut)});
+    // the clock starts with the program, as it does in Wasmtime: until then V8 reads the module, as it reads a script
+    writeFileSync(program, `const bytes = readbuffer(${JSON.stringify(wasmOut)});
 const mod = new WebAssembly.Module(bytes, { builtins: ['js-string'], importedStringConstants: '_' });
 const instance = new WebAssembly.Instance(mod, {
   env: { captureStackTrace: () => {} },
@@ -63,10 +63,10 @@ const instance = new WebAssembly.Instance(mod, {
   'zena:host:time': { wall_now_ms: () => Date.now() },
   'zena:host:number': { String: x => String(x) },
 });
-const loaded = Date.now();
+const started = Date.now();
 instance.exports.main();
 const done = Date.now();
-print('times ' + started + ' ' + loaded + ' ' + done);
+print('times ' + started + ' ' + started + ' ' + done);
 `);
   } else {
     step(zena, [ '-O2', 'build', '--dispatch', 'table', relMain, '-o', wasmOut ], { cwd: zenaRoot });
