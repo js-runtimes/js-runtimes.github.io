@@ -1,6 +1,6 @@
 // Which runtimes the whole page shows: the ones that fit to the answers, and to the search, without those that are switched off one
 // by one. The address keeps all three, such as ?target=wasm&find=rust&hide=jz.
-import { $, el, pickedTags, REFERENCE, swatch } from './ui.js';
+import { $, el, pickedTags, REFERENCE, search, setAddress, swatch } from './ui.js';
 import { byCategory } from './engines.js';
 import { chosen, fits, questions, starts } from './questions.js';
 import { wordsOf } from './about.js';
@@ -20,6 +20,12 @@ export const filters = (engines, measures, project, onchange) => {
   const couldReach = (e, measure, test) => { const x = measures[measure](e); return x === undefined || test(x); };
   $('find').value = params.get('find') ?? '';
   const found = engine => { const words = wordsOf(engine); return $('find').value.toLowerCase().split(/\s+/).every(word => words.includes(word)); };
+  /** Whether what the search leaves out is hidden, and not only dark. */
+  let shortlist = params.get('list') === 'short';
+  const searches = () => !!$('find').value.trim(), keeps = e => !shortlist || found(e);
+  search.misses = e => searches() && !found(e);
+  $('shortlist').checked = shortlist;
+  $('shortlist').onchange = ({ target }) => { shortlist = target.checked; setAddress('list', shortlist && 'short'); draw(); onchange(); };
   for (const { id, answers } of questions) {
     const known = listed(id).filter(x => answers.some(([answer]) => answer === x));
     if (known.length) given[id] = known;
@@ -41,7 +47,7 @@ export const filters = (engines, measures, project, onchange) => {
   const quick = quickFilters($('quick'), $('quick-more'), { without: listed('without'), needs: listed('needs'), wasm: () => sideOf(given) === 'wasm' }, measures, project, () => changed());
   /** What the others are compared with stays, unless it is searched for something else or switched off. */
   const suits = (e, answers, by = reaches) => e.id === REFERENCE || (quick.keeps(e) && fits(e, withSide(answers), by));
-  const fitting = (answers, by) => engines().filter(e => found(e) && suits(e, answers, by));
+  const fitting = (answers, by) => engines().filter(e => keeps(e) && suits(e, answers, by));
   const set = (some, on) => { for (const { id } of some) if (on) hidden.delete(id); else hidden.add(id); changed(); };
 
   /** The questions that decide most are in the search bar too, as menus. Several answers at once are one more choice there. */
@@ -91,7 +97,7 @@ export const filters = (engines, measures, project, onchange) => {
         el('button', { type: 'button', 'data-key': 'all', text: 'Show', onclick: () => set(some, true) }), el('button', { type: 'button', 'data-key': 'none', text: 'Hide', onclick: () => set(some, false) }))));
     const unknown = fitting(given, couldReach).length - some.length;
     const big = n => el('strong', { text: n }), all = big(engines().length);
-    $('fitting').replaceChildren(...(shown.length === engines().length ? ['All ', all] : [big(shown.length), ' of ', all]), ` runtimes${unknown ? `, ${unknown} hidden because not measured` : ''}`);
+    $('fitting').replaceChildren(...(shown.length === engines().length ? ['All ', all] : [big(shown.length), ' of ', all]), ` runtimes${unknown ? `, ${unknown} hidden because not measured` : ''}`, ...(searches() ? [`, ${shown.filter(found).length} found`] : []));
     const count = Object.keys(given).length + (hidden.size > 0);
     $('filter-count').hidden = !count;
     $('filter-count').textContent = count;
@@ -119,5 +125,5 @@ export const filters = (engines, measures, project, onchange) => {
   if (questions.some(({ id, more }) => more && given[id])) $('questions-more').parentElement.open = true;
   tidy();
   draw();
-  return { draw, showSide, side: () => sideOf(given), shows: engine => !hidden.has(engine.id) && found(engine) && suits(engine, given) };
+  return { draw, showSide, side: () => sideOf(given), shows: engine => !hidden.has(engine.id) && keeps(engine) && suits(engine, given) };
 };

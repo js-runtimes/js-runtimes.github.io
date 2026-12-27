@@ -1,5 +1,5 @@
 // What a program can count on with each engine: the programs feature-* of view/packages.json, from fork/features.
-import { $, columnsOf, date, el, rated } from './ui.js';
+import { $, columnsOf, date, el, rated, fadeColumns, search } from './ui.js';
 import { byName, describe } from './engines.js';
 
 /** By group: [ program, name, what it means for a program ]. */
@@ -57,6 +57,7 @@ export const features = (state, { packages: { engines: results } }) => {
           return el('td', { ...(works ? rated(1) : { class: 'no' }), title: `${feature[1]} with ${e.name}: ${works ? 'yes' : 'no'}${reason ? `, ${reason}` : ''}`, text: works ? '✓' : '✕' });
         }))),
       ])));
+    fadeColumns($('features-table'), engines.map(search.misses));
   };
 };
 /** Whether an engine ran them already. */

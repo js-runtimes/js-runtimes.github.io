@@ -1,4 +1,4 @@
-import { $, date, drawScale, el, number, REFERENCE, segmented, setAddress, share, sumOf } from './ui.js';
+import { $, date, drawScale, el, number, REFERENCE, search, segmented, setAddress, share, sumOf } from './ui.js';
 import { arrange, byName, groupings, compared, describe, isWasm, projects } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
@@ -24,6 +24,7 @@ import { dots } from './dots.js';
 import { sides } from './sides.js';
 import { editions, testFeatures } from './coverage.js';
 import { onePerCompiler } from './variants.js';
+import { HOSTS, hostsOf } from './hosts.js';
 
 const get = async name => {
   const response = await fetch(`view/${name}.json`);
@@ -34,6 +35,7 @@ const get = async name => {
 const orNull = promise => promise.catch(() => null); // there may be no such file yet
 const [summary, history, measured, checked, known] = await Promise.all([get('summary'), get('history'), orNull(get('programs')), orNull(get('packages')), orNull(get('projects'))]);
 const data = { summary, history, programs: measured, packages: checked };
+const hosts = hostsOf(measured);
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
 const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
@@ -62,8 +64,11 @@ const { draw: drawFilters, shows, side, showSide } = filters(() => [...available
 
 /** Whether an engine is on a side. Programs in WebAssembly and native ones can't be compared, so the lists, the chart and the ranking show one of the two. */
 const isOn = (e, which) => e.id === REFERENCE || isWasm(e) === (which === 'wasm');
-/** The side that is shown: WebAssembly too if a search leaves only that. */
-const sideNow = () => (state.listed().some(e => e.id !== REFERENCE && isOn(e, 'native')) ? side() : state.listed().some(e => e.id !== REFERENCE) ? 'wasm' : side());
+/** The side that is shown: WebAssembly too if a search finds only that. */
+const sideNow = () => {
+  const listed = state.listed().filter(e => e.id !== REFERENCE), found = listed.filter(e => !search.misses(e)), some = found.length ? found : listed;
+  return some.length && some.every(isWasm) ? 'wasm' : side();
+};
 const layout = { by: ['side'], together: asked.has('together'), onlyBest: asked.get('targets') !== 'all', reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
 /** The runtimes to compare side by side, at most three. */
@@ -74,6 +79,10 @@ const ticked = new Set(askedFor('only'));
 let onlyTicked = asked.get('rows') === 'ticked';
 /** Draws the page again, on the side of the chart that has the engine if it is given. */
 const drawWith = e => { if (e && !isOn(e, sideNow())) showSide(isWasm(e) ? 'wasm' : 'native'); else moving(drawAll); };
+const testedWithProgram = id => {
+  const result = measured?.programs.find(x => x.program === 'hello')?.engines[id];
+  return result?.version && { how: 'measured with our programs', version: result.version.slice(0, 9), at: result.measuredAt };
+};
 const state = {
   picked: () => picked,
   /** Takes a runtime into the comparison or out of it. A fourth one takes the place of the first. */
@@ -112,9 +121,11 @@ const state = {
   /** All engines that are switched on, without the ones with flags on. */
   listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(shows),
   address: addressOf,
-  /** The version whose tests were run last, and when that was, for those that ran. */
-  tested: ({ id, version, run, index }) => (index === undefined ? undefined
-    : { version: version.replace(/[0-9a-f]{40}/, commit => commit.slice(0, 9)), at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt }),
+  /** Where the programs in WebAssembly ran. */
+  host: hosts.host,
+  /** The version that was tested last, how and when: with test262, or else with a program of ours. */
+  tested: ({ id, version, run, index }) => (index === undefined ? testedWithProgram(id)
+    : { how: 'tested with test262', version: version.replace(/[0-9a-f]{40}/, commit => commit.slice(0, 9)), at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt }),
   /** For an engine that has other results than those of test262. */
   visible: id => { const of = id.startsWith(REFERENCE) ? REFERENCE : id; return shows([...engines, ...planned].find(e => e.id === of) ?? describe(of)); },
   counts, scope: () => scope,
@@ -140,6 +151,10 @@ const sections = [overview(state, columns), ...($('tops').hidden ? [] : [tops(st
 const drawAll = () => {
   $('conformance-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
   for (const node of document.querySelectorAll('.side')) segmented(node, [['native', 'Native'], ['wasm', 'WebAssembly']], sideNow(), showSide);
+  for (const node of document.querySelectorAll('.host')) {
+    segmented(node, Object.entries(HOSTS), hosts.host(), host => { hosts.choose(host); drawAll(); });
+    node.parentElement.hidden = !measured || (node.dataset.with === 'side' && sideNow() !== 'wasm');
+  }
   sections.forEach(draw => draw());
 };
 

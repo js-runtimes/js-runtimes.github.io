@@ -1,13 +1,16 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
-import { $, columnsOf, date, duration, el, figure, meter, ofV8, processor, REFERENCE, rowsOf, segmented, rated, size, speedFigure, shareOfV8, swatch, when } from './ui.js';
-import { isPorted, running, speedAt, speedOf } from './results.js';
+import { $, categories, date, duration, el, fadeColumns, figure, meter, ofV8, processor, REFERENCE, rowsOf, segmented, rated, size, speedFigure, shareOfV8, swatch, when } from './ui.js';
+import { isPorted, meanOf, running, speedAt, timeOf } from './results.js';
 import { byName, describe } from './engines.js';
 
-const names = {
-  'octane-richards': 'Octane: Richards', 'octane-deltablue': 'Octane: DeltaBlue', 'octane-crypto': 'Octane: Crypto', 'octane-raytrace': 'Octane: RayTrace', 'octane-earley-boyer': 'Octane: EarleyBoyer', 'octane-regexp': 'Octane: RegExp', 'octane-splay': 'Octane: Splay', 'octane-navier-stokes': 'Octane: NavierStokes',
-  'awfy-richards': 'Are We Fast Yet: Richards', 'awfy-deltablue': 'Are We Fast Yet: DeltaBlue', 'awfy-json': 'Are We Fast Yet: Json', 'awfy-havlak': 'Are We Fast Yet: Havlak', 'awfy-cd': 'Are We Fast Yet: CD', 'awfy-nbody': 'Are We Fast Yet: NBody', 'awfy-mandelbrot': 'Are We Fast Yet: Mandelbrot', 'awfy-storage': 'Are We Fast Yet: Storage',
-  hello: 'One line', acorn: 'Acorn', eslint: 'ESLint', lodash: 'lodash', marked: 'marked', prettier: 'Prettier', react: 'React', typescript: 'TypeScript', zod: 'zod',
-};
+/** The benchmarks and their programs, in the order of the page. */
+const benchmarks = [
+  { title: 'Octane', prefix: 'octane-', names: { richards: 'Richards', deltablue: 'DeltaBlue', crypto: 'Crypto', raytrace: 'RayTrace', 'earley-boyer': 'EarleyBoyer', regexp: 'RegExp', splay: 'Splay', 'navier-stokes': 'NavierStokes' } },
+  { title: 'Are We Fast Yet', prefix: 'awfy-', names: { richards: 'Richards', deltablue: 'DeltaBlue', json: 'Json', havlak: 'Havlak', cd: 'CD', nbody: 'NBody', mandelbrot: 'Mandelbrot', storage: 'Storage' } },
+  { title: 'npm packages', prefix: '', names: { acorn: 'Acorn', eslint: 'ESLint', lodash: 'lodash', marked: 'marked', prettier: 'Prettier', react: 'React', typescript: 'TypeScript', zod: 'zod' } },
+].map(({ title, prefix, names }) => ({ title, programs: Object.entries(names).map(([id, name]) => ({ program: prefix + id, name, full: prefix ? `${title}: ${name}` : name })) }));
+/** The names of the programs one by one. The one of one line belongs to no benchmark, its size and start say more than its speed. */
+const names = Object.fromEntries([...benchmarks.flatMap(({ programs }) => programs.map(({ program, full }) => [program, full])), ['hello', 'One line']]);
 const order = Object.keys(names);
 
 const times = (value, reference) => (reference ? ofV8(value / reference) : null);
@@ -28,23 +31,57 @@ const columns = [
 
 export const programs = (state, { programs: { programs: list, wasmtime, generatedAt } }) => {
   list = list.filter(x => x.program in names).sort((a, b) => order.indexOf(a.program) - order.indexOf(b.program));
-  const ids = [...new Set(list.flatMap(x => Object.keys(x.engines)))];
   let chosen = (list.find(x => x.program === 'acorn') ?? list[0]).program, sortBy = 2;
-  const { speed } = speedOf({ programs: list });
-  const engines = () => ids.map(describe).filter(({ id }) => state.visible(id));
+  const engines = () => [...new Set(list.flatMap(x => Object.keys(x.engines)))].map(describe).filter(({ id }) => state.visible(id));
 
-  /** Which program works with which engine, and how long it runs. */
-  const overview = () => {
-    const known = e => speed(e.id) !== undefined;
-    const { engines: some, head } = columnsOf(state.arrange(engines().sort((a, b) => known(b) - known(a) || (known(a) ? speed(b.id) - speed(a.id) : 0) || byName(a, b)), known), 'Speed, compared with V8');
-    $('programs-overview').replaceChildren(head, el('tbody', {}, ...list.filter(x => x.program !== 'hello').map(({ program, engines: results }) => el('tr', {}, el('th', { scope: 'row', text: names[program] }),
-      ...some.map(({ id, name }) => {
-        const result = results[id];
-        if (!result) return el('td', { title: isPorted(id) && !program.startsWith('awfy-') ? `There is no version of it in ${name}` : `${name}: not measured yet`, text: '–' });
-        if (result.status !== 'right') return el('td', { class: 'no', title: `${name} ${result.status}: ${result.reason}`, text: result.status === 'wrong result' ? 'wrong' : result.status === 'fails' ? 'fails' : 'not built' });
-        return el('td', { ...rated(Math.min(1, speedAt(result))), title: `${name}, measured with ${processor(result.system)}` }, ...speedFigure(speedAt(result), duration(running(result))));
-      })))));
+  /** The benchmarks that are there, and which of them are folded to their mean. */
+  const suites = benchmarks.map(suite => ({ ...suite, programs: suite.programs.map(x => ({ ...x, ...list.find(({ program }) => program === x.program) })).filter(x => x.engines) })).filter(({ programs }) => programs.length);
+  const folded = new Set();
+  /** What the table is sorted by: a program, or the title of a benchmark for its mean. */
+  let sortedBy = suites[0].title;
+  const find = $('programs-find'), only = $('programs-only');
+  /** A cell is found if every word of the search is in its runtime or its program, such as “zena json”. A row or a column misses if none of its cells is found. */
+  const search = (rows, columns) => {
+    const words = find.value.toLowerCase().split(/\s+/).filter(Boolean), misses = others => text => !others.some(other => words.every(word => text.includes(word) || other.includes(word)));
+    return { row: misses(columns), column: misses(rows) };
   };
+  /** A runtime is found by its name and its kind, not by its description, whose words are in too many. */
+  const textOf = ({ name, groups }) => [name, ...(groups.runs ?? []).map(id => categories[id][0])].join(' ').toLowerCase();
+
+  /** Which program works with which engine, and how fast it runs. */
+  const overview = () => {
+    const all = suites.flatMap(({ title, programs }) => [
+      { id: title, suite: title, name: 'All', title: `The geometric mean of ${title}`, text: `${title} all`, value: e => meanOf(programs, e.id).mean, cell: e => meanCell(programs, e) },
+      ...(folded.has(title) ? [] : programs).map(x => ({ id: x.program, suite: title, name: x.name, title: x.full, text: x.full, value: e => { const result = x.engines[e.id]; return result?.status === 'right' ? speedAt(result) : undefined; }, cell: e => programCell(x, e) })),
+    ]).map(column => ({ ...column, text: column.text.toLowerCase() }));
+    const missed = search(engines().map(textOf), all.map(({ text }) => text));
+    const shown = all.filter(({ text }) => !only.checked || !missed.column(text));
+    const by = all.find(({ id }) => id === sortedBy) ?? all[0], known = e => by.value(e) !== undefined;
+    const rows = engines().filter(e => !only.checked || e.id === REFERENCE || !missed.row(textOf(e))).sort((a, b) => known(b) - known(a) || (known(a) ? by.value(b) - by.value(a) : 0) || byName(a, b));
+    const sort = id => { sortedBy = id; overview(); };
+    $('programs-overview').replaceChildren(
+      el('thead', {},
+        el('tr', { class: 'groups' }, el('td'), ...[...Map.groupBy(shown, ({ suite }) => suite)].map(([title, columns]) => el('th', { scope: 'colgroup', colspan: columns.length },
+          el('button', { type: 'button', class: 'fold', 'aria-expanded': String(!folded.has(title)), title: folded.has(title) ? 'Show its programs' : 'Show only the mean', onclick: () => { if (!folded.delete(title)) folded.add(title); overview(); } }, title)))),
+        el('tr', {}, el('th', { scope: 'col', text: 'Speed, compared with V8' }), ...shown.map(({ id, name, title }) => el('th', { scope: 'col', 'aria-sort': id === by.id && 'descending' },
+          el('button', { type: 'button', title: `${title}. Fastest first.`, text: name, onclick: () => sort(id) }))))),
+      el('tbody', {}, ...rowsOf(state.arrange(rows, known), shown.length, (e, place) => el('tr', { class: [place === 'ref' && 'gold', missed.row(textOf(e)) && 'faded'].filter(Boolean).join(' ') },
+        el('th', { scope: 'row', class: place === '↳' && 'member' }, el('button', { type: 'button', class: 'name', title: e.about, onclick: () => state.open(state.engine(e.id) ?? e) }, swatch(e), ` ${e.name}`)), ...shown.map(({ cell }) => cell(e))))));
+    fadeColumns($('programs-overview'), shown.map(({ text }) => missed.column(text)));
+  };
+  const speedCell = (share, small, title) => el('td', { ...rated(Math.min(1, share)), title }, ...speedFigure(share, small));
+  const meanCell = (programs, { id, name }) => {
+    const { ran, mean } = meanOf(programs, id), some = `${ran.length} of ${programs.length}`;
+    return mean === undefined ? el('td', { class: 'unknown', title: `${name}: too few programs for a mean`, text: ran.length ? some : '–' }) : speedCell(mean, ran.length < programs.length ? some : duration(timeOf(ran)), `${name}, ${some} programs`);
+  };
+  const programCell = ({ program, engines: results }, { id, name }) => {
+    const result = results[id];
+    if (!result) return el('td', { class: 'unknown', title: isPorted(id) && !program.startsWith('awfy-') ? `There is no version of it in ${name}` : `${name}: not measured yet`, text: '–' });
+    if (result.status !== 'right') return el('td', { class: 'no', title: `${name} ${result.status}: ${result.reason}`, text: result.status === 'wrong result' ? 'wrong' : result.status === 'fails' ? 'fails' : 'not built' });
+    return speedCell(speedAt(result), duration(running(result)), `${name}, measured with ${processor(result.system)}`);
+  };
+  find.oninput = overview;
+  only.onchange = overview;
 
   /** Everything about one program. */
   const details = () => {
@@ -71,8 +108,8 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   };
 
   $('programs-note').textContent = `Our own measurement, newest results of ${date(generatedAt)}`;
-  $('programs-about').replaceChildren(`Every engine gets the same source, npm packages bundled into one file, and its result must be V8's. The exception are derivatives of TypeScript, such as AssemblyScript: they can't run JavaScript, so they run their version of the suite Are We Fast Yet, which was made to compare languages and has the same classes, methods and loops in each. The source is plain JavaScript: compilers that use the types of TypeScript, such as scriptc, can be faster on code that has them. StarlingMonkey's results are being checked, as DeltaBlue, Crypto and Splay do better in its authors' own tests. An engine is measured again only when the engine or the program changed. V8 runs along on the same machine every time, and speed and start time are relative to that, with the times below. The speed of V8 is 100%, and more is faster. The times are medians of five runs. Start is the time from the start of the process to the first line of the program. Memory is the peak while it runs. `,
-    `A program in WebAssembly runs in Wasmtime ${wasmtime.replace('v', '')}, whose size counts as the runtime beside it; compiling includes Wasmtime's part. V8 has no separate compiling, so that column has plain times.`);
+  $('programs-about').replaceChildren(`Every engine gets the same source, npm packages bundled into one file, and its result must be V8's. The exception are derivatives of TypeScript, such as AssemblyScript: they can't run JavaScript, so they run their version of the suite Are We Fast Yet, which was made to compare languages and has the same classes, methods and loops in each. The source is plain JavaScript: compilers that use the types of TypeScript, such as scriptc, can be faster on code that has them. StarlingMonkey's own limit of memory is 32 MB, too little for Splay. An engine is measured again only when the engine or the program changed. V8 runs along on the same machine every time, and speed and start time are relative to that, with the times below. The speed of V8 is 100%, and more is faster. The times are medians of five runs. Start is the time from the start of the process to the first line of the program. Memory is the peak while it runs. `,
+    `A program in WebAssembly runs in Wasmtime ${wasmtime.replace('v', '')} or in V8's shell, as chosen above, and the size of that counts as the runtime beside it. For Wasmtime, compiling includes its part. V8 compiles a module while it starts and runs. V8 itself has no separate compiling, so that column has plain times.`);
   segmented($('program'), list.map(({ program }) => [program, names[program]]), chosen, value => { chosen = value; details(); });
   return () => { overview(); details(); };
 };

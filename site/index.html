@@ -30,6 +30,7 @@
     <p id="finding"><b>Everything that runs ECMAScript, JavaScript, TypeScript:</b> Engines, interpreters, compilers, the full set or subsets and derivatives.</p>
     <div class="find" role="search">
       <label class="wide">Runtime: <input type="search" id="find" list="names" placeholder="Any, or a name" autocomplete="off" spellcheck="false"></label><datalist id="names"></datalist>
+      <label class="check" title="Hides what the search does not find. Without it, the rest stays in its place, but dark."><input type="checkbox" id="shortlist"> Only matches</label>
       <label>Source language: <select id="pick-language"></select></label>
       <label>Target: <select id="pick-target"></select></label>
       <label>Memory: <select id="pick-memory"></select></label>
@@ -65,7 +66,7 @@
 
   <section id="overview">
     <div class="head"><h2>Overview</h2><p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p><button type="button" class="line" id="copy">Copy link</button></div>
-    <div class="switch"><div class="seg side" role="group" aria-label="Native or WebAssembly"></div><p>Programs for WebAssembly run inside a host, native ones right on the machine. The two can’t be compared, so each side has its own chart, with V8 as the reference in both.</p></div>
+    <div class="switch"><div class="seg side" role="group" aria-label="Native or WebAssembly"></div><div class="hosted" title="Every program in WebAssembly was measured in both. The choice sets speed, start time, memory and size on the whole page.">Runs in <div class="seg host" role="group" aria-label="Where the programs in WebAssembly run" data-with="side"></div></div><p>Programs for WebAssembly run inside a host, native ones right on the machine. The two can’t be compared, so each side has its own chart, with V8 as the reference in both.</p></div>
     <div class="glance">
       <!-- The lists of the ten best by each measure, hidden because short benchmarks stood out too much. Without `hidden` they are back. -->
       <div class="tops" id="tops" hidden></div>
@@ -85,7 +86,7 @@
     <ul class="notes" id="overview-notes"></ul>
     <p class="note">Bold numbers are among the three best of their column, a tinted row is so by at least two of the columns that you see. The same rule holds for every runtime, for the native ones and those in WebAssembly apart. V8 is what the others are compared with and takes no place.</p>
     <details class="reading"><summary>How to read this table</summary>
-    <p class="note">Click a column to sort by it. The colours show how close a number is to all there is, for speed to V8: 50% of V8 is half as fast as V8, 200% twice as fast. Speed is the geometric mean over eight programs of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where that number is below it. Size is that of a program of one line. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. ECMAScript is the share of the tests of test262 that pass, up to the edition chosen above, without Intl and staging, which belong to no edition. Below it stands the newest edition that a runtime supports: it passes at least 90% of the tests that need this edition, and of those for every edition before. ≈ marks an estimate from a small sample. What a runtime takes and builds is what its project says, the numbers are measured. For speed, the share of V8's speed on the same machine counts; the time below it is that of all programs together, and changes with the machine.</p></details>
+    <p class="note">Click a column to sort by it. The colours show how close a number is to all there is, for speed to V8: 50% of V8 is half as fast as V8, 200% twice as fast. Speed is the geometric mean over eight programs of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where that number is below it. Size is that of a program of one line. Programs in WebAssembly run in Wasmtime or in V8, as chosen above the chart. For test262 and npm packages they always run in Wasmtime. A longer bar is a larger number. ECMAScript is the share of the tests of test262 that pass, up to the edition chosen above, without Intl and staging, which belong to no edition. Below it stands the newest edition that a runtime supports: it passes at least 90% of the tests that need this edition, and of those for every edition before. ≈ marks an estimate from a small sample. What a runtime takes and builds is what its project says, the numbers are measured. For speed, the share of V8's speed on the same machine counts; the time below it is that of all programs together, and changes with the machine.</p></details>
   </section>
 
   <section id="compare">
@@ -97,7 +98,7 @@
   <section id="ranking">
     <div class="head"><h2 id="ranking-title">Ranking</h2><p id="ranking-note"></p></div>
     <p class="lead" id="ranking-about"></p>
-    <div class="controls"><div class="seg side" role="group" aria-label="Native or WebAssembly"></div><div class="seg" id="measure"></div><label class="check" title="Shows each compiler once, with its best target on this side, such as the better one of garbage collection and linear memory. The chart of the overview has its own switch, and its table always has every target."><input type="checkbox" id="only-best"> Best target per compiler</label></div>
+    <div class="controls"><div class="seg side" role="group" aria-label="Native or WebAssembly"></div><div class="hosted" title="Every program in WebAssembly was measured in both. The choice sets speed, start time, memory and size on the whole page.">Runs in <div class="seg host" role="group" aria-label="Where the programs in WebAssembly run" data-with="side"></div></div><div class="seg" id="measure"></div><label class="check" title="Shows each compiler once, with its best target on this side, such as the better one of garbage collection and linear memory. The chart of the overview has its own switch, and its table always has every target."><input type="checkbox" id="only-best"> Best target per compiler</label></div>
     <div class="controls" id="tests-of-ranking"><div class="seg" id="area"></div><div class="seg" id="flags"></div></div>
     <ol class="board" id="board"></ol>
     <ul class="notes" id="ranking-notes"></ul>
@@ -141,7 +142,9 @@
 
   <section id="programs" hidden>
     <div class="head"><h2>Speed and size with real programs</h2><p id="programs-note"></p></div>
+    <div class="controls"><input type="search" id="programs-find" placeholder="Search programs and runtimes" aria-label="Search programs and runtimes" autocomplete="off" spellcheck="false"><label class="check"><input type="checkbox" id="programs-only"> Only matches</label><div class="hosted" title="Every program in WebAssembly was measured in both. The choice sets speed, start time, memory and size on the whole page.">Runs in <div class="seg host" role="group" aria-label="Where the programs in WebAssembly run"></div></div></div>
     <div class="scroll panel"><table class="matrix" id="programs-overview"></table></div>
+    <p class="note">Click a program to sort by it, or the name of a benchmark to fold it. “All” is the geometric mean of a benchmark, for runtimes that run at least half of its programs.</p>
     <div class="controls" id="program-choice"><div class="seg" id="program"></div></div>
     <div class="scroll panel"><table class="matrix figures" id="programs-details"></table></div>
     <p class="note" id="programs-about"></p>

@@ -72,13 +72,14 @@ export const categories = {
   aot: ['AOT', 'Compiles ahead of time, before the program runs'],
   jit: ['JIT', 'Compiles to machine code while the program runs'],
   interpreter: ['Interpreter', 'Runs code without compiling it to machine code first'],
-  engine: ['JS engine', 'Takes JavaScript source and runs it, also when it is part of what a compiler builds'],
+  engine: ['JS Engine', 'Takes JavaScript source and runs it, also when it is part of what a compiler builds'],
+  engine_aot: ['JS Engine (AOT)', 'A JavaScript engine whose programs are compiled ahead of time. The engine is part of them, for what the compiler leaves out'],
 };
 
 /** The categories that the page shows alone, filled by filters.js, which listens to the event `tag`. */
 export const pickedTags = new Set();
 /** What an engine is, as buttons that show only engines of this kind. */
-export const tagsOf = engine => (engine.groups.runs ?? []).map(id => el('button', { type: 'button', class: 'tag', 'aria-pressed': String(pickedTags.has(id)),
+export const tagsOf = engine => (engine.groups.runs ?? []).filter((id, _, all) => !all.includes('engine_aot') || !['aot', 'engine'].includes(id)).map(id => el('button', { type: 'button', class: 'tag', 'aria-pressed': String(pickedTags.has(id)),
   title: `${categories[id][1]}. ${pickedTags.has(id) ? 'Show the others again' : 'Show only these'}.`, text: categories[id][0], onclick: () => document.dispatchEvent(new CustomEvent('tag', { detail: id })) }));
 
 /** A number of GitHub stars with a star behind it. */
@@ -90,13 +91,25 @@ export const engineCells = (engine, place, about = engine.about, more = []) => [
   el('span', { class: place === '↳' ? 'who member' : 'who' }, swatch(engine), el('b', { text: engine.name }), ...tagsOf(engine), el('span', { title: about, text: about }, ...more)),
 ];
 
+/** What the search leaves out, filled by filters.js. It stays where it is, but dark. */
+export const search = { misses: () => false };
+/** Darkens the columns of a table: `missed` says for each of the last ones whether to. */
+export const fadeColumns = (table, missed) => {
+  const first = table.rows[0] && Math.max(...[...table.rows].map(row => row.cells.length)) - missed.length;
+  for (const { cells } of table.rows) if (cells.length === first + missed.length) missed.forEach((on, i) => cells[first + i].classList.toggle('faded', on));
+};
+
 /** The names of the groups that are folded, everywhere on the page. */
 const folded = new Set();
 /** The title of a group, which folds it: the page draws itself again at the event `fold`. */
 const foldable = (text, name, engines) => el('button', { type: 'button', class: 'fold', 'aria-expanded': String(!folded.has(name)),
   onclick: () => { if (!folded.delete(name)) folded.add(name); document.dispatchEvent(new Event('fold')); } }, text, el('small', { text: engines }));
 /** A row with a name, by which motion.js knows it again. */
-const named = (row, name) => { row.dataset.row = name; return row; };
+const named = (row, name, engine) => {
+  row.dataset.row = name;
+  if (engine && search.misses(engine)) row.classList.add('faded');
+  return row;
+};
 /** The rows of what `arrange` made: `title(button, inner)` for the title of each group and `row(engine, place)` for its engines. */
 const unfolded = (groups, title, row) => {
   let main;
@@ -106,7 +119,7 @@ const unfolded = (groups, title, row) => {
     const rows = first ? [named(title(foldable(first, first, groups.slice(i, next < 0 ? undefined : next).reduce((n, x) => n + x.places.length, 0)), false), first)] : [];
     if (main && folded.has(main)) return rows;
     if (second) rows.push(named(title(foldable(second, inner, places.length), true), inner));
-    return second && folded.has(inner) ? rows : [...rows, ...places.map(([e, place]) => named(row(e, place), e.id))];
+    return second && folded.has(inner) ? rows : [...rows, ...places.map(([e, place]) => named(row(e, place), e.id, e))];
   });
 };
 /** On a board. */

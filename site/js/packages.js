@@ -1,5 +1,5 @@
 // Which of the most downloaded npm packages work with each engine: view/packages.json, from fork/npm.
-import { $, boardOf, columnsOf, date, el, engineCells, figure, rated } from './ui.js';
+import { $, boardOf, columnsOf, date, el, engineCells, fadeColumns, figure, rated, search } from './ui.js';
 import { byName, describe } from './engines.js';
 
 /** The median of the seconds that a compiler took for the packages, or undefined. */
@@ -29,5 +29,6 @@ export const packages = (state, { packages: { packages: list, engines: results, 
           if (!status) return el('td', { class: 'unknown', title: `${e.name}: not run yet`, text: '–' });
           return el('td', { ...(status === 'works' ? rated(1) : { class: 'no' }), title: `${name} with ${e.name}: ${status}${reason ? `, ${reason}` : ''}${built === undefined ? '' : `, built in ${built} s`}`, text: marks[status] });
         })))));
+    fadeColumns($('packages-table'), engines.map(search.misses));
   };
 };

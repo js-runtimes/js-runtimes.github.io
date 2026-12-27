@@ -19,21 +19,26 @@ export const running = ({ load, work }) => load + work;
 /** The speed of a right result as a share of V8's on the same machine. */
 export const speedAt = result => running(result.v8) / running(result);
 const geometricMean = values => Math.exp(values.reduce((sum, x) => sum + Math.log(x), 0) / values.length);
+/** An engine at some `programs`: those that it `ran` right, and the geometric `mean` of its speeds as shares of V8's, if these are at least half of them. */
+export const meanOf = (programs, id) => {
+  const ran = programs.map(({ program }) => resultOf({ programs }, program, id)).filter(Boolean);
+  return { ran, mean: ran.length && ran.length >= programs.length / 2 ? geometricMean(ran.map(speedAt)) : undefined };
+};
+/** What some programs took together, in milliseconds. */
+export const timeOf = ran => ran.reduce((sum, x) => sum + running(x), 0);
 /**
- * How fast engines are at Octane, as a share of V8's speed, so that more is faster: the geometric mean over the `parts` that an engine runs, at least
- * half of them. `time` is what they took together, in milliseconds. `ran` tells how many they are, undefined if it was not measured. A language of its own can't run Octane:
+ * How fast engines are at Octane, as a share of V8's speed, so that more is faster. `time` is what the programs took together. `ran` tells how many of the
+ * `parts` an engine runs, undefined if it was not measured. A language of its own can't run Octane:
  * its number is of the suite Are We Fast Yet, which exists in such languages.
  */
 export const speedOf = programs => {
   const suite = name => programs?.programs.filter(x => x.program.startsWith(name)) ?? [];
   const octane = suite('octane-'), ported = suite('awfy-');
   const partsOf = id => (isPorted(id) ? ported : octane);
-  const right = id => partsOf(id).map(({ program }) => resultOf(programs, program, id)).filter(Boolean);
-  const shares = id => right(id).map(speedAt);
   return {
     parts: id => partsOf(id).length,
-    speed: id => { const known = shares(id); return known.length && known.length >= partsOf(id).length / 2 ? geometricMean(known) : undefined; },
-    time: id => right(id).reduce((sum, x) => sum + running(x), 0),
-    ran: id => (partsOf(id).some(({ engines }) => engines[id]) ? shares(id).length : undefined),
+    speed: id => meanOf(partsOf(id), id).mean,
+    time: id => timeOf(meanOf(partsOf(id), id).ran),
+    ran: id => (partsOf(id).some(({ engines }) => engines[id]) ? meanOf(partsOf(id), id).ran.length : undefined),
   };
 };

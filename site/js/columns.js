@@ -9,7 +9,7 @@ const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'n
 
 export const columnsBy = (state, { programs, packages }) => {
   const { ran, parts, time } = speedOf(programs), { measures } = state;
-  const hello = programs?.programs.find(x => x.program === 'hello')?.engines ?? {};
+  const hello = programs?.programs.find(x => x.program === 'hello');
   const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && `${ran(e.id)} of ${parts(e.id)} programs`, ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
   const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   const notOnNpm = e => ({ v8: 'inside Node.js' })[e.id] ?? 'not on npm';
@@ -26,7 +26,7 @@ export const columnsBy = (state, { programs, packages }) => {
     ...(programs && {
       ...(parts('v8') && { speed: { name: 'Speed', runs: `Octane, ${parts('v8')} programs`, results: '#programs', value: measures.speed, tried: e => ran(e.id) !== undefined, text: shareOfV8, more: true, title: `Speed at the benchmark Octane as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast: the geometric mean of ${parts('v8')} programs. For derivatives of TypeScript, programs of Are We Fast Yet that were ported to them`, part: x => Math.min(1, x), note: partial,
         fair: e => (isPorted(e.id) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.001, .003, .01, .03, .1, .3, 1, 3], label: x => `${100 * x}%`, edges: [.01, 1] } } }),
-      size: { name: 'Size', runs: 'one-line program', value: measures.size, tried: e => hello[e.id], text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host', scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
+      size: { name: 'Size', runs: 'one-line program', value: measures.size, tried: e => hello?.engines[e.id], text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host', scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
     }),
     stars: { name: 'GitHub stars', value: measures.stars, tried: () => true, text: starred, title: 'Stars of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6], label: compact } },
     downloads: { name: 'npm downloads', value: e => state.project(e.id).downloads, tried: () => true, none: notOnNpm, text: x => compact(x), title: 'Downloads from npm in the last week, of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7], label: compact } },

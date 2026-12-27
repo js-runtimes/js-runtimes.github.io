@@ -47,7 +47,6 @@ const simd = {
   v8: [true, IN_WASM], sm: [true, IN_WASM], jsc: [true, IN_WASM], bun: [true, IN_WASM],
   assemblyscript: [true, 'As an API: the type v128'],
   zena: [true, 'As a part of the language'],
-  zena_v8: [true, 'As a part of the language'],
   jz: [true, 'The compiler decides, for loops over numbers'],
   js2_linear: [true, 'The compiler decides, for loops over numbers'],
 };

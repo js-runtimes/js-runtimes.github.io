@@ -1,5 +1,5 @@
 // Who is behind each runtime, since when, and what it is known for, after what the projects say about themselves.
-import { $, categories, compact, date, el, number, tagsOf } from './ui.js';
+import { $, categories, compact, date, el, number, search, tagsOf } from './ui.js';
 import { byCategory, projectName, projectOf, projects } from './engines.js';
 import { logo } from './logos.js';
 import { unscored } from './unscored.js';
@@ -55,7 +55,7 @@ const starsOf = (stars, { id, name }) => el('a', { class: 'stars', href: `https:
 export const cardOf = (project, engine, title = 'h4') => {
   const { firstCommitAt, stars } = project, ready = readiness(engine.id, project), used = usedIn(engine.id);
   const [who, , highlights, address, site] = texts[projectOf(engine.id)];
-  return el('article', {},
+  return el('article', { class: search.misses(engine) && title === 'h4' && 'faded' },
     el(title, {}, logo(engine), el('span', { text: projectName(engine) }), ...(stars !== undefined && projects[projectOf(engine.id)].github ? [starsOf(stars, engine)] : [])),
     el('p', { class: 'tags' }, ...tagsOf(engine)),
     el('p', { text: highlights }),

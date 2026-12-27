@@ -147,7 +147,8 @@ export const space = (root, turned) => {
         axes: axes.map(({ name, short, ticks }) => ({ name: width < 640 ? short : name, title: svg('text', { class: 'axis' }), ticks: ticks.map(([at, text]) => ({ at, node: svg('text', { class: 'tick' }, text) })) })),
         points: points.map(({ e, at, on, dot, partial, colour }) => {
           const ball = svg('circle', { class: 'seen', ...(!partial && { style: `fill: url(#ball-${colours.indexOf(colour)})` }) }), area = svg('circle', { fill: 'transparent' }), name = svg('text', {}, e.name);
-          const stem = svg('line', { class: on ? 'stem on' : 'stem', style: `--c: ${colour}` }), shadow = svg('ellipse', { class: on ? 'shadow on' : 'shadow', style: `--c: ${colour}` });
+          const marks = `${on ? ' on' : ''}${dot.classList.contains('faded') ? ' faded' : ''}`;
+          const stem = svg('line', { class: `stem${marks}`, style: `--c: ${colour}` }), shadow = svg('ellipse', { class: `shadow${marks}`, style: `--c: ${colour}` });
           dot.append(ball, area, name);
           stems.append(shadow, stem);
           return { at, on, dot, ball, area, name, stem, shadow, width: e.name.length * 7.2 + 4 };

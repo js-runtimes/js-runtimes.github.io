@@ -2,6 +2,7 @@
 import { $, date, el } from './ui.js';
 import { cardOf } from './about.js';
 import { builds } from './builds.js';
+import { HOSTS } from './hosts.js';
 
 const REPOSITORY = 'https://github.com/js-runtimes/js-runtimes.github.io';
 /** A new issue on GitHub with a text to start from. Nothing is sent before the visitor does that there. */
@@ -12,10 +13,16 @@ export const feedbackLinks = () => {
   for (const node of document.querySelectorAll('a.feedback')) node.href = issue('', 'What looks wrong, or what is missing?', '', '', `Seen on ${location.origin}${location.pathname}`);
 };
 
-const testedText = tested => (tested ? `Version ${tested.version}, tested on ${date(tested.at)}` : 'Not tested with test262');
+const testedText = tested => (tested ? `Version ${tested.version}, ${tested.how} on ${date(tested.at)}` : 'Not tested yet');
 
 /** The address of a new issue about a runtime. `figures` are [ name, text ] and `tested` is what `state.tested` answers. */
 export const reportOf = (engine, figures, tested) => issue(`${engine.name}: wrong measurement`, 'What is wrong, and what would be right?', '', '', 'What the page shows:', '', `- ${engine.name}: ${testedText(tested)}`, ...figures.map(([name, text]) => `- ${name}: ${text}`), '', location.href);
+
+const buildsOf = id => {
+  const command = builds[id];
+  if (!command) return [];
+  return typeof command === 'string' ? [`How we build its programs: ${command}`] : Object.entries(command).map(([host, text]) => `How we build its programs for ${HOSTS[host]}: ${text}`);
+};
 
 /** Opens the window, with the same values. */
 export const openDetails = (engine, project, figures, tested) => {
@@ -24,7 +31,7 @@ export const openDetails = (engine, project, figures, tested) => {
   card.append(
     el('dl', {}, ...figures.flatMap(([name, text]) => [el('dt', { text: name }), el('dd', { text })])),
     el('p', { class: 'by', text: testedText(tested) }),
-    ...(builds[engine.id] ? [el('p', { class: 'by', text: `How we build its programs: ${builds[engine.id]}` })] : []),
+    ...buildsOf(engine.id).map(text => el('p', { class: 'by', text })),
     el('p', { class: 'actions' }, el('a', { href: reportOf(engine, figures, tested), text: 'Report a wrong measurement' }), el('button', { type: 'button', text: 'Close', onclick: () => window.close() })));
   window.replaceChildren(card);
   window.onclick = ({ target }) => { if (target === window || target.closest('.tag')) window.close(); };

@@ -1,0 +1,26 @@
+// Programs in WebAssembly ran twice, in Wasmtime and in V8. The page shows the results of one of the two at a time.
+import { setAddress } from './ui.js';
+import { describe, isWasm } from './engines.js';
+
+export const HOSTS = { wasmtime: 'Wasmtime', v8: 'V8' };
+/** The end of the name under which a compiler's results in V8 stand in view/programs.json. */
+const IN_V8 = '_v8';
+
+/** Keeps in `programs` only the results of the host that is chosen, by the address at first. */
+export const hostsOf = programs => {
+  let host = new URLSearchParams(location.search).get('host') === 'v8' ? 'v8' : 'wasmtime';
+  const all = (programs?.programs ?? []).map(program => ({ program, results: Object.entries(program.engines) }));
+  const apply = () => {
+    for (const { program, results } of all) {
+      program.engines = Object.fromEntries(results.flatMap(([id, result]) => {
+        const inV8 = id.endsWith(IN_V8), compiler = inV8 ? id.slice(0, -IN_V8.length) : id;
+        return isWasm(describe(compiler)) && inV8 !== (host === 'v8') ? [] : [[compiler, result]];
+      }));
+    }
+  };
+  apply();
+  return {
+    host: () => host,
+    choose: chosen => { host = chosen; setAddress('host', host === 'v8' && host); apply(); },
+  };
+};

@@ -3,6 +3,7 @@ import { $, el, rowsOf, size, swatch } from './ui.js';
 import { byName } from './engines.js';
 import { languagesOf } from './logos.js';
 import { resultOf } from './results.js';
+import { HOSTS } from './hosts.js';
 
 const features = { linear: 'linear memory', gc: 'GC', exceptions: 'exceptions', simd: 'SIMD', threads: 'threads', component: 'component model' };
 const hosts = {
@@ -32,7 +33,7 @@ const columns = [
   ['JavaScript engine', ({ groups, inside }) => (inside ? `${inside} is inside` : groups.runs?.includes('aot') ? 'none' : 'it is one')],
   ['Sandbox', sandbox],
   ['Module of one line', (e, measured) => (measured?.compile ? size(measured.module) : e.groups.output ? undefined : 'the source itself')],
-  ['Engine or runtime', (e, measured) => measured && (measured.runtime ? `${size(measured.runtime)}${e.groups.output?.[0] === 'wasm' ? (e.host === 'js' ? ', the host V8' : ', the host Wasmtime') : ''}` : 'in the module')],
+  ['Engine or runtime', (e, measured, host) => measured && (measured.runtime ? `${size(measured.runtime)}${e.groups.output?.[0] === 'wasm' ? `, the host ${host}` : ''}` : 'in the module')],
 ];
 
 const onlyWasm = ({ output }) => output?.every(x => x === 'wasm');
@@ -46,4 +47,4 @@ export const limitsOf = ({ groups, host, wasmVersion, inside }) => [
 export const limits = (state, { programs }) => () => $('limits-table').replaceChildren(
   el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...columns.map(([title]) => el('th', { scope: 'col', text: title })))),
   el('tbody', {}, ...rowsOf(state.arrange(state.listed().sort(byName)), columns.length, (e, place) => el('tr', {}, el('th', { scope: 'row', class: place === '↳' && 'member' }, swatch(e), ` ${e.name}`),
-    ...columns.map(([, value]) => { const text = value(e, resultOf(programs, 'hello', e.id)); return el('td', { class: !text && 'unknown', text: text ?? 'not known yet' }); })))));
+    ...columns.map(([, value]) => { const text = value(e, resultOf(programs, 'hello', e.id), HOSTS[state.host()]); return el('td', { class: !text && 'unknown', text: text ?? 'not known yet' }); })))));

@@ -23,7 +23,7 @@ const known = {
   porffor: ['Porffor', 'compiles to C and machine code', 'violet'],
   porffor_wasm: ['Porffor Wasm', 'not offered by Porffor, our own trial with its C'],
   bun_aot: ['Bun AOT', 'bun compile, machine code'],
-  nightmonkey: ['StarlingMonkey AOT', 'compiles to WebAssembly with NightMonkey, now part of it'],
+  nightmonkey: ['StarlingMonkey', 'SpiderMonkey in WebAssembly, with programs compiled ahead of time by NightMonkey'],
   javy: ['Javy', 'QuickJS in WebAssembly'],
   perry: ['Perry', 'compiles to machine code'],
   perry_wasm: ['Perry Wasm', 'compiles to WebAssembly for web pages'],
@@ -59,7 +59,7 @@ const interpreter = { runs: ['engine', 'interpreter'], accepts: ['js'] };
 const jit = { runs: ['engine', 'interpreter', 'jit'], accepts: ['js'] };
 const compiler = (accepts, output, wasm) => ({ runs: ['aot'], accepts, output, ...(wasm && { wasm }) });
 /** A compiler whose programs hold a JavaScript engine: JavaScriptCore, SpiderMonkey or an interpreter of its own. */
-const withEngine = groups => ({ ...groups, runs: ['aot', 'engine', 'interpreter'] });
+const withEngine = groups => ({ ...groups, runs: ['engine_aot', 'aot', 'engine', 'interpreter'] });
 /** Whether what a compiler builds runs without a JavaScript engine. */
 const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('engine') ? ['yes'] : []);
 
@@ -109,7 +109,7 @@ const groups = {
 };
 
 /** The project of an engine with flags on, a tier of V8 or one of the targets of a compiler. */
-export const projectOf = id => id.replace(/_exp$/, '').replace(/_(wasm|linear|native|v8|maglev|sparkplug|ignition)$/, '');
+export const projectOf = id => id.replace(/_exp$/, '').replace(/_(wasm|linear|native|maglev|sparkplug|ignition)$/, '');
 
 /** Where the projects are: on GitHub or Codeberg, and on npm where that is a way to install the engine itself. */
 export const projects = {
@@ -176,7 +176,7 @@ const placesOf = (engines, together, known) => {
   return [...families.values()].flatMap(([best, ...others]) => [[best, known(best) ? ++place : '–'], ...others.map(e => [e, '↳'])]);
 };
 /** The name without the target. */
-export const projectName = ({ name }) => name.replace(/ (Wasm.*|V8)$/, '');
+export const projectName = ({ name }) => name.replace(/ Wasm.*$/, '');
 
 const takes = (e, language) => !!e.groups.accepts?.some(x => x.startsWith(language)), has = (e, group, value) => !!e.groups[group]?.includes(value);
 const compiles = e => has(e, 'runs', 'aot');

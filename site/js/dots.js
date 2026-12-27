@@ -1,5 +1,5 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
-import { $, el, hideTip, showTip, setAddress, svg } from './ui.js';
+import { $, el, hideTip, search, showTip, setAddress, svg } from './ui.js';
 import { anyValue, fairValue, nameWithRuns } from './columns.js';
 import { KINDS, byName, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
@@ -38,7 +38,7 @@ export const dots = (state, columns) => {
   const dotOf = (e, used, on) => {
     const texts = [...new Set(used)].map(column => { const text = column.text(column.value(e), e); return `${column.name}: ${[text.textContent ?? text, column.note?.(e)].filter(Boolean).join(', ')}`; });
     const pick = () => { hideTip(); state.pick(e.id); };
-    const dot = svg('g', { class: `dot${on ? ' on' : ''}${isPartial(e, used) ? ' partial' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts.join('. ')}`, style: `--c: ${KINDS[kindOf(e)][1]}` });
+    const dot = svg('g', { class: `dot${on ? ' on' : ''}${isPartial(e, used) ? ' partial' : ''}${search.misses(e) ? ' faded' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts.join('. ')}`, style: `--c: ${KINDS[kindOf(e)][1]}` });
     dot.addEventListener('pointermove', event => showTip(event, el('strong', { text: e.name }), ...texts.map(text => el('p', { text }))));
     dot.addEventListener('pointerleave', hideTip);
     dot.addEventListener('click', pick);
