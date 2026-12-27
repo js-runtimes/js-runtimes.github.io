@@ -2,6 +2,7 @@
 // with. They are downloaded and never kept here, because of their different licences. Its other parts need a browser,
 // `eval` or megabytes of generated code.
 import { createHash } from 'node:crypto';
+import { download } from './download.mjs';
 
 const COMMIT = '570ad1ccfe86e3eecba0636c8f932ac08edec517';
 const files = {
@@ -19,14 +20,8 @@ const files = {
  *  itself has for a fixed amount of work. */
 const SHARE = 0.25;
 
-const download = async (name, attempts = 5) => {
-  const response = await fetch(`https://raw.githubusercontent.com/chromium/octane/${COMMIT}/${name}.js`);
-  if (response.status >= 500 && attempts > 1) {
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    return download(name, attempts - 1);
-  }
-  if (!response.ok) throw new Error(`${name}.js of Octane: ${response.status}`);
-  const text = await response.text();
+const fileOf = async name => {
+  const text = await download(`https://raw.githubusercontent.com/chromium/octane/${COMMIT}/${name}.js`);
   if (createHash('sha256').update(text).digest('hex') !== files[name]) throw new Error(`${name}.js of Octane is another file than expected`);
   return text;
 };
@@ -65,7 +60,7 @@ export const octane = Object.keys(files).filter(name => name !== 'base').map(nam
 /** The script of one part: Octane's files between the variables that they expect and the program. */
 export const octaneScript = async program => {
   const name = program.replace('octane-', '');
-  const [ base, part ] = await Promise.all([ 'base', name ].map(file => download(file)));
+  const [ base, part ] = await Promise.all([ 'base', name ].map(fileOf));
   // a function, as around the other programs, keeps its names apart from the engine's own global ones
   return `var started = Date.now();\n(function () {\nvar ${[ 'alert', ...undeclared[name] ?? [] ].join()};\n${base}\n${forStrictMode[name]?.(part) ?? part}\n${main(name)}})();\n`;
 };

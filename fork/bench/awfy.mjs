@@ -2,6 +2,7 @@
 // same classes, methods and loops in every language. The JavaScript version is for all that run JavaScript. A language
 // of its own runs its port, which its setup brings along (engines/<name>). They are downloaded and never kept here.
 import { basename } from 'node:path';
+import { download } from './download.mjs';
 
 const COMMIT = '18be356';
 /** How often each program runs, and with which size. The programs check their results for these sizes. */
@@ -31,9 +32,7 @@ const suite = {
   setup(builder) {
     builder.onResolve({ filter: /^\.\// }, ({ path }) => ({ path: basename(path, '.js'), namespace: 'suite' }));
     builder.onLoad({ filter: /.*/, namespace: 'suite' }, async ({ path }) => {
-      const response = await fetch(`https://raw.githubusercontent.com/smarr/are-we-fast-yet/${COMMIT}/benchmarks/JavaScript/${path}.js`);
-      if (!response.ok) throw new Error(`${path}.js of Are We Fast Yet: ${response.status}`);
-      return { contents: await response.text() };
+      return { contents: await download(`https://raw.githubusercontent.com/smarr/are-we-fast-yet/${COMMIT}/benchmarks/JavaScript/${path}.js`) };
     });
   },
 };
