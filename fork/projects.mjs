@@ -25,7 +25,7 @@ const commits = async (url, headers) => {
 };
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-const before = await json('https://js-runtimes.github.io/view/projects.json').then(({ engines }) => engines, () => ({}));
+const before = await json('https://runtimes.js.org/view/projects.json').then(({ engines }) => engines, () => ({}));
 /**
  * Who depends on each npm package, as a Map. The site answers 429 to all but a few questions from GitHub's machines, so
  * that they go one by one, the packages without a count first, until it refuses.

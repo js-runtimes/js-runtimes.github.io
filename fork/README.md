@@ -1,7 +1,7 @@
 # How the page is made
 
 This branch is a fork of [test262.fyi](https://github.com/test262-fyi/data) with more runtimes and measurements, and with workflows that publish
-<https://js-runtimes.github.io/>. The runner is unchanged. The page shows:
+<https://runtimes.js.org/>. The runner is unchanged. The page shows:
 
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
