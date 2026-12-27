@@ -54,7 +54,7 @@ jobs:
           bash fork/newest.sh published "$RUNNER_TEMP/published"
           # only until the first page has left them behind
           for name in run history; do
-            [ -e "$RUNNER_TEMP/published/$name.json" ] || curl -fsSL --create-dirs -o "$RUNNER_TEMP/published/$name.json" "https://loopdive.github.io/js-runtimes/data/$name.json"
+            [ -e "$RUNNER_TEMP/published/$name.json" ] || curl -fsSL --create-dirs -o "$RUNNER_TEMP/published/$name.json" "https://js-runtimes.github.io/js-runtimes/data/$name.json"
           done
           about=${GIVEN:-$(cat "$RUNNER_TEMP/published/run.json")}
           {
