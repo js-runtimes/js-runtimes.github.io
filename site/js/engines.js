@@ -23,7 +23,7 @@ const known = {
   porffor: ['Porffor native', 'compiles to C and machine code', 'violet'],
   porffor_wasm: ['Porffor Wasm', 'its C, compiled to WebAssembly with linear memory'],
   bun_aot: ['Bun AOT', 'bun compile, machine code'],
-  nightmonkey: ['NightMonkey', 'compiles to WebAssembly, with SpiderMonkey'],
+  nightmonkey: ['StarlingMonkey AOT', 'compiles to WebAssembly with NightMonkey, now part of it'],
   javy: ['Javy', 'QuickJS in WebAssembly'],
   perry: ['Perry native', 'compiles to machine code'],
   perry_wasm: ['Perry Wasm', 'compiles to WebAssembly for web pages'],
@@ -134,7 +134,7 @@ export const projects = {
   maligator: { github: 'dirkdev98/maligator', npm: '@maligator/cli' },
   tsn: { github: 'typenoon/tsn' },
   chamois: { github: 'tsapeta/chamois', npm: 'chamois' },
-  nightmonkey: { github: 'bytecodealliance/nightmonkey' },
+  nightmonkey: { github: 'bytecodealliance/StarlingMonkey', npm: '@bytecodealliance/componentize-js' },
   javy: { github: 'bytecodealliance/javy' },
   ...Object.fromEntries(Object.entries(unscored).map(([id, { github, npm }]) => [projectOf(id), { github, npm }])),
 };
@@ -172,25 +172,46 @@ const placesOf = (engines, together, known) => {
 /** The name without the target. */
 export const projectName = ({ name }) => name.replace(/ (native|Wasm.*)$/, '');
 
-/** The groups of the page, by what a runtime takes and what comes out: [ title, whether an engine belongs to it ]. */
-const takes = (e, language) => !!e.groups.accepts?.some(x => x.startsWith(language));
-const sections = [
-  ['Runs JavaScript', e => takes(e, 'js')],
-  ['Runs only TypeScript, or a part of it', e => !takes(e, 'js') && takes(e, 'ts')],
-  ['A language of its own', e => takes(e, 'new')],
-].flatMap(([title, fits]) => [[`${title} · native`, e => fits(e) && !isWasm(e)], [`${title} · WebAssembly`, e => fits(e) && isWasm(e)]]);
+const takes = (e, language) => !!e.groups.accepts?.some(x => x.startsWith(language)), has = (e, group, value) => !!e.groups[group]?.includes(value);
+/** What the page can group by: the name, and its groups as [ title, whether an engine belongs to it ]. The first that fits counts. */
+export const groupings = {
+  language: ['Language', [
+    ['Runs JavaScript', e => takes(e, 'js')],
+    ['Runs only TypeScript, or a part of it', e => takes(e, 'ts')],
+    ['A language of its own', () => true],
+  ]],
+  target: ['Target', [['WebAssembly', isWasm], ['Native', () => true]], ['Native', 'WebAssembly']],
+  memory: ['Memory', [
+    ['Garbage collection of WebAssembly', e => isWasm(e) && has(e, 'wasm', 'gc')],
+    ['Linear memory of WebAssembly', isWasm],
+    ['Memory of the system', () => true],
+  ], ['Memory of the system', 'Garbage collection of WebAssembly', 'Linear memory of WebAssembly']],
+  runs: ['Way to run', [
+    ['Compiles ahead of time', e => has(e, 'runs', 'aot')],
+    ['Compiles while it runs', e => has(e, 'runs', 'jit')],
+    ['Interprets', () => true],
+  ]],
+};
+/** [ title, engines ] for each group of `by` that has any, in the order of the page. */
+const grouped = (engines, by) => {
+  const [, groups, order = groups.map(([title]) => title)] = groupings[by];
+  const some = Map.groupBy(engines, e => groups.find(([, fits]) => fits(e))[0]);
+  return order.filter(title => some.has(title)).map(title => [title, some.get(title)]);
+};
 /**
- * Puts sorted engines into the groups that the page shows, as [ { title, places: [ engine, place ] } ]. `apart` divides them
- * by `sections`, where the `reference` also stands on top of what else runs JavaScript, to compare with. Else there is one
- * group without a title. With `together`, the variants of a project stand at the place of the best one and the others
- * have ↳ instead of a number. Engines without a value (`known`) have no place.
+ * Puts sorted engines into the groups that the page shows, as [ { title, heads, places: [ engine, place ] } ]: `by` holds
+ * up to two names of `groupings`, the second one divides the groups of the first. `heads` are the titles that begin with
+ * this group. Where the `reference` is not in a group that runs JavaScript, it stands on top of it, to compare with.
+ * Without `by` there is one group without a title. With `together`, the variants of a project stand at the place of the
+ * best one and the others have ↳ instead of a number. Engines without a value (`known`) have no place.
  */
-export const arrange = (engines, { apart, together, reference }, known = () => true) => {
-  if (!apart) return [{ places: placesOf(engines, together, known) }];
-  const first = engines.find(({ id }) => id === reference);
-  return sections.map(([title, fits], i) => ({ title, places: placesOf(engines.filter(fits), together, known), withReference: i === 1 }))
-    .filter(({ places }) => places.length)
-    .map(({ title, places, withReference }) => ({ title, places: [...(withReference && first ? [[first, 'ref']] : []), ...places] }));
+export const arrange = (engines, { by: [first, second], together, reference }, known = () => true) => {
+  if (!first) return [{ heads: [], places: placesOf(engines, together, known) }];
+  const compareWith = engines.find(({ id }) => id === reference);
+  return grouped(engines, first).flatMap(([main, some]) => (second ? grouped(some, second) : [[undefined, some]]).map(([sub, members], i) => ({
+    title: [main, sub].filter(Boolean).join(' · '), heads: [i ? undefined : main, sub],
+    places: [...(compareWith && !members.includes(compareWith) && members.some(e => takes(e, 'js')) ? [[compareWith, 'ref']] : []), ...placesOf(members, together, known)],
+  })));
 };
 
 /** Why some that could have a score have none. */

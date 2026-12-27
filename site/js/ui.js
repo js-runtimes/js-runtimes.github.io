@@ -68,10 +68,10 @@ export const engineCells = (engine, place, about = engine.about, more = []) => [
 ];
 
 /** What `arrange` made, on a board: the title of each group and `row(engine, place)` for its engines. */
-export const boardOf = (groups, row) => groups.flatMap(({ title, places }) => [...(title ? [el('li', { class: 'group', text: title })] : []), ...places.map(([e, place]) => row(e, place))]);
+export const boardOf = (groups, row) => groups.flatMap(({ heads, places }) => [...heads.map((text, i) => text && el('li', { class: i ? 'group inner' : 'group', text })).filter(Boolean), ...places.map(([e, place]) => row(e, place))]);
 /** The same in a table with so many `columns` beside the names. */
-export const rowsOf = (groups, columns, row) => groups.flatMap(({ title, places }) => [
-  ...(title ? [el('tr', { class: 'group' }, el('th', { scope: 'rowgroup', text: title }), el('td', { colspan: columns }))] : []), ...places.map(([e, place]) => row(e, place))]);
+export const rowsOf = (groups, columns, row) => groups.flatMap(({ heads, places }) => [
+  ...heads.map((text, i) => text && el('tr', { class: i ? 'group inner' : 'group' }, el('th', { scope: 'rowgroup', text }), el('td', { colspan: columns }))).filter(Boolean), ...places.map(([e, place]) => row(e, place))]);
 /** The same as columns, where the reference needs to stand only once: the engines and the head of the table. */
 export const columnsOf = (groups, corner) => {
   const some = groups.map(({ title, places }) => ({ title, engines: places.filter(([, place]) => place !== 'ref').map(([e]) => e) }));

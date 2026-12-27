@@ -6,7 +6,7 @@ This branch is [test262.fyi](https://github.com/test262-fyi/data) with js2 added
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
 - **js2** from our own run, with the same revision of test262. The page says so, and that a sample is a sample.
-- **Bun AOT, Chamois, Javy, Maligator, NightMonkey, Perry, scriptc, tsn and visaljs** from our own runs of a sample, because test262.fyi does not have them.
+- **Bun AOT, Chamois, Javy, Maligator, StarlingMonkey AOT, Perry, scriptc, tsn and visaljs** from our own runs of a sample, because test262.fyi does not have them.
 - **Times** from our own runs of all engines on the same kind of machine, because test262.fyi publishes none per test.
 
 What a proposal to test262.fyi would contain is on branch `claude/project-thread-ksa3hx`: three `engines/js2` files and a
@@ -57,7 +57,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   not a global variable, and the tests about that fail.
 - These three do not say "SyntaxError" when they refuse a program that is not valid JavaScript. `engines/*/run.js`
   recognizes their messages, so that such a refusal counts as test262 wants it.
-- **NightMonkey** (`componentize-js --nightmonkey`) runs a file's top level while it compiles. A script is therefore
+- **StarlingMonkey AOT** (engine `nightmonkey`, its compiler, which it took in on 24 November 2026; `componentize-js --nightmonkey`, whose submodule is that StarlingMonkey) runs a file's top level while it compiles. A script is therefore
   wrapped into a function that the program calls. That takes an `eval`, whose code NightMonkey mostly leaves to its
   interpreter: the times of these tests are not those of its compiled code. A module can't be wrapped: it runs
   during the compilation, by SpiderMonkey's interpreter.

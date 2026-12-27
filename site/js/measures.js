@@ -2,15 +2,33 @@
 import { ranIn, sumOf } from './ui.js';
 import { shippedBy, speedOf } from './results.js';
 
-export const measuresOf = ({ summary, programs, packages }, stars) => {
+/** An engine supports an edition if it passes this part of the tests that need it, and of those of every edition before. */
+export const SUPPORTED = 0.95;
+/** So many tests of an edition say something about it. Our samples hold fewer of some. */
+const ENOUGH = 20;
+
+export const measuresOf = ({ summary, programs, packages }, project) => {
   const scope = sumOf(summary.parts), { speed } = speedOf(programs);
+  const editions = Object.entries(Object.groupBy(summary.parts, x => x.edition)).filter(([name]) => name !== 'ESNext')
+    .map(([name, parts]) => ({ name, year: name === 'ES5' ? 2009 : +name.slice(2), ...sumOf(parts) })).sort((a, b) => a.year - b.year);
+  /** The newest `edition` that an engine supports, `next` with its `share` that ends it, and whether that is `sure`. */
+  const supports = e => {
+    if (!e.runsJavaScript || !e.ran) return undefined;
+    const tested = editions.filter(x => ranIn(x, e)), missed = tested.findIndex(x => x.pass[e.index] / ranIn(x, e) < SUPPORTED), next = tested[missed];
+    return { edition: missed < 0 ? tested.at(-1) : tested[missed - 1], next, share: next && next.pass[e.index] / ranIn(next, e), sure: editions.every(x => ranIn(x, e) >= Math.min(ENOUGH, x.total)) };
+  };
   const results = e => packages?.engines[e.id]?.results;
   return {
     conformance: e => (e.runsJavaScript && e.ran ? scope.pass[e.index] / ranIn(scope, e) : undefined),
+    /** The year of the newest edition that it supports, 0 for none. */
+    edition: e => { const known = supports(e); return known && (known.edition?.year ?? 0); },
     /** Of the packages that the page tries, the share that works. */
     packages: e => (e.runsJavaScript && results(e) ? packages.packages.filter(({ name }) => results(e)[name]?.[0] === 'works').length / packages.packages.length : undefined),
     speed: e => speed(e.id),
     size: shippedBy(programs),
-    stars: e => stars(e.id),
+    stars: e => project(e.id).stars,
+    /** When the last commit was made, in ms. */
+    commit: e => { const { commitAt } = project(e.id); return commitAt && Date.parse(commitAt); },
+    supports,
   };
 };

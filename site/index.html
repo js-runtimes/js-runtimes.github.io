@@ -56,7 +56,8 @@
   </div>
 
   <div class="controls layout">
-    <label class="check"><input type="checkbox" id="apart" checked> Group by language and by native or WebAssembly</label>
+    <label>Group by <select id="group-by"></select></label>
+    <label>then by <select id="group-then"></select></label>
     <label class="check"><input type="checkbox" id="together"> Keep the variants of a compiler together</label>
   </div>
 
@@ -64,7 +65,7 @@
     <div class="head"><h2>Overview</h2><p>Click a column to sort by it</p></div>
     <div class="scroll panel"><table class="matrix" id="overview-table"></table></div>
     <div class="scale"></div>
-    <p class="note">The colours show how close a number is to all there is, for speed to V8: 2 × V8 is half as fast as V8. Speed is the geometric mean over eight parts of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where the number of parts is below it. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. What a runtime takes and builds is what its project says, the numbers are measured.</p>
+    <p class="note">The colours show how close a number is to all there is, for speed to V8: 2 × V8 is half as fast as V8. Speed is the geometric mean over eight parts of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where the number of parts is below it. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. ECMAScript is the newest edition that a runtime supports: it passes at least 95% of the tests that need this edition, and of those for every edition before. Below it stands the next edition, which falls short of that. ≈ marks an estimate from a small sample. What a runtime takes and builds is what its project says, the numbers are measured.</p>
   </section>
 
   <section id="ranking">

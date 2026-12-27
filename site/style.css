@@ -136,6 +136,7 @@ h3 { font-size: 22px; font-weight: 600 }
 .cards .tags { display: flex; gap: 5px }
 .cards .by { margin-top: auto; color: var(--soft); font-size: 13px }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; color: var(--soft) }
+.controls select { margin-left: 6px }
 .controls:has(> :only-child:empty) { display: none }
 .seg { display: inline-flex; flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--edge) }
 .seg button { flex: none; min-height: 38px; padding: 0 14px; border-right: 1px solid var(--line); color: var(--soft); font-size: 14px }
@@ -224,7 +225,13 @@ p.lead + .headed { margin-top: 16px }
 .matrix th.explained small { white-space: normal }
 .matrix .group th { background: var(--raise); font-weight: 500 }
 .matrix .group td { background: var(--raise) }
+.matrix .group.inner :is(th, td) { background: var(--panel); color: var(--soft) }
+.board .group.inner { background: none; color: var(--soft) }
 .board .group { display: block; min-height: 0; padding-block: 9px; background: var(--raise); font-weight: 500 }
+#overview-table { --first: 262px }
+#overview-table tr > :first-child { min-width: var(--first); max-width: var(--first) }
+#overview-table tbody small { white-space: normal }
+#overview-table td.unknown { font-size: 12px }
 .matrix .takes { font-family: var(--sans); font-size: 13px; white-space: nowrap }
 .matrix .takes span { display: block }
 .matrix .groups th { border-left: 1px solid var(--edge); color: var(--ink); font-weight: 500 }
@@ -298,6 +305,7 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .board .none { grid-column: 2 / -1; text-align: left }
   #chart { height: 400px }
   .matrix tr > :first-child { min-width: 148px; max-width: 148px }
+  #overview-table { --first: 148px }
   .matrix td, .matrix thead th { min-width: 58px; padding-inline: 6px }
   .matrix .count-col { display: none }
   input[type=search] { flex: 1 1 100% }

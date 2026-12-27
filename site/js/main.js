@@ -1,5 +1,5 @@
 import { $, date, drawScale, el, number, REFERENCE, segmented, share } from './ui.js';
-import { arrange, byCategory, compared, describe, projects } from './engines.js';
+import { arrange, byCategory, groupings, compared, describe, projects } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
 import { tabs } from './tabs.js';
@@ -34,7 +34,7 @@ const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(i
 /** Engines that have no results of test262 yet. */
 const planned = compared.filter(id => !engines.some(e => e.id === id)).map(describe);
 const project = liveProjects(known ?? { engines: {} }, () => { drawFilters(); drawAll(); });
-const measures = measuresOf(data, id => project.about(id).stars);
+const measures = measuresOf(data, id => project.about(id));
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
 const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, () => drawAll());
@@ -42,7 +42,9 @@ const { draw: drawFilters, shows } = filters(() => [...available(), ...planned],
 /** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
 let edition = 'all';
 const editionNames = summary.editions.map(({ name }) => name);
-const layout = { apart: true, together: false, reference: REFERENCE };
+const layout = { by: ['language', 'target'], together: false, reference: REFERENCE };
+const asked = new URLSearchParams(location.search).get('group');
+if (asked !== null) layout.by = [...new Set(asked.split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
 const state = {
   /** Sorted engines in the groups that the switches at the top ask for. */
   arrange: (some, known) => arrange(some, layout, known),
@@ -76,7 +78,28 @@ for (const [id, there] of Object.entries({ history: hasHistory, programs: measur
 const sections = [overview(state, data), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
-for (const id of ['apart', 'together']) $(id).onchange = ({ target }) => { layout[id] = target.checked; drawAll(); };
+$('together').onchange = ({ target }) => { layout.together = target.checked; drawAll(); };
+const drawGrouping = () => {
+  const [first, second] = layout.by, menu = (id, none, others, value) => {
+    $(id).replaceChildren(...others.map(x => el('option', { value: x, text: groupings[x][0] })), el('option', { value: '', text: none }));
+    $(id).value = value ?? '';
+  };
+  menu('group-by', 'Nothing', Object.keys(groupings), first);
+  menu('group-then', 'Nothing more', Object.keys(groupings).filter(x => x !== first), second);
+  $('group-then').parentElement.hidden = !first;
+};
+/** What stood first and is chosen as the second, or the other way round, changes places. The address keeps the order. */
+const groupBy = (first, second) => {
+  layout.by = [first, second && second === first ? layout.by[0] : second].filter(Boolean);
+  const url = new URL(window.location.href);
+  url.searchParams.set('group', layout.by.join(',') || 'none');
+  window.history.replaceState(null, '', url);
+  drawGrouping();
+  drawAll();
+};
+$('group-by').onchange = ({ target }) => groupBy(target.value, target.value && layout.by[1]);
+$('group-then').onchange = ({ target }) => groupBy(layout.by[0], target.value);
+drawGrouping();
 $('flags').hidden = !engines.some(e => e.experimental);
 segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawFilters(); drawAll(); });
 drawAll();

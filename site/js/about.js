@@ -28,7 +28,7 @@ const texts = {
   maligator: ['Dirk de Visser', 'First released in August 2026', 'Compiles JavaScript, and TypeScript whose types can be removed, to machine code. Parts such as eval and Intl can be left out.', 'https://maligator.ddv.tools', 'maligator.ddv.tools'],
   tsn: ['typenoon', 'Public since December 2026', 'A subset of TypeScript that is checked and compiled by a program in Rust, to small executables that start within a millisecond.', 'https://github.com/typenoon/tsn', 'GitHub'],
   chamois: ['Tomasz Sapeta', 'Public since December 2026', 'An engine for apps written in Swift, where a JIT compiler is often not allowed. It interprets programs or compiles them through C.', 'https://github.com/tsapeta/chamois', 'GitHub'],
-  nightmonkey: ['The Bytecode Alliance', 'Public since September 2026', 'Compiles to WebAssembly on top of SpiderMonkey, which stays in the module for what the compiler leaves out. It predicts the types without running the program.', 'https://github.com/bytecodealliance/nightmonkey', 'GitHub'],
+  nightmonkey: ['The Bytecode Alliance', 'Public since 2023, compiles ahead of time with NightMonkey since November 2026', 'SpiderMonkey as a runtime in WebAssembly. Its compiler NightMonkey, a project of its own until StarlingMonkey took it in, predicts the types without running the program. SpiderMonkey stays in the module for what the compiler leaves out. We build with ComponentizeJS, its toolchain on npm.', 'https://github.com/bytecodealliance/StarlingMonkey', 'GitHub'],
 };
 
 for (const [id, { who, since, text, site }] of Object.entries(unscored)) texts[projectOf(id)] = [who, since, text, site, new URL(site).host.replace(/^www\./, '').replace('github.com', 'GitHub')];
