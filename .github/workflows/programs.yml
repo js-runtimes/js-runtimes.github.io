@@ -10,6 +10,8 @@ on:
     inputs:
       programs:
         description: Names of programs, separated by spaces (empty takes what changed in all of them). With names it is a trial of all engines, nothing is kept or published.
+      machines:
+        description: How many machines to use, fewer while another run holds some (empty takes 7)
 
 permissions:
   contents: read
@@ -69,7 +71,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: ${{ fromJSON(inputs.machines || '7') }}
       matrix:
         include: ${{ fromJSON(needs.prepare.outputs.jobs) }}
     name: ${{ matrix.program }}
