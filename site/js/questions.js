@@ -54,7 +54,7 @@ export const questions = [
     ['threads', 'Threads', e => has(e, 'wasm', 'threads'), 'Threads are not part of any version of WebAssembly, a host has them or not.'],
   ] },
   { id: 'conformance', text: 'How much of test262 must it pass?', answers: ['50', '80', '90', '98'].map(share => atLeast('conformance', share, `${share}% or more`, share / 100, 'Of the tests for the ECMAScript standard.')) },
-  { id: 'edition', text: 'Which ECMAScript must it support?', answers: [[2015, 'ES2015'], [2020, 'ES2020'], [2023, 'ES2023'], [2026, 'ES2026']].map(([year, name]) => atLeast('edition', `${year}`, `${name} or newer`, year, 'At least 95% of the tests pass, for this edition and for every one before.')) },
+  { id: 'edition', text: 'Which ECMAScript must it support?', answers: [[2015, 'ES2015'], [2020, 'ES2020'], [2023, 'ES2023'], [2026, 'ES2026']].map(([year, name]) => atLeast('edition', `${year}`, `${name} or newer`, year, 'At least 90% of the tests pass, for this edition and for every one before.')) },
   { id: 'packages', text: 'How many npm packages must work?', answers: ['50', '80', '90'].map(share => atLeast('packages', share, `${share}% or more`, share / 100, 'Of the most downloaded packages, which we try with every runtime.')) },
   { id: 'speed', text: 'How fast must it be?', answers: [['1', 'As fast as V8', 1.005], ['3', 'Up to 3 × V8\'s time', 3], ['10', 'Up to 10 × V8\'s time', 10], ['100', 'Up to 100 × V8\'s time', 100]].map(([id, label, limit]) =>
     atMost('speed', id, label, limit, 'The time for the programs of our benchmark, on the same machine.')) },

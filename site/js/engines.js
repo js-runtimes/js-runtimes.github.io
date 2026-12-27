@@ -173,21 +173,32 @@ const placesOf = (engines, together, known) => {
 export const projectName = ({ name }) => name.replace(/ (native|Wasm.*)$/, '');
 
 const takes = (e, language) => !!e.groups.accepts?.some(x => x.startsWith(language)), has = (e, group, value) => !!e.groups[group]?.includes(value);
+const compiles = e => has(e, 'runs', 'aot');
 /** What the page can group by: the name, and its groups as [ title, whether an engine belongs to it ]. The first that fits counts. */
 export const groupings = {
+  kind: ['Kind', [
+    ['Engines', e => !compiles(e)],
+    ['Compilers for JavaScript', e => takes(e, 'js')],
+    ['Compilers for TypeScript', e => takes(e, 'ts')],
+    ['Compilers for TypeScript derivatives', () => true],
+  ]],
   language: ['Language', [
     ['Runs JavaScript', e => takes(e, 'js')],
     ['Runs only TypeScript, or a part of it', e => takes(e, 'ts')],
     ['TypeScript derivatives', () => true],
   ]],
-  target: ['Target', [['WebAssembly', isWasm], ['Native', () => true]], ['Native', 'WebAssembly']],
+  target: ['Target', [
+    // an engine compiles for no target, so its own groups are the ways in which it runs programs
+    ['With a JIT compiler', e => !compiles(e) && has(e, 'runs', 'jit')], ['Interpreters', e => !compiles(e)],
+    ['WebAssembly', isWasm], ['Native', () => true],
+  ], ['With a JIT compiler', 'Interpreters', 'Native', 'WebAssembly']],
   memory: ['Memory', [
     ['Garbage collection of WebAssembly', e => isWasm(e) && has(e, 'wasm', 'gc')],
     ['Linear memory of WebAssembly', isWasm],
     ['Memory of the system', () => true],
   ], ['Memory of the system', 'Garbage collection of WebAssembly', 'Linear memory of WebAssembly']],
   runs: ['Way to run', [
-    ['Compiles ahead of time', e => has(e, 'runs', 'aot')],
+    ['Compiles ahead of time', compiles],
     ['Compiles while it runs', e => has(e, 'runs', 'jit')],
     ['Interprets', () => true],
   ]],

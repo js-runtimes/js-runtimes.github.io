@@ -10,7 +10,7 @@ export const languagesOf = ({ groups }) => (groups.accepts ?? []).map(x => langu
 /** The same as logos, with what it is of the language below. */
 export const languageLogos = engine => (engine.groups.accepts ?? []).map(x => {
   const [language, kind] = languages[x];
-  return el('span', {}, el('i', { class: `language ${language.toLowerCase()}`, role: 'img', title: language, 'aria-label': language }), ...(kind ? [el('small', { text: kind })] : []));
+  return el('span', {}, el('i', { class: `language ${language.toLowerCase()}` }), language, ...(kind ? [el('small', { text: kind })] : []));
 });
 
 const initials = name => (name.match(/[A-Z]/g)?.slice(0, 2).join('') || name.slice(0, 2)).padEnd(2, name.slice(1));

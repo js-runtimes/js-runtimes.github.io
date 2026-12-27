@@ -54,7 +54,7 @@ let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
 const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, () => moving(drawAll));
 
-const layout = { by: ['language', 'target'], together: false, reference: REFERENCE };
+const layout = { by: ['kind', 'target'], together: false, reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
 const state = {
   /** Sorted engines in the groups that the switches at the top ask for. */

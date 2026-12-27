@@ -253,8 +253,10 @@ p.lead + .headed { margin-top: 16px }
 #overview-table tr > :first-child { min-width: var(--first); max-width: var(--first) }
 #overview-table tbody small { white-space: normal }
 #overview-table td.unknown { font-size: 12px }
-.takes { display: flex; justify-content: center; gap: 8px }
-.language { display: block; width: 26px; aspect-ratio: 1; margin: auto; background: var(--ink); mask: center / contain no-repeat }
+#overview-table :is(td, thead th) { padding-inline: 6px }
+.takes { display: flex; justify-content: center; gap: 7px; color: var(--soft); font: 11px/15px var(--sans) }
+.matrix .takes small { font: inherit }
+.language { display: block; width: 26px; aspect-ratio: 1; margin: 0 auto 3px; background: var(--faint); mask: center / contain no-repeat }
 .javascript { mask-image: url(logos/javascript.svg) }
 .typescript { mask-image: url(logos/typescript.svg) }
 .matrix .groups th { border-left: 1px solid var(--edge); color: var(--ink); font-weight: 500 }

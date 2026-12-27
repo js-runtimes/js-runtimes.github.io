@@ -5,7 +5,7 @@ import { shippedBy, speedOf } from './results.js';
 /** Tests that belong to no edition of the language. */
 export const inNoEdition = area => area === 'intl402' || area === 'staging';
 /** An engine supports an edition if it passes this part of the tests that need it, and of those of every edition before. */
-export const SUPPORTED = 0.95;
+export const SUPPORTED = 0.9;
 /** So many tests of an edition say something about it. Our samples hold fewer of some. */
 const ENOUGH = 20;
 

@@ -4,15 +4,15 @@ import { el } from './ui.js';
 import { questions } from './questions.js';
 
 const has = (e, group, value) => !!e.groups[group]?.includes(value);
-const isWasm = e => has(e, 'output', 'wasm');
+const isWasm = e => has(e, 'output', 'wasm'), compiles = e => has(e, 'runs', 'aot');
 const existing = Object.fromEntries(questions.find(({ id }) => id === 'code').answers.map(([id, , fits]) => [id, fits]));
 
-/** Each row: { id, title, values: { id: label }, of(engine, measures) }, where `of` gives the values of a runtime. The row `part` only
+/** Each row: { id, title, values: { id: label }, of(engine, measures) }, where `of` gives the values of a runtime, none if the row is not about it. The row `part` only
  *  divides one value of another row and stands behind it, as long as that one is on. */
 const rows = [
-  { id: 'runs', title: 'Runs code', values: { aot: 'Compiled ahead (AOT)', jit: 'JIT', interpreter: 'Interpreter' }, of: e => [['aot', 'jit'].find(x => has(e, 'runs', x)) ?? 'interpreter'] },
-  { id: 'target', title: 'Target', values: { native: 'Native', wasm: 'WebAssembly' }, of: e => [isWasm(e) ? 'wasm' : 'native'],
-    part: { id: 'memory', of: e => (isWasm(e) ? [has(e, 'wasm', 'gc') ? 'gc' : 'linear'] : []), title: 'Memory of the WebAssembly', behind: 'wasm', values: { gc: 'GC', linear: 'Linear' } } },
+  { id: 'engine', title: 'Engines', values: { jit: 'With a JIT compiler', interpreter: 'Interpreters' }, of: e => (compiles(e) ? [] : [has(e, 'runs', 'jit') ? 'jit' : 'interpreter']) },
+  { id: 'target', title: 'Compilers to', values: { native: 'Native', wasm: 'WebAssembly' }, of: e => (compiles(e) ? [isWasm(e) ? 'wasm' : 'native'] : []),
+    part: { id: 'memory', of: e => (compiles(e) && isWasm(e) ? [has(e, 'wasm', 'gc') ? 'gc' : 'linear'] : []), title: 'Memory of the WebAssembly', behind: 'wasm', values: { gc: 'GC', linear: 'Linear' } } },
   { id: 'language', title: 'Language', values: { js: 'JavaScript', 'js-subset': 'JavaScript subset', ts: 'TypeScript', 'ts-subset': 'TypeScript subset', new: 'TypeScript derivative' }, of: e => e.groups.accepts ?? [] },
   { id: 'frees', title: 'Garbage collection', values: { yes: 'Yes', no: 'No', unknown: 'Not measured' }, of: (e, { features }) => { const works = features(e); return [!works ? 'unknown' : works.includes('collection') ? 'yes' : 'no']; } },
 ];
@@ -23,7 +23,7 @@ const compatible = {
 };
 const known = new Set(groups.flatMap(({ id, values }) => Object.keys(values).map(value => `${id}-${value}`)));
 
-/** Starts with `without`, the names that are off, such as runs-aot, and with what is needed. `keeps(engine)` tells whether it stays. */
+/** Starts with `without`, the names that are off, such as target-wasm, and with what is needed. `keeps(engine)` tells whether it stays. */
 export const quickFilters = (node, { without, needs }, measures, onchange) => {
   const off = new Set(without.filter(x => known.has(x))), needed = new Set(needs.filter(x => x in compatible));
   const boxes = [];
