@@ -173,6 +173,7 @@ sample(1); // all tests are there again
 
 rmSync('page', { recursive: true, force: true });
 cpSync(join(root, 'site'), 'page', { recursive: true });
+cpSync(join(root, 'CNAME'), 'page/CNAME');
 // Addresses with the content's hash, so that a browser never runs a script it kept with a newer page.
 const scripts = readdirSync('page/js').map(file => `page/js/${file}`);
 const hash = createHash('sha256');
