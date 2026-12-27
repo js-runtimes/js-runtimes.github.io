@@ -3,4 +3,4 @@
 # ABOUT holds the engine's entry in the plan of .github/workflows/engines.yml.
 set -euo pipefail
 
-jq --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{version, test262, every, reference, runUrl: $url}' <<< "$ABOUT" > "$1/about.json"
+jq --arg url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" '{version, test262, every, reference, imports, runUrl: $url}' <<< "$ABOUT" > "$1/about.json"

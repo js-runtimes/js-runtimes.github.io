@@ -50,11 +50,12 @@ jobs:
 
           wanted=${ENGINES:-$(jq -r '.engines | to_entries[] | select(.value.ported | not).key' fork/engines.json)}
           versions=$(bash fork/engine-versions.sh $wanted)
+          # an engine runs again also if its results are from before `reference` or `imports` (the tests that others import)
           engines='[]'
           for engine in $wanted; do
             version=$(jq -r --arg engine "$engine" '.[$engine]' <<< "$versions")
-            now=$(jq -nc --arg version "$version" --arg test262 "$test262" --argjson every "$every" '{version: $version, test262: $test262, every: $every, reference: true}')
-            had=$(jq -c '{version, test262, every, reference}' "newest/$engine/about.json" 2> /dev/null || echo null)
+            now=$(jq -nc --arg version "$version" --arg test262 "$test262" --argjson every "$every" '{version: $version, test262: $test262, every: $every, reference: true, imports: true}')
+            had=$(jq -c '{version, test262, every, reference, imports}' "newest/$engine/about.json" 2> /dev/null || echo null)
             if [ "$now" = "$had" ] && [ -z "$ENGINES" ]; then echo "$engine $version: nothing changed"; continue; fi
             echo "$engine: $had -> $now"
             engines=$(jq -c --arg engine "$engine" --argjson now "$now" --argjson trial "$trial" --slurpfile all fork/engines.json \

@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { watchMemory } from './memory.mjs';
-import sample from './sample.mjs';
+import sample, { restoreImported } from './sample.mjs';
 import { OUR_LIMIT, addTimes, startTimes } from './times.mjs';
 
 const [ engine, every, part = 0, parts = 1 ] = process.argv.slice(2);
@@ -19,12 +19,15 @@ const read = file => JSON.parse(readFileSync(file, 'utf8'));
 /** Runs the tests on disk. Answers the results. */
 const run = async (tests, env = {}) => {
   console.log(`${engine}: ${tests} tests, part ${+part + 1} of ${parts}`);
+  const imported = restoreImported();
   const [ code ] = await once(spawn('node', [ join(root, 'runner/index.js'), engine ], { stdio: 'inherit', env: { ...process.env, FYI_TIME_LIMIT: OUR_LIMIT, ...env } }), 'exit');
   if (code !== 0) process.exit(code ?? 1);
   const result = read(results);
+  for (const test of imported) delete result.passes[test];
   // the runner leaves out a file that it can't open, without a word
   const ran = Object.keys(result.passes).length;
   if (ran !== tests) throw new Error(`${engine}: ran ${ran} of ${tests} tests`);
+  writeFileSync(results, JSON.stringify(result));
   return result;
 };
 
