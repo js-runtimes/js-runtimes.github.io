@@ -1,3 +1,3 @@
-import install from '../../fork/js2-install.mjs';
+import { setup } from '../../fork/js2-variant.mjs';
 
-export default install;
+export default setup('native');

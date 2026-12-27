@@ -1,3 +1,5 @@
 .test262-fyi/
 parts/
 node_modules/
+engines/js2_linear/runtime.js
+engines/js2_native/runtime.js

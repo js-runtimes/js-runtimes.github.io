@@ -99,7 +99,7 @@ jobs:
         with:
           package_json_file: js2/package.json
       - if: startsWith(matrix.engine, 'js2_')
-        run: bash fork/build-js2.sh js2 .test262-fyi/js2.tgz
+        run: bash fork/build-js2-program.sh js2
       - if: matrix.engine == 'porffor'
         # Porffor's C needs a newer tcc than Ubuntu's
         run: |

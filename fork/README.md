@@ -69,7 +69,9 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
 - **Bun** runs a script through an indirect `eval`, so that its `var` is a global variable, and a module directly.
 - **js2** counts three times: with Wasm GC (`results.yml`, all tests), and with linear memory and as machine code
-  (`engines.yml`, the newest commit of loopdive/js2, built by `fork/js2-build.mjs`).
+  (`engines.yml`, the newest commit of loopdive/js2, compiled by `fork/js2-program.ts` with
+  the settings of the js2 executable and the same host file). It has no `$262.agent`: js2's own CI translates the agents of the
+  tests that use it, which a program of a user does not get. So about 120 tests of Atomics fail here and not there.
 - NightMonkey's and Javy's programs, and those of js2 with linear memory, run in Wasmtime. Compiling includes `wasmtime compile`.
 
 ## Real programs
