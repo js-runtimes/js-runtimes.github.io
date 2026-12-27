@@ -2,6 +2,7 @@
 import { mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { keepOutput } from './outputs.mjs';
 import { recordTimes, timed } from './times.mjs';
 import { $$ } from '../util.js';
 
@@ -20,10 +21,10 @@ export default (file, compile, run, invalid) => {
   if (compiled.error) {
     recordTimes(file, compileMs, 0);
     if (invalid?.test(compiled.stdout + compiled.stderr)) compiled.stderr += '\nSyntaxError';
-    return compiled;
+    return keepOutput(file, compiled);
   }
 
   const [ result, runMs ] = timed(() => $$(...run));
   recordTimes(file, compileMs, runMs);
-  return result; // without what the compiler printed: a warning is not an error of the test
+  return keepOutput(file, result); // without what the compiler printed: a warning is not an error of the test
 };

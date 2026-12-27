@@ -1,0 +1,97 @@
+name: why js2 fails tests
+
+# Runs the tests that js2 failed in the newest full run again, with each target, and prints what js2 says on them. The logs
+# hold the lists. Nothing is published. See fork/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      js2:
+        description: Commit or branch of loopdive/js2
+        default: main
+      targets:
+        description: Targets to run, separated by spaces
+        default: linear native
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  PAGE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      test262: ${{ steps.run.outputs.test262 }}
+      js2: ${{ steps.run.outputs.js2 }}
+      parts: ${{ steps.run.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: run
+        env:
+          JS2: ${{ inputs.js2 }}
+          TARGETS: ${{ inputs.targets }}
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors "$PAGE/data/run.json" | jq -r '"test262=\(.test262Revision)", "id=\(.runUrl | split("/") | last)"' >> "$GITHUB_OUTPUT"
+          echo "js2=$(gh api "repos/loopdive/js2/commits/$JS2" --jq .sha)" >> "$GITHUB_OUTPUT"
+          echo "parts=$(jq -nc --arg targets "$TARGETS" '[$targets | split(" ")[] | . as $target | (if . == "native" then 3 else 1 end) as $parts | range($parts) | {target: $target, part: ., parts: $parts}]')" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: part-*
+          path: parts
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - run: node fork/failures.mjs list parts js2 failed.txt
+      - uses: actions/upload-artifact@v6
+        with:
+          name: failed
+          path: failed.txt
+
+  again:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.list.outputs.parts) }}
+    name: ${{ matrix.target }} ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: tc39/test262
+          ref: ${{ needs.list.outputs.test262 }}
+          path: .test262-fyi/test262
+      - uses: actions/checkout@v5
+        with:
+          repository: loopdive/js2
+          ref: ${{ needs.list.outputs.js2 }}
+          path: js2
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: js2/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - run: bash fork/build-js2-program.sh js2
+      - if: matrix.target == 'linear'
+        run: |
+          version=$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)
+          mkdir "$RUNNER_TEMP/wasmtime"
+          curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
+          echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v7
+        with:
+          name: failed
+      - env:
+          ENGINE_VERSION: ${{ needs.list.outputs.js2 }}
+          FYI_PARALLEL_TESTS: ${{ matrix.target == 'native' && '2' || '' }}
+        run: bash fork/within-memory.sh node fork/failures.mjs run failed.txt js2_${{ matrix.target }} ${{ matrix.part }} ${{ matrix.parts }} answers.txt
