@@ -20,12 +20,15 @@ const known = {
   qjs: ['QuickJS', 'small, embeddable, in C', 'yellow'],
   boa: ['Boa', 'embeddable, in Rust', 'red'],
   kiesel: ['Kiesel', 'in Zig', 'green'],
-  porffor: ['Porffor', 'compiles ahead of time', 'violet'],
+  porffor: ['Porffor native', 'compiles to C and machine code', 'violet'],
+  porffor_wasm: ['Porffor Wasm', 'its C, compiled to WebAssembly with linear memory'],
   bun_aot: ['Bun AOT', 'bun compile, machine code'],
   nightmonkey: ['NightMonkey', 'compiles to WebAssembly, with SpiderMonkey'],
   javy: ['Javy', 'QuickJS in WebAssembly'],
-  perry: ['Perry', 'compiles to machine code'],
-  scriptc: ['scriptc', 'compiles to machine code'],
+  perry: ['Perry native', 'compiles to machine code'],
+  perry_wasm: ['Perry Wasm', 'compiles to WebAssembly for web pages'],
+  scriptc: ['scriptc native', 'compiles to machine code'],
+  scriptc_wasm: ['scriptc Wasm', 'compiles to WebAssembly with linear memory'],
   visaljs: ['visaljs', 'compiles to C'],
   maligator: ['Maligator', 'compiles to C'],
   tsn: ['tsn', 'compiles to C'],
@@ -50,7 +53,7 @@ const known = {
 
 /** More colours, darker and paler than the named ones. */
 const hue = degrees => `light-dark(oklch(48% 0.1 ${degrees}), oklch(80% 0.09 ${degrees}))`;
-const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs', 'js2_linear', 'js2_native', ...Object.keys(unscored)];
+const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs', 'js2_linear', 'js2_native', 'porffor_wasm', 'perry_wasm', 'scriptc_wasm', ...Object.keys(unscored)];
 
 const interpreter = { runs: ['engine', 'interpreter'], accepts: ['js'] };
 const jit = { runs: ['engine', 'interpreter', 'jit'], accepts: ['js'] };
@@ -67,7 +70,7 @@ const standalone = ({ runs = [] }) => (runs.includes('aot') && !runs.includes('e
 const wasmVersion = ({ output, wasm = [] }) => (output?.includes('wasm') ? (wasm.includes('gc') || wasm.includes('exceptions') ? 3 : 2) : undefined);
 
 /** What must run the modules: any host with WASI, a JavaScript engine around them, or a certain one. Not known for all. */
-const hosts = { js2: 'wasi', js2_linear: 'wasi', javy: 'wasi', nightmonkey: 'wasi', porffor: 'toolkit', perry: 'js', scriptc: 'program', ...Object.fromEntries(Object.entries(unscored).map(([id, { host }]) => [id, host])) };
+const hosts = { js2: 'wasi', js2_linear: 'wasi', javy: 'wasi', nightmonkey: 'wasi', porffor_wasm: 'toolkit', perry_wasm: 'js', scriptc_wasm: 'wasi', ...Object.fromEntries(Object.entries(unscored).map(([id, { host }]) => [id, host])) };
 /** The engine that is a part of what a compiler builds. */
 const inside = { bun_aot: 'JavaScriptCore', nightmonkey: 'SpiderMonkey', javy: 'QuickJS', chamois: 'its own', ibex: 'its own' };
 
@@ -77,20 +80,23 @@ const languages = {
 };
 
 /**
- * The groups that the filters use, after what each project says about itself. `output` starts with the
- * target that we measured, the others follow. An interpreter and a JIT compiler have no output. `wasm` holds
+ * The groups that the filters use, after what each project says about itself. A compiler has an entry for
+ * each target. An interpreter and a JIT compiler have no `output`. `wasm` holds
  * the features that Wasmtime must have for the modules that it built from our programs (tried in December 2026,
- * for scriptc after its documents).
+ * for Perry after its documents).
  */
 const groups = {
   js2: compiler(['js', 'ts'], ['wasm'], ['gc', 'exceptions']),
   js2_linear: compiler(['js', 'ts'], ['wasm'], ['linear', 'exceptions', 'simd']),
   js2_native: compiler(['js', 'ts'], ['native']),
-  porffor: compiler(['js', 'ts'], ['native', 'c', 'wasm'], ['linear', 'exceptions']),
+  porffor: compiler(['js', 'ts'], ['native', 'c']),
+  porffor_wasm: compiler(['js', 'ts'], ['wasm'], ['linear', 'exceptions']),
   bun_aot: withEngine(compiler(['js', 'ts'], ['native'])),
   nightmonkey: withEngine(compiler(['js'], ['wasm'], ['linear'])),
-  perry: compiler(['ts-subset'], ['native', 'wasm'], ['linear']),
-  scriptc: compiler(['ts-subset'], ['native', 'wasm'], ['linear']),
+  perry: compiler(['ts-subset'], ['native']),
+  perry_wasm: compiler(['ts-subset'], ['wasm'], ['linear']),
+  scriptc: compiler(['ts-subset'], ['native']),
+  scriptc_wasm: compiler(['ts-subset'], ['wasm'], ['linear']),
   visaljs: compiler(['js', 'ts'], ['native', 'c']),
   maligator: compiler(['js', 'ts'], ['native']),
   tsn: compiler(['ts-subset'], ['native', 'c']),
@@ -102,11 +108,12 @@ const groups = {
   ...Object.fromEntries(Object.entries(unscored).map(([id, { runs = ['aot'], accepts, output, wasm }]) => [id, { runs, accepts: [accepts].flat(), output, wasm }])),
 };
 
+/** The project of an engine with flags on, a tier of V8 or one of the targets of a compiler. */
+export const projectOf = id => id.replace(/_exp$/, '').replace(/_(wasm|linear|native|maglev|sparkplug|ignition)$/, '');
+
 /** Where the projects are: on GitHub or Codeberg, and on npm where that is a way to install the engine itself. */
 export const projects = {
   js2: { github: 'loopdive/js2', npm: '@loopdive/js2' },
-  js2_linear: { github: 'loopdive/js2', npm: '@loopdive/js2' },
-  js2_native: { github: 'loopdive/js2', npm: '@loopdive/js2' },
   v8: { github: 'v8/v8' },
   sm: { github: 'mozilla-firefox/firefox' },
   jsc: { github: 'WebKit/WebKit' },
@@ -129,15 +136,18 @@ export const projects = {
   chamois: { github: 'tsapeta/chamois', npm: 'chamois' },
   nightmonkey: { github: 'bytecodealliance/nightmonkey' },
   javy: { github: 'bytecodealliance/javy' },
-  ...Object.fromEntries(Object.entries(unscored).map(([id, { github, npm }]) => [id, { github, npm }])),
+  ...Object.fromEntries(Object.entries(unscored).map(([id, { github, npm }]) => [projectOf(id), { github, npm }])),
 };
+
+/** All that the page compares, without V8's tiers: they make no difference in test262. */
+export const compared = Object.keys(groups).filter(id => !id.startsWith('v8_'));
 
 /**
  * What the projects aim or claim to be compatible with, by their own documents of December 2026, whatever our results say:
  * programs with npm packages, and Node.js with its modules. For ECMAScript see `accepts`: all that take `js`.
  */
 const compatible = {
-  npm: ['bun', 'bun_aot', 'chamois', 'js2', 'js2_linear', 'js2_native', 'maligator', 'perry', 'porffor', 'scriptc', 'tsn', 'visaljs'],
+  npm: ['bun', 'bun_aot', 'chamois', 'js2', 'maligator', 'perry', 'porffor', 'scriptc', 'tsn', 'visaljs'],
   node: ['bun', 'bun_aot', 'maligator', 'perry', 'scriptc', 'tsn', 'visaljs'],
 };
 
@@ -151,20 +161,34 @@ export const byCategory = (engines, stars) => Object.entries(lists)
   .map(([key, title]) => [title, engines.filter(e => e.list === key).sort((a, b) => (stars(b.id) ?? 0) - (stars(a.id) ?? 0) || a.name.localeCompare(b.name))])
   .filter(([, some]) => some.length);
 
-/** Modes and targets of one project have the same: js2's targets, Bun with and without AOT, V8's tiers, and an engine with flags on. */
-const familyOf = id => id.replace(/_exp$/, '').replace(/^(js2|bun|v8)_.*/, '$1');
-/**
- * Gives sorted engines their places as [ engine, place ]. With `grouped`, a family stands together at the place of its best
- * one and the others have ↳ instead of a number. Engines without a value (`known`) have no place.
- */
-export const arrange = (engines, grouped, known = () => true) => {
-  const families = Map.groupBy(engines, ({ id }) => (grouped ? familyOf(id) : id));
+const isWasm = ({ groups }) => !!groups.output?.includes('wasm');
+/** Bun with and without AOT are one family, although `projects` has both. */
+const familyOf = id => projectOf(id).replace(/^bun_aot$/, 'bun');
+const placesOf = (engines, together, known) => {
+  const families = Map.groupBy(engines, ({ id }) => (together ? familyOf(id) : id));
   let place = 0;
   return [...families.values()].flatMap(([best, ...others]) => [[best, known(best) ? ++place : '–'], ...others.map(e => [e, '↳'])]);
+};
+/**
+ * Puts sorted engines into the groups that the page shows, as [ { title, places: [ engine, place ] } ]. `apart` keeps
+ * WebAssembly from the rest, with the `reference` on top of it to compare with, else there is one group without a title.
+ * With `together`, the variants of a project stand at the place of the best one and the others have ↳ instead of a number.
+ * Engines without a value (`known`) have no place.
+ */
+export const arrange = (engines, { apart, together, reference }, known = () => true) => {
+  if (!apart) return [{ places: placesOf(engines, together, known) }];
+  const compiled = engines.filter(isWasm), rest = engines.filter(e => !isWasm(e)), first = rest.find(({ id }) => id === reference);
+  return [
+    { title: 'Native', places: placesOf(rest, together, known) },
+    { title: 'WebAssembly', places: [...(first ? [[first, 'ref']] : []), ...placesOf(compiled, together, known)] },
+  ].filter(({ places }) => places.some(([, place]) => place !== 'ref'));
 };
 
 /** Engines that may fail tests because of our own setup, which we are still checking. */
 const provisional = ['js2_linear'];
+
+/** Why some that could have a score have none. */
+const reasons = { perry_wasm: 'Not tried yet, it needs the JavaScript of a web page around it' };
 
 export const describe = id => {
   const experimental = id.endsWith('_exp');
@@ -175,6 +199,6 @@ export const describe = id => {
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
     provisional: provisional.includes(base), id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    list: listOf(own), reason: unscored[base]?.reason, wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), host: hosts[base], inside: inside[base], groups: { ...own, host: hosts[base] === 'js' ? ['js'] : hosts[base] === 'wasi' ? ['wasi'] : [], standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(base)) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
+    list: listOf(own), reason: unscored[base]?.reason ?? reasons[base], wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), host: hosts[base], inside: inside[base], groups: { ...own, host: hosts[base] === 'js' ? ['js'] : hosts[base] === 'wasi' ? ['wasi'] : [], standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(projectOf(base))) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };

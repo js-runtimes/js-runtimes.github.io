@@ -67,6 +67,20 @@ export const engineCells = (engine, place, about = engine.about, more = []) => [
   el('span', { class: place === '↳' ? 'who member' : 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about }, ...more)),
 ];
 
+/** What `arrange` made, on a board: the title of each group and `row(engine, place)` for its engines. */
+export const boardOf = (groups, row) => groups.flatMap(({ title, places }) => [...(title ? [el('li', { class: 'group', text: title })] : []), ...places.map(([e, place]) => row(e, place))]);
+/** The same in a table with so many `columns` beside the names. */
+export const rowsOf = (groups, columns, row) => groups.flatMap(({ title, places }) => [
+  ...(title ? [el('tr', { class: 'group' }, el('th', { scope: 'rowgroup', text: title }), el('td', { colspan: columns }))] : []), ...places.map(([e, place]) => row(e, place))]);
+/** The same as columns, where the reference needs to stand only once: the engines and the head of the table. */
+export const columnsOf = (groups, corner) => {
+  const some = groups.map(({ title, places }) => ({ title, engines: places.filter(([, place]) => place !== 'ref').map(([e]) => e) }));
+  const engines = some.flatMap(x => x.engines);
+  return { engines, head: el('thead', {},
+    ...(some.some(x => x.title) ? [el('tr', { class: 'groups' }, el('td'), ...some.map(x => el('th', { scope: 'colgroup', colspan: x.engines.length, text: x.title })))] : []),
+    el('tr', {}, el('th', { scope: 'col', text: corner }), ...engines.map(e => el('th', { scope: 'col' }, el('span', { title: e.name }, swatch(e), e.short))))) };
+};
+
 /** 25.4K for 25,431. */
 export const compact = n => n.toLocaleString('en-US', { notation: 'compact', maximumSignificantDigits: 3 });
 export const number = n => n.toLocaleString('en-US');

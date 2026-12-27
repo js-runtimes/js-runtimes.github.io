@@ -1,6 +1,6 @@
 // Who is behind each runtime, since when, and what it is known for, after what the projects say about themselves.
 import { $, categories, compact, date, el, number } from './ui.js';
-import { byCategory, projects } from './engines.js';
+import { byCategory, projectOf, projects } from './engines.js';
 import { logo } from './logos.js';
 import { unscored } from './unscored.js';
 
@@ -23,7 +23,7 @@ const texts = {
   porffor: ['Oliver Medhurst', 'First released in July 2023', 'Compiles all of JavaScript ahead of time through C, with nothing interpreted. The C can also become WebAssembly with linear memory. It aims at small programs that start fast.', 'https://porffor.dev', 'porffor.dev'],
   bun_aot: ['Oven, started by Jarred Sumner', 'Released in December 2026, with Bun 1.5', 'Compiles a program and its npm packages to machine code. The result holds a copy of the Bun runtime, but no JIT compiler.', 'https://bun.com/1.5', 'bun.com'],
   perry: ['Skelpo and contributors', 'Public since January 2026', 'Compiles TypeScript with LLVM to programs for desktop, phone, watch and TV, with the user interface of each system, and to WebAssembly for web pages.', 'https://perryts.com', 'perryts.com'],
-  scriptc: ['Vercel Labs', 'First released in July 2026', 'Uses the types that TypeScript checked to make machine code. It reports what it can\'t compile, and can embed QuickJS for such code. Libraries can also become WebAssembly.', 'https://scriptc.dev', 'scriptc.dev'],
+  scriptc: ['Vercel Labs', 'First released in July 2026', 'Uses the types that TypeScript checked to make machine code. It reports what it can\'t compile, and can embed QuickJS for such code. Programs can also become WebAssembly.', 'https://scriptc.dev', 'scriptc.dev'],
   visaljs: ['invisal', 'First released in October 2026', 'Compiles a program and its npm packages through C to one file, without an interpreter. Servers with Express and Hono work.', 'https://github.com/invisal/visaljs', 'GitHub'],
   maligator: ['Dirk de Visser', 'First released in August 2026', 'Compiles JavaScript, and TypeScript whose types can be removed, to machine code. Parts such as eval and Intl can be left out.', 'https://maligator.ddv.tools', 'maligator.ddv.tools'],
   tsn: ['typenoon', 'Public since December 2026', 'A subset of TypeScript that is checked and compiled by a program in Rust, to small executables that start within a millisecond.', 'https://github.com/typenoon/tsn', 'GitHub'],
@@ -31,29 +31,29 @@ const texts = {
   nightmonkey: ['The Bytecode Alliance', 'Public since September 2026', 'Compiles to WebAssembly on top of SpiderMonkey, which stays in the module for what the compiler leaves out. It predicts the types without running the program.', 'https://github.com/bytecodealliance/nightmonkey', 'GitHub'],
 };
 
-for (const [id, { who, since, text, site }] of Object.entries(unscored)) texts[id] = [who, since, text, site, new URL(site).host.replace(/^www\./, '').replace('github.com', 'GitHub')];
+for (const [id, { who, since, text, site }] of Object.entries(unscored)) texts[projectOf(id)] = [who, since, text, site, new URL(site).host.replace(/^www\./, '').replace('github.com', 'GitHub')];
 
 /** GitHub's mark, a star and how many the project has, as a link to the repository. */
-const starsOf = (stars, { id, name }) => el('a', { class: 'stars', href: `https://github.com/${projects[id].github}`, title: `${number(stars)} stars of ${projects[id].github} on GitHub`, 'aria-label': `${name} on GitHub, ${number(stars)} stars` },
+const starsOf = (stars, { id, name }) => el('a', { class: 'stars', href: `https://github.com/${projects[projectOf(id)].github}`, title: `${number(stars)} stars of ${projects[projectOf(id)].github} on GitHub`, 'aria-label': `${name} on GitHub, ${number(stars)} stars` },
   el('i', { class: 'github' }), el('i', { class: 'star' }), compact(stars));
 
 const card = ({ firstCommitAt, stars }, engine) => {
-  const [who, since, highlights, address, site] = texts[engine.id];
+  const [who, since, highlights, address, site] = texts[projectOf(engine.id)];
   return el('article', {},
-    el('h4', {}, logo(engine), el('span', { text: engine.id === 'js2' ? 'js2' : engine.name }), ...(stars !== undefined && projects[engine.id]?.github ? [starsOf(stars, engine)] : [])),
+    el('h4', {}, logo(engine), el('span', { text: engine.name.replace(/ (native|Wasm.*)$/, '') }), ...(stars !== undefined && projects[projectOf(engine.id)].github ? [starsOf(stars, engine)] : [])),
     el('p', { class: 'tags' }, ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] }))),
     el('p', { text: highlights }),
     el('p', { class: 'by' }, who, el('br'), since, ...(firstCommitAt ? [el('br'), `First commit in the repository: ${date(firstCommitAt)}`] : [])),
     el('p', {}, el('a', { href: address, text: site })));
 };
 
-export const addressOf = id => (texts[id] ?? texts[id.split('_')[0]])[3];
+export const addressOf = id => texts[projectOf(id)][3];
 
 /** What the search looks through: the name, who is behind it and what it is, compiles to and is known for. */
-export const wordsOf = ({ id, name, about, groups }) => [name, about, ...(texts[id] ?? texts[id.split('_')[0]]).slice(0, 3), projects[id]?.github, ...(groups.runs ?? []).map(x => categories[x][0]), ...(groups.language ?? []), ...(groups.output ?? [])].join(' ').toLowerCase();
+export const wordsOf = ({ id, name, about, groups }) => [name, about, ...texts[projectOf(id)].slice(0, 3), projects[projectOf(id)].github, ...(groups.runs ?? []).map(x => categories[x][0]), ...(groups.language ?? []), ...(groups.output ?? [])].join(' ').toLowerCase();
 
 /** A small text about each engine that is shown. */
 export const about = state => () => {
-  const shown = state.listed().filter(({ id }) => id in texts);
+  const shown = [...Map.groupBy(state.listed(), ({ id }) => projectOf(id)).values()].map(([first]) => first); // one card for all targets
   $('about-list').replaceChildren(...byCategory(shown, state.stars).flatMap(([title, some]) => [el('h3', { text: title }), el('div', { class: 'cards' }, ...some.map(engine => card(state.project(engine.id), engine)))]));
 };

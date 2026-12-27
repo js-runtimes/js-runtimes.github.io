@@ -1,7 +1,7 @@
 // The projects behind the engines: stars, downloads and the time since the last commit, which goes on while the page is
 // open. view/projects.json is from when the page was built. GitHub tells what changed since then.
 import { el } from './ui.js';
-import { projects } from './engines.js';
+import { projectOf, projects } from './engines.js';
 
 const MINUTE = 60_000, HOUR = 60 * MINUTE, DAY = 24 * HOUR;
 /** GitHub answers without an account only 60 such questions an hour. */
@@ -17,8 +17,7 @@ const freshness = ms => (ms < HOUR ? 'now' : ms < DAY ? 'today' : ms < 30 * DAY 
 
 /** `about(id)` is what is known of an engine's project. `onchange` is called when GitHub knows something newer. */
 export const liveProjects = ({ engines }, onchange) => {
-  // an engine with flags on, a tier of V8 and another target of a compiler are the same project
-  const about = id => engines[id] ?? engines[id.split('_')[0]] ?? {};
+  const about = id => engines[projectOf(id)] ?? {};
 
   /** A dot and the time since the last commit, which refresh() keeps up to date. */
   const signal = id => {

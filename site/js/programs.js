@@ -1,6 +1,6 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
-import { $, date, el, meter, ofV8, processor, REFERENCE, segmented, shaded, size, swatch, when } from './ui.js';
-import { running } from './results.js';
+import { $, columnsOf, date, el, meter, ofV8, processor, REFERENCE, rowsOf, segmented, shaded, size, swatch, when } from './ui.js';
+import { running, speedOf } from './results.js';
 import { describe } from './engines.js';
 
 const names = {
@@ -30,19 +30,22 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   list = list.filter(x => x.program in names).sort((a, b) => order.indexOf(a.program) - order.indexOf(b.program));
   const ids = [...new Set(list.flatMap(x => Object.keys(x.engines)))];
   let chosen = (list.find(x => x.program === 'acorn') ?? list[0]).program, sortBy = 2;
+  const { speed } = speedOf({ programs: list });
   const engines = () => ids.map(describe).filter(({ id }) => state.visible(id));
 
   /** Which program works with which engine, and how long it runs. */
-  const overview = () => $('programs-overview').replaceChildren(
-    el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Running, compared with V8' }), ...engines().map(e => el('th', { scope: 'col' }, el('span', { title: e.name }, swatch(e), e.short))))),
-    el('tbody', {}, ...list.filter(x => x.program !== 'hello').map(({ program, engines: results }) => el('tr', {}, el('th', { scope: 'row', text: names[program] }),
-      ...engines().map(({ id, name }) => {
+  const overview = () => {
+    const known = e => speed(e.id) !== undefined;
+    const { engines: some, head } = columnsOf(state.arrange(engines().sort((a, b) => known(b) - known(a) || (known(a) && speed(a.id) - speed(b.id))), known), 'Running, compared with V8');
+    $('programs-overview').replaceChildren(head, el('tbody', {}, ...list.filter(x => x.program !== 'hello').map(({ program, engines: results }) => el('tr', {}, el('th', { scope: 'row', text: names[program] }),
+      ...some.map(({ id, name }) => {
         const result = results[id];
         if (!result) return el('td', { title: `${name}: not measured yet`, text: '–' });
         if (result.status !== 'right') return el('td', { class: 'no', title: `${name} ${result.status}: ${result.reason}`, text: result.status === 'wrong result' ? 'wrong' : result.status === 'fails' ? 'fails' : 'not built' });
         const ratio = running(result) / running(result.v8);
         return el('td', { ...shaded(Math.min(1, 1 / ratio)), title: `${name}: ${duration(running(result))}`, text: id === REFERENCE ? duration(running(result)) : `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}×` });
       })))));
+  };
 
   /** Everything about one program. */
   const details = () => {
@@ -53,7 +56,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
     $('programs-details').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Engine' }), ...columns.map(([title], i) => el('th', { scope: 'col', 'aria-sort': i === sortBy && 'ascending' },
         el('button', { type: 'button', title: `Lowest ${title.toLowerCase()} first`, text: title, onclick: () => { sortBy = i; details(); } }))))),
-      el('tbody', {}, ...state.arrange(shown.sort((a, b) => value(a.id) - value(b.id))).map(([e, place]) => {
+      el('tbody', {}, ...rowsOf(state.arrange(shown.sort((a, b) => value(a.id) - value(b.id)), e => results[e.id].status === 'right'), columns.length, (e, place) => {
         const result = results[e.id];
         const head = el('th', { scope: 'row', class: place === '↳' && 'member' }, el('span', { title: e.about }, swatch(e), ` ${e.name}`));
         if (result.status !== 'right') return el('tr', {}, head, el('td', { class: 'reason', colspan: columns.length }, el('b', { text: { fails: 'Fails', 'wrong result': 'Wrong result', 'does not compile': 'Does not compile' }[result.status] }), ` ${result.reason}`));

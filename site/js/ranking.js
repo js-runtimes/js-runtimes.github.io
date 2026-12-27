@@ -1,4 +1,4 @@
-import { $, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf, limitOf } from './ui.js';
+import { $, boardOf, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf, limitOf } from './ui.js';
 import { resultOf } from './results.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
@@ -43,7 +43,7 @@ export const ranking = (state, { summary, history, programs }) => {
     const rows = [...state.shown(), ...state.missing()].sort((a, b) => known(b) - known(a) || (known(a) ? (value(a) - value(b)) * (mostFirst ? -1 : 1) : 0));
     const most = Math.max(...rows.filter(known).map(value));
     heading(/^[A-Z][a-z]+ /.test(title) ? title.toLowerCase() : title, [`${note}.`]);
-    $('board').replaceChildren(...state.arrange(rows, known).map(([e, place]) => {
+    $('board').replaceChildren(...boardOf(state.arrange(rows, known), (e, place) => {
       if (!known(e)) return el('li', {}, ...engineCells(e, place), el('span', { class: 'none', text: missing }));
       const bar = el('i', { colour: e.colour });
       bar.style.width = `${(100 * value(e)) / most}%`;
@@ -62,7 +62,7 @@ export const ranking = (state, { summary, history, programs }) => {
       TEST262, ', the official test suite of the ECMAScript standard. How well it runs npm packages is measured ', el('a', { href: '#packages', text: 'separately' }), '.',
     ], `${number(scope.total)} tests · ${date(summary.generatedAt)}`);
     const missing = new Set(state.missing());
-    $('board').replaceChildren(...state.arrange([...rows, ...missing], e => !missing.has(e)).map(([e, place]) => {
+    $('board').replaceChildren(...boardOf(state.arrange([...rows, ...missing], e => !missing.has(e)), (e, place) => {
       if (missing.has(e)) {
         const last = lastResult(e.id);
         return el('li', {}, ...engineCells(e, place),
@@ -93,7 +93,6 @@ export const ranking = (state, { summary, history, programs }) => {
     state.refreshSignals();
   };
 
-  segmented($('grouping'), [[true, 'Grouped by project'], [false, 'Ungrouped']], true, state.group);
   segmented($('area'), [['all', 'Everything'], ['core', 'Without Intl and staging'], ...Object.entries(areaNames).filter(([name]) => summary.areas.some(a => a.name === name))], area, v => { area = v; draw(); });
   segmented($('measure'), [['pass', 'Conformance'], ['fail', 'Failing tests'], ...Object.entries(others).map(([key, { title }]) => [key, title])], measure, v => { measure = v; draw(); });
   return draw;

@@ -1,5 +1,5 @@
 import { $, date, drawScale, el, number, REFERENCE, segmented, share } from './ui.js';
-import { arrange, byCategory, describe, projects } from './engines.js';
+import { arrange, byCategory, compared, describe, projects } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
 import { tabs } from './tabs.js';
@@ -32,7 +32,7 @@ const data = { summary, history, programs: measured, packages: checked };
 const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
   .sort((a, b) => share(summary, b) - share(summary, a));
 /** Engines that have no results of test262 yet. */
-const planned = Object.keys(projects).filter(id => !engines.some(e => e.id === id)).map(describe);
+const planned = compared.filter(id => !engines.some(e => e.id === id)).map(describe);
 const project = liveProjects(known ?? { engines: {} }, () => drawAll());
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
@@ -41,11 +41,10 @@ const { draw: drawFilters, shows } = filters(() => [...available(), ...planned],
 /** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
 let edition = 'all';
 const editionNames = summary.editions.map(({ name }) => name);
-let grouped = true;
+const layout = { apart: true, together: false, reference: REFERENCE };
 const state = {
-  /** The places of sorted engines, by default with the targets of a project together. */
-  arrange: (some, known) => arrange(some, grouped, known),
-  group: together => { grouped = together; drawAll(); },
+  /** Sorted engines in the groups that the switches at the top ask for. */
+  arrange: (some, known) => arrange(some, layout, known),
   engines,
   shown: () => available().filter(e => e.ran && shows(e)),
   missing: () => byCategory([...available().filter(e => !e.ran), ...planned].filter(shows), state.stars).flatMap(([, some]) => some),
@@ -74,6 +73,7 @@ for (const [id, there] of Object.entries({ history: hasHistory, programs: measur
 const sections = [overview(state, data), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => sections.forEach(draw => draw());
 
+for (const id of ['apart', 'together']) $(id).onchange = ({ target }) => { layout[id] = target.checked; drawAll(); };
 $('flags').hidden = !engines.some(e => e.experimental);
 segmented($('flags'), [[false, 'Default settings'], [true, 'Also with flags on']], withFlags, v => { withFlags = v; drawFilters(); drawAll(); });
 drawAll();

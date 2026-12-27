@@ -1,5 +1,5 @@
 // How long the engines take for a test, all measured in our own runs because test262.fyi does not have it.
-import { $, el, engineCells, hideTip, number, ofV8, processor, showTip, when } from './ui.js';
+import { $, boardOf, el, engineCells, hideTip, number, ofV8, processor, showTip, when } from './ui.js';
 
 const duration = ms => (ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms >= 10 ? Math.round(ms) : ms.toFixed(1)} ms`);
 const GITHUB = 'https://github.com/tc39/test262/blob/main/test/';
@@ -16,7 +16,7 @@ export const speed = (state, { summary }) => {
     // an engine without ahead-of-time compilation has no time for that step
     const rows = state.shown().filter(e => step !== 'compile' || typical(e, step) || (!times.engines[e.id] && e.groups.runs?.includes('aot'))).sort((a, b) => (shownValue(a, step) ?? Infinity) - (shownValue(b, step) ?? Infinity));
     const most = Math.max(...rows.map(e => shownValue(e, step) ?? 0));
-    $(`speed-${step}`).replaceChildren(...state.arrange(rows, e => shownValue(e, step) !== undefined).map(([e, place]) => {
+    $(`speed-${step}`).replaceChildren(...boardOf(state.arrange(rows, e => shownValue(e, step) !== undefined), (e, place) => {
       const { [step]: value, start, files, version, measured } = times.engines[e.id] ?? {};
       const cells = engineCells(e, place, value && measured.at ? `${when(measured.at)}, ${measured.systems.map(processor).join(' and ')}${step === 'run' && start ? ', without the start of the process' : ''}` : undefined);
       if (!value) return el('li', {}, ...cells, el('span', { class: 'none', text: e.experimental ? 'Not measured with flags' : 'Not measured yet' }));

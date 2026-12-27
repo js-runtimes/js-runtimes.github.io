@@ -7,7 +7,7 @@ const HELPERS = 'Does not build the code that every test of test262 starts with'
  * `wasmVersion`: the lowest one that they run in, if the features don't tell, `reason`: why it has no score, and for the text about it `who`, `since`
  * and `text`.
  */
-export const unscored = {
+const compilers = {
   assemblyscript: { name: 'AssemblyScript', github: 'AssemblyScript/assemblyscript', npm: 'assemblyscript', accepts: 'new', host: 'program', output: ['wasm'], wasm: ['linear', 'simd', 'threads'],
     reason: 'A language of its own, the tests are not valid programs in it',
     who: 'The AssemblyScript project', since: 'Public since September 2017', text: 'A language in the style of TypeScript for WebAssembly, with types such as i32 and f64. It makes small modules and gives control over memory.', site: 'https://www.assemblyscript.org' },
@@ -68,3 +68,10 @@ export const unscored = {
     reason: 'Not tried yet',
     who: 'The NectarJS project', since: 'Before 2021', text: 'Compiles NerdLang, a part of JavaScript with additions, without a virtual machine or a garbage collector.', site: 'https://github.com/NectarJS/nectarjs' },
 };
+
+/** A compiler with WebAssembly beside other targets is two entries, because the numbers of the two can't be compared. */
+export const unscored = Object.fromEntries(Object.entries(compilers).flatMap(([id, { name, output, host, wasm, ...rest }]) => {
+  const others = output.filter(x => x !== 'wasm');
+  if (!others.length || others.length === output.length) return [[id, { name, output, host, wasm, ...rest }]];
+  return [[id, { name: `${name} native`, output: others, ...rest }], [`${id}_wasm`, { name: `${name} Wasm`, output: ['wasm'], host, wasm, ...rest }]];
+}));

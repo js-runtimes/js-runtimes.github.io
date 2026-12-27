@@ -13,17 +13,20 @@ const keepHead = box => {
   box.replaceWith(around);
   around.append(head, box);
 
-  const cells = () => [...table.querySelectorAll('thead th')];
+  const cells = () => [...table.querySelectorAll('thead tr:last-child > *')], columns = el('colgroup');
   const measure = () => {
     copy.style.width = `${table.getBoundingClientRect().width}px`;
-    const copies = copy.querySelectorAll('th');
-    cells().forEach((cell, i) => { copies[i].style.width = `${cell.getBoundingClientRect().width}px`; });
+    columns.replaceChildren(...cells().map(cell => {
+      const column = el('col');
+      column.style.width = `${cell.getBoundingClientRect().width}px`;
+      return column;
+    }));
     around.style.setProperty('--head', `${head.getBoundingClientRect().height}px`);
     head.scrollLeft = box.scrollLeft;
   };
   const sizes = new ResizeObserver(measure);
   const draw = () => {
-    copy.replaceChildren(...[...table.querySelectorAll('thead')].map(thead => thead.cloneNode(true)));
+    copy.replaceChildren(columns, ...[...table.querySelectorAll('thead')].map(thead => thead.cloneNode(true)));
     const buttons = table.querySelectorAll('thead button');
     copy.querySelectorAll('button').forEach((button, i) => { button.tabIndex = -1; button.onclick = () => buttons[i].click(); });
     sizes.disconnect();

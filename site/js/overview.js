@@ -1,10 +1,11 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
-import { $, compact, el, meter, ofV8, percent, ranIn, shaded, size, sumOf, limitOf } from './ui.js';
+import { $, compact, el, meter, ofV8, percent, ranIn, rowsOf, shaded, size, sumOf, limitOf } from './ui.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 import { shippedBy, speedOf } from './results.js';
 
-const FEW = 15;
+/** So many rows are there in all before “Show all”, and in each group as many as it gets of them. */
+const FEW = 16;
 
 export const overview = (state, { summary, programs, packages }) => {
   let sortBy = 'conformance', all = false;
@@ -27,22 +28,23 @@ export const overview = (state, { summary, programs, packages }) => {
   const draw = () => {
     const { value, more } = columns[sortBy];
     const known = e => value(e) !== undefined;
-    const places = state.arrange(state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || a.name.localeCompare(b.name)), known);
-    const shown = all ? places : places.slice(0, FEW);
+    const groups = state.arrange(state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || a.name.localeCompare(b.name)), known);
+    const few = Math.floor(FEW / groups.length), cut = all ? groups : groups.map(x => ({ ...x, places: x.places.slice(0, few) }));
+    const total = new Set(groups.flatMap(x => x.places.map(([e]) => e))).size, shown = cut.flatMap(x => x.places);
     const largest = Object.fromEntries(Object.entries(columns).map(([id, { value: of }]) => [id, Math.max(...shown.map(([e]) => of(e) ?? 0))]));
     $('overview-table').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...Object.entries(columns).map(([id, { name, title }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
         el('button', { type: 'button', title: `${title}. Sort by it.`, text: name, onclick: () => { sortBy = id; draw(); } }))))),
-      el('tbody', {}, ...shown.map(([e, place]) => el('tr', {}, el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, logo(e), el('span', {}, el('a', { href: state.address(e.id), text: e.name }), el('small', { title: e.about, text: e.about }), ...(limitsOf(e) ? [el('small', { class: 'limit', title: limitsOf(e), text: limitsOf(e) })] : [])))),
+      el('tbody', {}, ...rowsOf(cut, Object.keys(columns).length, (e, place) => el('tr', {}, el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, logo(e), el('span', {}, el('a', { href: state.address(e.id), text: e.name }), el('small', { title: e.about, text: place === 'ref' ? 'the reference, not WebAssembly' : e.about }), ...(limitsOf(e) ? [el('small', { class: 'limit', title: limitsOf(e), text: limitsOf(e) })] : [])))),
         ...Object.entries(columns).map(([id, column]) => {
           const x = column.value(e);
           if (x === undefined) return el('td', { class: 'unknown', title: e.reason ?? 'Not measured yet', text: column.note?.(e) || '–' });
           const note = column.note?.(e);
           return column.part ? el('td', shaded(column.part(x)), column.text(x), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, column.text(x), meter(x / largest[id]));
         })))));
-    if (!places.length) $('overview-table').replaceChildren(el('caption', { text: 'No runtime fits to all of this. “Start again” takes back the search and the filters.' }));
-    $('overview-more').hidden = places.length <= FEW;
-    $('overview-more').textContent = all ? 'Show fewer' : `Show all ${places.length}`;
+    if (!total) $('overview-table').replaceChildren(el('caption', { text: 'No runtime fits to all of this. “Start again” takes back the search and the filters.' }));
+    $('overview-more').hidden = groups.every(x => x.places.length <= few);
+    $('overview-more').textContent = all ? 'Show fewer' : `Show all ${total}`;
   };
   $('overview-more').onclick = () => { all = !all; draw(); };
   return draw;

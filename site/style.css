@@ -101,6 +101,8 @@ details.asks summary { padding: 11px 0 }
 .bar-top p { flex: none; color: var(--soft); font-size: 14px }
 #reset { margin-left: 8px; text-decoration: underline; text-underline-offset: 3px; color: var(--ink) }
 .bar-top ~ section { padding-top: 40px }
+.layout { gap: 0 26px; margin-top: 14px; padding: 0 var(--gutter) }
+.layout + section { padding-top: 14px }
 .seg a { flex: none; padding: 8px 14px; border-right: 1px solid var(--line); color: var(--soft); font-size: 14px; text-decoration: none }
 nav.seg { margin-top: 18px }
 .seg a:last-child { border-right: 0 }
@@ -222,6 +224,8 @@ p.lead + .headed { margin-top: 16px }
 .matrix th.explained small { white-space: normal }
 .matrix .group th { background: var(--raise); font-weight: 500 }
 .matrix .group td { background: var(--raise) }
+.board .group { display: block; min-height: 0; padding-block: 9px; background: var(--raise); font-weight: 500 }
+.matrix .groups th { border-left: 1px solid var(--edge); color: var(--ink); font-weight: 500 }
 .shaded { --shade: var(--pass); background: color-mix(in oklab, var(--shade) calc(14% + 44% * var(--part)), var(--panel)) }
 .shaded.fair { --shade: light-dark(#f0c000, #c4a000) }
 .shaded.poor { --shade: var(--fail) }

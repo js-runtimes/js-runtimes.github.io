@@ -1,5 +1,5 @@
 // Which of the most downloaded npm packages work with each engine: view/packages.json, from fork/npm.
-import { $, date, el, engineCells, shaded, swatch } from './ui.js';
+import { $, boardOf, columnsOf, date, el, engineCells, shaded } from './ui.js';
 import { describe } from './engines.js';
 
 const marks = { works: '✓', wrong: 'wrong', fails: 'fails', 'not built': 'not built' };
@@ -10,14 +10,14 @@ export const packages = (state, { packages: { packages: list, engines: results, 
 
   $('packages-note').textContent = `${list.length} packages · newest results of ${date(generatedAt)}`;
   return () => {
-    const places = state.arrange(ranked.filter(({ id }) => state.visible(id))), engines = places.map(([e]) => e);
-    $('packages-board').replaceChildren(...places.map(([e, place]) => {
+    const groups = state.arrange(ranked.filter(({ id }) => state.visible(id))), { engines, head } = columnsOf(groups, 'Package, most downloaded first');
+    $('packages-board').replaceChildren(...boardOf(groups, (e, place) => {
       const bar = el('i', { colour: e.colour });
       bar.style.width = `${(100 * e.works) / list.length}%`;
       return el('li', {}, ...engineCells(e, place), el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: e.works }, el('small', { text: `of ${list.length}` })));
     }));
     $('packages-table').replaceChildren(
-      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Package, most downloaded first' }), ...engines.map(e => el('th', { scope: 'col' }, el('span', { title: e.name }, swatch(e), e.short))))),
+      head,
       el('tbody', {}, ...list.map(({ name, version }) => el('tr', {}, el('th', { scope: 'row' }, el('a', { href: `https://www.npmjs.com/package/${name}`, text: name }), el('small', { text: version })),
         ...engines.map(e => {
           const [status, reason] = results[e.id].results[name] ?? [];

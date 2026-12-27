@@ -1,5 +1,5 @@
 // What a program can count on with each engine: the programs feature-* of view/packages.json, from fork/features.
-import { $, date, el, shaded, swatch } from './ui.js';
+import { $, columnsOf, date, el, shaded } from './ui.js';
 import { describe } from './engines.js';
 
 /** By group: [ program, name, what it means for a program ]. */
@@ -45,9 +45,9 @@ export const features = (state, { packages: { engines: results } }) => {
   $('features-note').textContent = `Newest results of ${date(Math.max(...measured.map(id => results[id].measuredAt)))}`;
   return () => {
     const count = id => all.filter(feature => has(id, feature)).length;
-    const engines = state.arrange(measured.filter(id => state.visible(id)).sort((a, b) => count(b) - count(a)).map(describe)).map(([e]) => e);
+    const { engines, head } = columnsOf(state.arrange(measured.filter(id => state.visible(id)).sort((a, b) => count(b) - count(a)).map(describe)), 'Feature');
     $('features-table').replaceChildren(
-      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Feature' }), ...engines.map(e => el('th', { scope: 'col' }, el('span', { title: e.name }, swatch(e), e.short))))),
+      head,
       el('tbody', {}, ...Object.entries(groups).flatMap(([title, list]) => [
         el('tr', { class: 'group' }, el('th', { scope: 'rowgroup', text: title }), el('td', { colspan: engines.length })),
         ...list.map(feature => el('tr', {}, el('th', { scope: 'row', class: 'explained' }, feature[1], el('small', { text: feature[2] })), ...engines.map(e => {
