@@ -13,8 +13,10 @@ const generatedAt = Date.now();
 
 const engines = existsSync(file) ? json(file).engines : {};
 for (const folder of readdirSync(checked)) {
-  const name = folder.replace('checked-', ''), results = join(checked, folder, 'results.json');
-  if (!existsSync(results)) continue; // the engine can't be installed now, its older results stay
-  engines[name] = { version: json(join(checked, folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt: generatedAt, runUrl, results: json(results) };
+  // without results the engine can't be installed now, and its older ones stay
+  for (const found of readdirSync(join(checked, folder))) {
+    const [ , name ] = /^results-(.+)\.json$/.exec(found) ?? [];
+    if (name) engines[name] = { version: json(join(checked, folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt: generatedAt, runUrl, results: json(join(checked, folder, found)) };
+  }
 }
 writeFileSync(file, JSON.stringify({ generatedAt, packages: Object.keys(uses).map(name => ({ name, version: dependencies[name] })), engines }));

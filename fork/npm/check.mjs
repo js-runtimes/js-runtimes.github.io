@@ -1,15 +1,16 @@
-// Runs the programs of bundle.mjs with one engine and compares what they print with Node's answers. In .test262-fyi:
-//   node ../fork/npm/check.mjs <folder with the bundles> <results.json> <engine> [package ...]
+// Runs the programs of bundle.mjs with an engine and compares what they print with Node's answers. In .test262-fyi:
+//   node ../fork/npm/check.mjs <folder with the bundles> <folder for the results> <engine[,engine ...]> [package ...]
+// Several engines are the targets of js2, which are built together. Each gets a file results-<engine>.json.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import engines from '../bench/engines.mjs';
+import engines, { js2Together } from '../bench/engines.mjs';
 
 const COMPILE_SECONDS = 300, RUN_SECONDS = 20, MEMORY_RUN_SECONDS = 60;
 
-const [ bundles, resultsFile, engine, ...wanted ] = process.argv.slice(2);
-const { compile, run: start } = engines[engine];
+const [ bundles, resultsFolder, engineList, ...wanted ] = process.argv.slice(2);
+const checked = engineList.split(',');
 const folder = mkdtempSync(join(tmpdir(), 'npm-'));
 const peak = join(folder, 'peak');
 if (spawnSync('cc', [ '-O2', '-o', peak, join(import.meta.dirname, '../bench/peak.c') ], { stdio: 'inherit' }).status !== 0) throw new Error('no C compiler');
@@ -30,9 +31,10 @@ const reason = ({ timeout, code, signal, output, errors }, seconds) => {
   return line?.replaceAll(/(\/[\w.@-]+)+\//g, '').slice(0, 200) || `ended with ${signal ?? `code ${code}`}`;
 };
 
-const check = async name => {
-  const source = resolve(bundles, `${name}.js`), program = join(folder, name);
-  if (compile) {
+const check = async (name, engine) => {
+  const { compile, run: start } = engines[engine];
+  const source = resolve(bundles, `${name}.js`), program = join(folder, `${name}-${engine}`);
+  if (compile && !existsSync(program)) {
     const compiled = await run(compile(source, program), COMPILE_SECONDS);
     if (compiled.code !== 0 || !existsSync(program)) return [ 'not built', reason(compiled, COMPILE_SECONDS) ];
   }
@@ -50,13 +52,19 @@ const check = async name => {
 };
 
 const names = wanted.length ? wanted : readdirSync(bundles).filter(x => x.endsWith('.answer')).map(x => x.replace('.answer', ''));
-const results = {}, queue = [ ...names ];
+const results = Object.fromEntries(checked.map(engine => [ engine, {} ])), queue = [ ...names ];
 await Promise.all(cpus().slice(1).map(async () => {
   for (let name; (name = queue.shift());) {
-    results[name] = await check(name);
-    console.log(engine, name, ...results[name]);
+    // where this fails, each target is built alone, which tells what is wrong with it
+    if (checked.length > 1) await run(js2Together(resolve(bundles, `${name}.js`), join(folder, name)), COMPILE_SECONDS * checked.length);
+    for (const engine of checked) {
+      results[engine][name] = await check(name, engine);
+      console.log(engine, name, ...results[engine][name]);
+    }
   }
 }));
 rmSync(folder, { recursive: true, force: true });
-writeFileSync(resultsFile, JSON.stringify(results));
-console.log(engine, Object.values(results).filter(([ status ]) => status === 'works').length, 'of', names.length, 'work');
+for (const engine of checked) {
+  writeFileSync(join(resultsFolder, `results-${engine}.json`), JSON.stringify(results[engine]));
+  console.log(engine, Object.values(results[engine]).filter(([ status ]) => status === 'works').length, 'of', names.length, 'work');
+}

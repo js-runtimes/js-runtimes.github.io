@@ -1,6 +1,7 @@
-// Compiles a program with js2: node js2-build.mjs <gc, linear or native> <source> <program> [option of js2 ...]
+// Compiles a program with js2: node js2-build.mjs <gc, linear, native or all> <source> <program> [option of js2 ...]
 // js2 is its npm package in .test262-fyi/tools/js2. `gc` and `linear` make a .wasm file beside the program, and from it
-// the program for Wasmtime.
+// the program for Wasmtime. `all` makes the three of them in one compilation: <program>-js2, <program>-js2_linear and
+// <program>-js2_native.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -29,7 +30,17 @@ const buildLinear = async () => {
   writeFileSync(`${program}.wasm`, binary);
 };
 
-if (target === 'native') {
+/** Turns `<program>.wasm` into machine code. */
+const forWasmtime = program => step('wasmtime', [ 'compile', `${program}.wasm`, '-o', program ]);
+
+if (target === 'all') {
+  build('--target', 'wasi', '-O', '--beside-linear', '--beside-native');
+  renameSync(join(folder, name), `${program}-js2_native`);
+  for (const [ made, engine ] of [ [ `${name}.wasm`, 'js2' ], [ `${name}.linear.wasm`, 'js2_linear' ] ]) {
+    renameSync(join(folder, made), `${program}-${engine}.wasm`);
+    forWasmtime(`${program}-${engine}`);
+  }
+} else if (target === 'native') {
   build('--native', '-O');
   if (name !== basename(program)) renameSync(join(folder, name), program);
 } else {
@@ -38,5 +49,5 @@ if (target === 'native') {
     build('--target', 'wasi', '-O');
     renameSync(join(folder, `${name}.wasm`), `${program}.wasm`);
   }
-  step('wasmtime', [ 'compile', `${program}.wasm`, '-o', program ]);
+  forWasmtime(program);
 }

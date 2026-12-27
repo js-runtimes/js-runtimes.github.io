@@ -13,6 +13,9 @@ const v8 = (...flags) => ({ runtime: [ 'v8/d8', 'v8/icudtl.dat', 'v8/snapshot_bl
 
 const js2 = target => (source, program) => [ 'node', join(import.meta.dirname, '../js2-build.mjs'), target, source, program ];
 
+/** Builds a program for all targets of js2 in one compilation, each into `<program>-<engine>`. */
+export const js2Together = js2('all');
+
 /** The engine that has to be installed: the tiers of V8 and the targets of js2 are one program each. */
 export const installedAs = name => /^(v8|js2)_/.exec(name)?.[1] ?? name;
 

@@ -85,7 +85,7 @@ highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a t
 `fork/npm/uses.mjs` has a short program for each of the 50 most downloaded packages. `fork/npm/bundle.mjs` puts each
 into one file with its package and stand-ins for the parts of Node.js that it loads (`fork/npm/node`), and writes down
 what Node prints for it. `.github/workflows/packages.yml` lets every engine that changed run all of them once a day
-(`fork/npm/check.mjs`): a package works if the engine prints the same. "Run workflow" with names of engines runs those
+(`fork/npm/check.mjs`): a package works if the engine prints the same. js2 compiles each once for its three targets. "Run workflow" with names of engines runs those
 again, as a trial if you tick that. The same run tries `fork/features`: small programs that print `result true` if the
 engine has a feature. One that starts with `// memory below 300 MB` shows by its peak memory whether objects are freed.
 Their names and texts are in `site/js/features.js`. To take a newer version of a package, change `fork/npm/package.json`.
