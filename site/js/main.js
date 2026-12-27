@@ -82,7 +82,7 @@ const state = {
   /** Whether the lists of the best and the ranking show each compiler only once. */
   onlyBest: () => layout.onlyBest,
   /** Sorted engines in the groups that the switches at the top ask for. */
-  arrange: (some, known) => arrange(some, { ...layout, top: sideNow() === 'wasm' && 'WebAssembly' }, known),
+  arrange: (some, known) => arrange(some, { ...layout, leads: sideNow() === 'wasm' && 'WebAssembly' }, known),
   /** Those of the side that is shown, and V8, which both are compared with. */
   ofSide: some => { const now = sideNow(); return some.filter(e => isOn(e, now)); },
   /** Sorted engines of one side as one list, whatever the groups of the tables are, with each compiler once if the switch says so. */
