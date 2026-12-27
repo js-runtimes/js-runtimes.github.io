@@ -1,6 +1,6 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
 import { $, el, hideTip, showTip, setAddress, svg } from './ui.js';
-import { fairValue, nameWithRuns } from './columns.js';
+import { anyValue, fairValue, nameWithRuns } from './columns.js';
 import { KINDS, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
 import { space } from './space.js';
@@ -8,13 +8,17 @@ import { onePerCompiler } from './variants.js';
 
 const HEIGHT = 440;
 
-/** From a value to a place between 0 and 1, where 1 is best, for the values that are there. */
+/** From a value to a place between 0 and 1, where 1 is best: from the smallest to the largest value that is there, or for a `whole` from 0 to 1. */
 const axisOf = ({ scale, more, ...column }, values) => {
   const f = scale.log ? Math.log10 : Number;
-  let low = Math.min(...values.map(f)), high = Math.max(...values.map(f));
-  const room = Math.max((high - low) * 0.06, 0.02);
-  low -= room;
-  high += room;
+  let low = 0, high = 1;
+  if (!scale.whole) {
+    low = Math.min(...values.map(f));
+    high = Math.max(...values.map(f));
+    const room = Math.max((high - low) * 0.06, 0.02);
+    low -= room;
+    high += room;
+  }
   const place = x => { const at = (f(x) - low) / (high - low); return more ? at : 1 - at; };
   return { name: nameWithRuns(column), short: column.name, place, ticks: scale.ticks.filter(x => x > 0 || !scale.log).map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
 };
@@ -27,11 +31,14 @@ export const dots = (state, columns) => {
   const turns = on => { $('dots-turn').textContent = on ? 'Stop' : 'Turn'; $('dots-turn').onclick = () => { turns(!on); solid.run(!on); }; };
   const solid = space($('dots'), () => { turns(false); solid.run(false); });
 
+  /** Whether one of the values can't be compared with those of the others, such as a speed from fewer programs. */
+  const isPartial = (e, used) => used.some(column => fairValue(column, e) === undefined);
+
   /** The node of a runtime, to which the charts add how it looks. */
   const dotOf = (e, used, on) => {
-    const texts = [...new Set(used)].map(column => { const text = column.text(column.value(e), e); return `${column.name}: ${text.textContent ?? text}`; });
+    const texts = [...new Set(used)].map(column => { const text = column.text(column.value(e), e); return `${column.name}: ${[text.textContent ?? text, column.note?.(e)].filter(Boolean).join(', ')}`; });
     const pick = () => { hideTip(); state.pick(e.id); };
-    const dot = svg('g', { class: `dot${on ? ' on' : ''}`, tabindex: 0, role: 'button', 'aria-pressed': on, 'aria-label': `${e.name}. ${texts.join('. ')}`, style: `--c: ${KINDS[kindOf(e)][1]}` });
+    const dot = svg('g', { class: `dot${on ? ' on' : ''}${isPartial(e, used) ? ' partial' : ''}`, tabindex: 0, role: 'button', 'aria-pressed': on, 'aria-label': `${e.name}. ${texts.join('. ')}`, style: `--c: ${KINDS[kindOf(e)][1]}` });
     dot.addEventListener('pointermove', event => showTip(event, el('strong', { text: e.name }), ...texts.map(text => el('p', { text }))));
     dot.addEventListener('pointerleave', hideTip);
     dot.addEventListener('click', pick);
@@ -43,7 +50,7 @@ export const dots = (state, columns) => {
     const width = $('dots').clientWidth;
     if (!width) return; // another part of the page is open
     const used = ['x', 'y', ...(flat ? [] : ['z'])].map(id => columns[axes[id]]), picked = state.picked();
-    const known = state.ofSide(state.listed()).map(e => ({ e, values: used.map(column => fairValue(column, e)) }));
+    const known = state.ofSide(state.listed()).map(e => ({ e, values: used.map(column => anyValue(column, e)) }));
     const { true: complete = [], false: incomplete = [] } = Object.groupBy(known, ({ values }) => !values.includes(undefined));
     // the target that is better by more of the measures, and if that is a draw, by the one upwards
     const lead = (a, b, i) => Math.sign(a.values[i] - b.values[i]) * (used[i].more ? 1 : -1);
@@ -55,12 +62,16 @@ export const dots = (state, columns) => {
     size(HEIGHT);
     for (const id of ['dots-deep', 'dots-turn', 'dots-hint']) $(id).hidden = flat;
     $('dots-flat').textContent = flat ? '3D' : 'Flat';
-    $('dots-note').replaceChildren(...(left.length ? [el('details', {}, el('summary', { text: `${left.length} runtimes are not in it` }), `A number is not there yet or can't be compared: ${left.map(({ e }) => e.name).sort((a, b) => a.localeCompare(b)).join(', ')}.`)] : []));
+    $('dots-partial').hidden = !shown.some(({ e }) => isPartial(e, used));
+    // every runtime that has no place in the chart, by what it lacks
+    const lacks = ({ values }) => [...new Set(used.filter((_, i) => values[i] === undefined).map(({ name }) => name))].join(', ');
+    $('dots-note').replaceChildren(...(left.length ? [el('p', { text: `${left.length} runtimes have no place in it, because a number is missing:` }), el('ul', {}, ...[...Map.groupBy(left, lacks)].sort(([, a], [, b]) => a.length - b.length)
+      .map(([names, some]) => el('li', {}, el('b', { text: `Without ${names}: ` }), some.map(({ e }) => e.name).sort((a, b) => a.localeCompare(b)).join(', '))))] : []));
     if (flat || !shown.length) solid.stop();
     if (!shown.length) return $('dots').replaceChildren(svg('text', { x: width / 2, y: HEIGHT / 2, 'text-anchor': 'middle' }, 'No runtime that fits has all these numbers.'));
 
     const scales = used.map((column, i) => axisOf(column, shown.map(({ values }) => values[i])));
-    const points = shown.map(({ e, values }) => { const on = picked.includes(e.id); return { e, on, at: values.map((x, i) => scales[i].place(x)), dot: dotOf(e, used, on), colour: KINDS[kindOf(e)][1] }; });
+    const points = shown.map(({ e, values }) => { const on = picked.includes(e.id); return { e, on, at: values.map((x, i) => scales[i].place(x)), dot: dotOf(e, used, on), partial: isPartial(e, used), colour: KINDS[kindOf(e)][1] }; });
     if (flat) drawFlat($('dots'), points, scales, width, HEIGHT);
     else size(solid.draw(points, scales, Object.values(KINDS).map(([, colour]) => colour), width));
   };

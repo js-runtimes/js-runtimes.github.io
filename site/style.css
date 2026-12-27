@@ -184,6 +184,10 @@ i.sw.exp { background: none }
 .top > button { margin-top: auto; padding-top: 8px }
 .dots { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 26px }
 .dots > svg { grid-area: 1 / 2 / 3 / 3 }
+.dots > #dots-note { grid-area: 3 / 1 / 4 / 3; max-width: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line) }
+#dots-note:empty { display: none }
+#dots-note ul { margin: 6px 0 0; padding: 0; list-style: none }
+#dots-note b { font-weight: 500; color: var(--ink) }
 .setting { display: grid; gap: 14px; align-content: start }
 .setting .axes { flex-direction: column }
 .setting .axes label { flex: none }
@@ -212,6 +216,7 @@ figure svg { display: block; width: 100%; overflow: visible; font: 13px var(--sa
 .picked { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 9px; background: var(--panel) }
 .picked:hover { border-color: var(--ink) }
 .key { flex: none; display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 50%; background: var(--c) }
+.key.hollow { background: none; border: 2.5px solid var(--soft) }
 .picked .key { margin: 0 }
 figure .grid { stroke: var(--line); fill: none }
 figure .axis { fill: var(--ink); font-weight: 500 }
@@ -219,6 +224,7 @@ figure .axis { fill: var(--ink); font-weight: 500 }
 #triangle circle { fill: var(--c); stroke: var(--bg); stroke-width: 2 }
 #dots .dot { cursor: pointer; outline: 0 }
 #dots .dot circle.seen { fill: var(--c); stroke: var(--panel); stroke-width: 1.5 }
+#dots .dot.partial circle.seen { fill: var(--panel); stroke: var(--c); stroke-width: 3 }
 #dots .dot.on circle.seen { stroke: var(--ink); stroke-width: 2.5 }
 #dots .dot:is(:hover, :focus-visible) circle.seen { stroke: var(--ink) }
 #dots { touch-action: pan-y; user-select: none }
@@ -489,7 +495,8 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   h2 { font-size: 29px }
   .sides, .dots { grid-template-columns: minmax(0, 1fr) }
   .dots { grid-template-rows: none }
-  .dots > svg { grid-area: auto }
+  .dots > :is(svg, #dots-note) { grid-area: auto }
+  .dots > #dots-note { order: 1 }
   .setting .axes { flex-direction: row }
   .setting .axes label { flex: 1 1 230px }
   .switch .check { margin-left: 0 }
