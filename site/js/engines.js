@@ -2,7 +2,7 @@
 // no longer tested are gray. An _exp engine is its base engine with experimental flags.
 import { unscored } from './unscored.js';
 
-const targets = { native: 'machine code', wasm: 'WebAssembly', net: '.NET' };
+const targets = { native: 'machine code', wasm: 'WebAssembly', net: '.NET', c: 'C', cpp: 'C++' };
 
 const abbreviations = { sm: 'SM', jsc: 'JSC', v8_maglev: 'Maglev', v8_sparkplug: 'Sparkplug', v8_ignition: 'Ignition' };
 
@@ -169,19 +169,28 @@ const placesOf = (engines, together, known) => {
   let place = 0;
   return [...families.values()].flatMap(([best, ...others]) => [[best, known(best) ? ++place : '–'], ...others.map(e => [e, '↳'])]);
 };
+/** The name without the target. */
+export const projectName = ({ name }) => name.replace(/ (native|Wasm.*)$/, '');
+
+/** The groups of the page, by what a runtime takes and what comes out: [ title, whether an engine belongs to it ]. */
+const takes = (e, language) => !!e.groups.accepts?.some(x => x.startsWith(language));
+const sections = [
+  ['Runs JavaScript', e => takes(e, 'js')],
+  ['Runs only TypeScript, or a part of it', e => !takes(e, 'js') && takes(e, 'ts')],
+  ['A language of its own', e => takes(e, 'new')],
+].flatMap(([title, fits]) => [[`${title} · native`, e => fits(e) && !isWasm(e)], [`${title} · WebAssembly`, e => fits(e) && isWasm(e)]]);
 /**
- * Puts sorted engines into the groups that the page shows, as [ { title, places: [ engine, place ] } ]. `apart` keeps
- * WebAssembly from the rest, with the `reference` on top of it to compare with, else there is one group without a title.
- * With `together`, the variants of a project stand at the place of the best one and the others have ↳ instead of a number.
- * Engines without a value (`known`) have no place.
+ * Puts sorted engines into the groups that the page shows, as [ { title, places: [ engine, place ] } ]. `apart` divides them
+ * by `sections`, where the `reference` also stands on top of what else runs JavaScript, to compare with. Else there is one
+ * group without a title. With `together`, the variants of a project stand at the place of the best one and the others
+ * have ↳ instead of a number. Engines without a value (`known`) have no place.
  */
 export const arrange = (engines, { apart, together, reference }, known = () => true) => {
   if (!apart) return [{ places: placesOf(engines, together, known) }];
-  const compiled = engines.filter(isWasm), rest = engines.filter(e => !isWasm(e)), first = rest.find(({ id }) => id === reference);
-  return [
-    { title: 'Native', places: placesOf(rest, together, known) },
-    { title: 'WebAssembly', places: [...(first ? [[first, 'ref']] : []), ...placesOf(compiled, together, known)] },
-  ].filter(({ places }) => places.some(([, place]) => place !== 'ref'));
+  const first = engines.find(({ id }) => id === reference);
+  return sections.map(([title, fits], i) => ({ title, places: placesOf(engines.filter(fits), together, known), withReference: i === 1 }))
+    .filter(({ places }) => places.length)
+    .map(({ title, places, withReference }) => ({ title, places: [...(withReference && first ? [[first, 'ref']] : []), ...places] }));
 };
 
 /** Engines that may fail tests because of our own setup, which we are still checking. */
@@ -196,9 +205,12 @@ export const describe = id => {
   const [name, about, colour] = known[base] ?? [id, ''], own = groups[base] ?? {};
   // neighbours in the list get hues that are far apart
   const other = others.indexOf(base), hues = other * 137.5;
+  const aims = unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(projectOf(base)));
   const flagged = text => (experimental ? `${text} + flags` : text);
   return {
+    // results with JavaScript say nothing about a language that does not claim to run it
+    runsJavaScript: takes({ groups: own }, 'js') || aims.includes('npm'),
     provisional: provisional.includes(base), id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
-    list: listOf(own), reason: unscored[base]?.reason ?? reasons[base], wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), host: hosts[base], inside: inside[base], groups: { ...own, host: hosts[base] === 'js' ? ['js'] : hosts[base] === 'wasi' ? ['wasi'] : [], standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: unscored[base]?.compatible ?? Object.keys(compatible).filter(x => compatible[x].includes(projectOf(base))) }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
+    list: listOf(own), reason: unscored[base]?.reason ?? reasons[base], wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), host: hosts[base], inside: inside[base], groups: { ...own, host: hosts[base] === 'js' ? ['js'] : hosts[base] === 'wasi' ? ['wasi'] : [], standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: aims }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };

@@ -54,14 +54,14 @@ export const ranking = (state, { summary, history, programs }) => {
 
   const drawTests = () => {
     const scope = sumOf(summary.parts.filter(part => state.inEdition(part.edition) && (area === 'all' || (area === 'core' ? CORE.includes(part.area) : part.area === area))));
-    const rows = state.shown().sort((a, b) => share(scope, b) - share(scope, a));
+    const rows = state.shown().filter(e => e.runsJavaScript).sort((a, b) => share(scope, b) - share(scope, a));
     const sampled = e => ranIn(scope, e) < scope.total;
     const most = Math.max(...rows.filter(e => !sampled(e)).map(e => scope.total - scope.pass[e.index]));
     heading(measure === 'pass' ? 'ECMAScript conformance' : 'failing tests', [
       measure === 'pass' ? 'How completely a runtime implements the language: the share of tests that it passes in ' : 'What a runtime still lacks of the language: the number of tests that it fails in ',
-      TEST262, ', the official test suite of the ECMAScript standard. How well it runs npm packages is measured ', el('a', { href: '#packages', text: 'separately' }), '.',
+      TEST262, ', the official test suite of the ECMAScript standard. How well it runs npm packages is measured ', el('a', { href: '#packages', text: 'separately' }), '. Languages that do not claim to run JavaScript are left out.',
     ], `${number(scope.total)} tests · ${date(summary.generatedAt)}`);
-    const missing = new Set(state.missing());
+    const missing = new Set(state.missing().filter(e => e.runsJavaScript));
     $('board').replaceChildren(...boardOf(state.arrange([...rows, ...missing], e => !missing.has(e)), (e, place) => {
       if (missing.has(e)) {
         const last = lastResult(e.id);

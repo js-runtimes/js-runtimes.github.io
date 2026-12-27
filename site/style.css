@@ -225,6 +225,8 @@ p.lead + .headed { margin-top: 16px }
 .matrix .group th { background: var(--raise); font-weight: 500 }
 .matrix .group td { background: var(--raise) }
 .board .group { display: block; min-height: 0; padding-block: 9px; background: var(--raise); font-weight: 500 }
+.matrix .takes { font-family: var(--sans); font-size: 13px; white-space: nowrap }
+.matrix .takes span { display: block }
 .matrix .groups th { border-left: 1px solid var(--edge); color: var(--ink); font-weight: 500 }
 .shaded { --shade: var(--pass); background: color-mix(in oklab, var(--shade) calc(14% + 44% * var(--part)), var(--panel)) }
 .shaded.fair { --shade: light-dark(#f0c000, #c4a000) }
