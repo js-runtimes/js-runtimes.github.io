@@ -1,0 +1,34 @@
+// The flat chart of the overview: one measure to the right, one upwards.
+import { svg } from './ui.js';
+
+const RADIUS = 8, LEFT = 74, RIGHT = 26, TOP = 26, BOTTOM = 52;
+
+/** Draws `points` of { e, at: [ x, y ], dot }, whose places are between 0 and 1, where 1 is best, on `axes` of { name, ticks: [ place, text ] }. */
+export const drawFlat = (root, points, [across, up], width, height) => {
+  const atX = place => LEFT + place * (width - LEFT - RIGHT), atY = place => height - BOTTOM - place * (height - TOP - BOTTOM);
+  const grid = [
+    ...across.ticks.filter(([place], i, all) => all.slice(0, i).every(([other]) => Math.abs(atX(other) - atX(place)) > 60)).flatMap(([place, text]) => [svg('line', { class: 'grid', x1: atX(place), x2: atX(place), y1: TOP, y2: height - BOTTOM }), svg('text', { x: atX(place), y: height - BOTTOM + 20, 'text-anchor': 'middle' }, text)]),
+    ...up.ticks.flatMap(([place, text]) => [svg('line', { class: 'grid', x1: LEFT, x2: width - RIGHT, y1: atY(place), y2: atY(place) }), svg('text', { x: LEFT - 10, y: atY(place) + 4, 'text-anchor': 'end' }, text)]),
+    svg('text', { class: 'axis', x: width - RIGHT, y: height - 8, 'text-anchor': 'end' }, `${across.name}, better to the right →`),
+    svg('text', { class: 'axis', x: 0, y: 12 }, `↑ ${up.name}`),
+  ];
+
+  // a name stands where it covers no dot and no other name, else only the pointer tells it
+  const places = points.map(point => ({ ...point, cx: atX(point.at[0]), cy: atY(point.at[1]) }));
+  const taken = places.map(({ cx, cy }) => [cx - RADIUS, cy - RADIUS, cx + RADIUS, cy + RADIUS]);
+  const label = ({ e, cx, cy }) => {
+    const w = e.name.length * 7.2 + 4;
+    for (const [left, top] of [[cx + RADIUS + 5, cy - 8], [cx - RADIUS - 5 - w, cy - 8], [cx - w / 2, cy - RADIUS - 19], [cx - w / 2, cy + RADIUS + 4]]) {
+      const box = [left, top, left + w, top + 16];
+      if (box[0] < LEFT - 20 || box[2] > width || box[3] > height - BOTTOM || taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
+      taken.push(box);
+      return [svg('text', { x: left, y: top + 13 }, e.name)];
+    }
+    return [];
+  };
+  for (const place of [...places].sort((a, b) => b.on - a.on)) {
+    const { dot, cx, cy } = place;
+    dot.append(svg('circle', { class: 'seen', cx, cy, r: RADIUS }), svg('circle', { cx, cy, r: 14, fill: 'transparent' }), ...label(place));
+  }
+  root.replaceChildren(...grid, ...places.map(({ dot }) => dot));
+};
