@@ -12,7 +12,7 @@ const lightness = bytes => Math.log(SIZES[0] / bytes) / Math.log(SIZES[0] / SIZE
 const LISTS = {
   conformance: ['Most conformant', x => ({ part: x, text: percent(x, 1), about: 'The whole ring is all tests' })],
   packages: ['Runs most npm packages', x => ({ part: x, text: percent(x, 1, 0), about: 'The whole ring is all packages' })],
-  speed: ['Fastest', x => ({ part: 1 / x / FASTEST, tick: 1 / FASTEST, text: `${Math.round(100 / x)}%`, about: `Speed as a share of V8's, which is at the mark. The whole ring is ${100 * FASTEST}%` })],
+  speed: ['Fastest', x => ({ part: x / FASTEST, tick: 1 / FASTEST, text: `${Math.round(100 * x)}%`, about: `Speed as a share of V8's, which is at the mark. The whole ring is ${100 * FASTEST}%` })],
   size: ['Smallest program', (x, v8) => ({ part: lightness(x), tick: v8 && lightness(v8), text: size(x), about: `Fuller is smaller: from ${size(SIZES[0])} to ${size(SIZES[1])}, each sixth of the ring is ten times less.${v8 ? ` V8, at the mark, has ${size(v8)}` : ''}` })],
 };
 /** What stands below the title, for the lists whose gauge has a mark. */

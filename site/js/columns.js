@@ -1,5 +1,5 @@
 // What the runtimes are compared by: the columns of the overview, which the lists of the best and the charts use, too.
-import { compact, duration, el, limitOf, ofV8, percent, REFERENCE, size, starred } from './ui.js';
+import { compact, duration, el, limitOf, percent, REFERENCE, shareOfV8, size, starred } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
 import { isPorted, speedOf } from './results.js';
@@ -21,8 +21,8 @@ export const columnsBy = (state, { programs, packages }) => {
     ...(packages && { packages: { name: 'npm packages', ofJavaScript: true, value: measures.packages, tried: e => packages.engines[e.id], text: x => `${Math.round(x * packages.packages.length)} of ${packages.packages.length}`, title: 'Of the most downloaded npm packages, those that work', more: true, scale: { ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(x * packages.packages.length)}` }, part: x => x } }),
     ...(packages && { frees: { name: 'Frees memory', ofJavaScript: true, value: e => { const x = measures.features(e); return x && x.includes('collection') + x.includes('cycles'); }, tried: e => packages.engines[e.id], text: x => ['no', 'not cycles', 'yes'][x], title: 'Whether it frees the memory of objects that are no longer used, tried with a program that makes many', more: true, part: x => x / 2 } }),
     ...(programs && {
-      ...(parts('v8') && { speed: { name: 'Speed', value: measures.speed, tried: e => ran(e.id) !== undefined, text: ofV8, title: `Time for the benchmark Octane, compared with V8 on the same machine: the geometric mean of ${parts('v8')} parts. For derivatives of TypeScript, programs of Are We Fast Yet that were ported to them`, part: x => Math.min(1, 1 / x), note: partial,
-        fair: e => (isPorted(e.id) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.5, 1, 2, 5, 10, 20, 50, 100, 200, 500], label: ofV8, edges: [100, 1] } } }),
+      ...(parts('v8') && { speed: { name: 'Speed', value: measures.speed, tried: e => ran(e.id) !== undefined, text: shareOfV8, more: true, title: `Speed at the benchmark Octane as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast: the geometric mean of ${parts('v8')} parts. For derivatives of TypeScript, programs of Are We Fast Yet that were ported to them`, part: x => Math.min(1, x), note: partial,
+        fair: e => (isPorted(e.id) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.001, .003, .01, .03, .1, .3, 1, 3], label: x => `${100 * x}%`, edges: [.01, 1] } } }),
       size: { name: 'Size', value: measures.size, tried: e => hello[e.id], text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host', scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
     }),
     stars: { name: 'GitHub stars', value: measures.stars, tried: () => true, text: starred, title: 'Stars of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6], label: compact } },

@@ -1,6 +1,6 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
-import { $, columnsOf, date, duration, el, factor, figure, meter, ofV8, processor, REFERENCE, rowsOf, segmented, rated, size, swatch, when } from './ui.js';
-import { isPorted, running, speedOf } from './results.js';
+import { $, columnsOf, date, duration, el, figure, meter, ofV8, processor, REFERENCE, rowsOf, segmented, rated, size, speedFigure, shareOfV8, swatch, when } from './ui.js';
+import { isPorted, running, speedAt, speedOf } from './results.js';
 import { describe } from './engines.js';
 
 const names = {
@@ -13,13 +13,13 @@ const order = Object.keys(names);
 const times = (value, reference) => (reference ? ofV8(value / reference) : null);
 
 /**
- * The columns of the table about one program: [ title, value to sort by, text, second line ]. Times of a run are first of
- * all relative to V8's on the same machine, because engines are measured on different days and machines.
+ * The columns of the table about one program: [ title, value to sort by, text, second line, whether more is better ].
+ * Speed and start are first of all relative to V8's on the same machine, because engines are measured on different days and machines.
  */
 const columns = [
   ['Compiling', r => r.compile, r => duration(r.compile)],
-  ['Start', r => r.start / r.v8.start, r => times(r.start, r.v8.start), r => duration(r.start)],
-  ['Running', r => (running(r.v8) ? running(r) / running(r.v8) : running(r)), r => times(running(r), running(r.v8)) ?? duration(running(r)), r => running(r.v8) && duration(running(r))],
+  ['Start time', r => r.start / r.v8.start, r => `${times(r.start, r.v8.start)}’s time`, r => duration(r.start)],
+  ['Speed', r => (running(r.v8) ? speedAt(r) : 0), r => (running(r.v8) ? shareOfV8(speedAt(r)) : '–'), r => running(r.v8) && duration(running(r)), true],
   ['Memory', r => r.memory, r => size(r.memory * 1024), r => times(r.memory, r.v8.memory)],
   ['Module', r => r.module, r => size(r.module), r => (r.compile ? `${size(r.compressed)} gzip` : 'the source itself')],
   ['Runtime beside it', r => r.runtime, r => (r.runtime ? size(r.runtime) : 'none')],
@@ -36,14 +36,13 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   /** Which program works with which engine, and how long it runs. */
   const overview = () => {
     const known = e => speed(e.id) !== undefined;
-    const { engines: some, head } = columnsOf(state.arrange(engines().sort((a, b) => known(b) - known(a) || (known(a) && speed(a.id) - speed(b.id))), known), 'Running, compared with V8');
+    const { engines: some, head } = columnsOf(state.arrange(engines().sort((a, b) => known(b) - known(a) || (known(a) && speed(b.id) - speed(a.id))), known), 'Speed, compared with V8');
     $('programs-overview').replaceChildren(head, el('tbody', {}, ...list.filter(x => x.program !== 'hello').map(({ program, engines: results }) => el('tr', {}, el('th', { scope: 'row', text: names[program] }),
       ...some.map(({ id, name }) => {
         const result = results[id];
         if (!result) return el('td', { title: isPorted(id) && !program.startsWith('awfy-') ? `There is no version of it in ${name}` : `${name}: not measured yet`, text: '–' });
         if (result.status !== 'right') return el('td', { class: 'no', title: `${name} ${result.status}: ${result.reason}`, text: result.status === 'wrong result' ? 'wrong' : result.status === 'fails' ? 'fails' : 'not built' });
-        const ratio = running(result) / running(result.v8);
-        return el('td', { ...rated(Math.min(1, 1 / ratio)), title: `${name}, measured with ${processor(result.system)}` }, ...factor(ratio, duration(running(result))));
+        return el('td', { ...rated(Math.min(1, speedAt(result))), title: `${name}, measured with ${processor(result.system)}` }, ...speedFigure(speedAt(result), duration(running(result))));
       })))));
   };
 
@@ -54,10 +53,11 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
     const most = columns.map(([, number]) => Math.max(...shown.filter(e => results[e.id].status === 'right').map(e => number(results[e.id]) ?? 0)));
     const machines = shown.filter(e => results[e.id].system).map(e => processor(results[e.id].system)), often = machine => machines.filter(x => x === machine).length;
     const usual = machines.toSorted((a, b) => often(b) - often(a))[0];
-    const value = id => (results[id].status === 'right' ? columns[sortBy][1](results[id]) ?? 0 : Infinity);
+    const [, sorted, , , fromTop] = columns[sortBy];
+    const value = id => (results[id].status === 'right' ? (sorted(results[id]) ?? 0) * (fromTop ? -1 : 1) : Infinity);
     $('programs-details').replaceChildren(
-      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Engine' }), ...columns.map(([title], i) => el('th', { scope: 'col', 'aria-sort': i === sortBy && 'ascending' },
-        el('button', { type: 'button', title: `Lowest ${title.toLowerCase()} first`, text: title, onclick: () => { sortBy = i; details(); } }))))),
+      el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Engine' }), ...columns.map(([title, , , , more], i) => el('th', { scope: 'col', 'aria-sort': i === sortBy && (more ? 'descending' : 'ascending') },
+        el('button', { type: 'button', title: `${more ? 'Highest' : 'Lowest'} ${title.toLowerCase()} first`, text: title, onclick: () => { sortBy = i; details(); } }))))),
       el('tbody', {}, ...rowsOf(state.arrange(shown.sort((a, b) => value(a.id) - value(b.id)), e => results[e.id].status === 'right'), columns.length, (e, place) => {
         const result = results[e.id];
         const head = el('th', { scope: 'row', class: place === '↳' && 'member' }, el('span', { title: e.about }, swatch(e), ` ${e.name}`), ...(isPorted(e.id) ? [el('small', { text: 'its own version of the program' })] : []));
@@ -71,7 +71,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   };
 
   $('programs-note').textContent = `Our own measurement, newest results of ${date(generatedAt)}`;
-  $('programs-about').replaceChildren(`Every engine gets the same source, npm packages bundled into one file, and its result must be V8's. The exception are derivatives of TypeScript, such as AssemblyScript: they can't run JavaScript, so they run their version of the suite Are We Fast Yet, which was made to compare languages and has the same classes, methods and loops in each. An engine is measured again only when the engine or the program changed. V8 runs along on the same machine every time, and start and running are relative to that, with the times below. The times are medians of five runs. Start is the time from the start of the process to the first line of the program. Memory is the peak while it runs. `,
+  $('programs-about').replaceChildren(`Every engine gets the same source, npm packages bundled into one file, and its result must be V8's. The exception are derivatives of TypeScript, such as AssemblyScript: they can't run JavaScript, so they run their version of the suite Are We Fast Yet, which was made to compare languages and has the same classes, methods and loops in each. An engine is measured again only when the engine or the program changed. V8 runs along on the same machine every time, and speed and start time are relative to that, with the times below. The speed of V8 is 100%, and more is faster. The times are medians of five runs. Start is the time from the start of the process to the first line of the program. Memory is the peak while it runs. `,
     `A program in WebAssembly runs in Wasmtime ${wasmtime.replace('v', '')}, whose size counts as the runtime beside it; compiling includes Wasmtime's part. V8 has no separate compiling, so that column has plain times.`);
   segmented($('program'), list.map(({ program }) => [program, names[program]]), chosen, value => { chosen = value; details(); });
   return () => { overview(); details(); };

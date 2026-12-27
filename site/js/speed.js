@@ -1,5 +1,5 @@
 // How long the engines take for a test, all measured in our own runs because test262.fyi does not have it.
-import { $, boardOf, duration, el, factor, figure, engineCells, hideTip, number, processor, showTip, when } from './ui.js';
+import { $, boardOf, duration, el, engineCells, figure, hideTip, number, processor, showTip, speedFigure, when } from './ui.js';
 
 const GITHUB = 'https://github.com/tc39/test262/blob/main/test/';
 
@@ -7,13 +7,16 @@ export const speed = (state, { summary }) => {
   const { times } = summary;
   const typical = (e, step) => times.engines[e.id]?.[step]?.median;
 
-  /** What the bars show: the share of V8's time on the same machine, and for compiling, which V8 has not, the time. */
-  const shownValue = (e, step) => (step !== 'compile' && typical(e, step) !== undefined ? typical(e, step) / times.engines[e.id].v8 : typical(e, step));
+  /** What the bars show: the speed as a share of V8's on the same machine, and for compiling, which V8 has not, the time. */
+  const shownValue = (e, step) => (step !== 'compile' && typical(e, step) !== undefined ? times.engines[e.id].v8 / typical(e, step) : typical(e, step));
+
+  /** The fastest first, and at the end those without a time. */
+  const rank = (e, step) => { const x = shownValue(e, step); return x === undefined ? Infinity : step === 'compile' ? x : -x; };
 
   /** One chart for one step, with its own scale. */
   const chart = step => {
     // an engine without ahead-of-time compilation has no time for that step
-    const rows = state.shown().filter(e => step !== 'compile' || typical(e, step) || (!times.engines[e.id] && e.groups.runs?.includes('aot'))).sort((a, b) => (shownValue(a, step) ?? Infinity) - (shownValue(b, step) ?? Infinity));
+    const rows = state.shown().filter(e => step !== 'compile' || typical(e, step) || (!times.engines[e.id] && e.groups.runs?.includes('aot'))).sort((a, b) => rank(a, step) - rank(b, step));
     const most = Math.max(...rows.map(e => shownValue(e, step) ?? 0));
     $(`speed-${step}`).replaceChildren(...boardOf(state.arrange(rows, e => shownValue(e, step) !== undefined), (e, place) => {
       const { [step]: value, start, files, version, measured } = times.engines[e.id] ?? {};
@@ -25,7 +28,7 @@ export const speed = (state, { summary }) => {
         onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `Half of the tests take less than ${duration(value.median)}` }),
           el('p', { text: `${duration(value.mean)} on average, over ${number(files)} tests` }), el('p', { text: `Version ${version}` }), ...(step === 'compile' && start ? [el('p', { text: `${duration(start.median)} of it is the start of the engine` })] : [])),
         onpointerleave: hideTip,
-      }, ...cells, el('span', { class: 'bar' }, line), step !== 'compile' ? el('span', { class: 'v' }, ...factor(shownValue(e, step), duration(value.median)))
+      }, ...cells, el('span', { class: 'bar' }, line), step !== 'compile' ? el('span', { class: 'v' }, ...speedFigure(shownValue(e, step), duration(value.median)))
         : el('span', { class: 'v' }, figure(duration(value.median))));
     }));
   };

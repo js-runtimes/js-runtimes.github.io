@@ -138,8 +138,10 @@ export const when = value => new Date(value).toLocaleString('en-GB', { day: 'num
 export const size = bytes => (bytes >= 1e7 ? `${Math.round(bytes / 1e6)} MB` : bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : bytes >= 1000 ? `${Math.round(bytes / 1000)} kB` : `${bytes} B`);
 /** How many times of V8's a value is. */
 export const ofV8 = ratio => `${ratio < 0.095 ? ratio.toFixed(2) : ratio < 9.95 ? ratio.toFixed(1) : Math.round(ratio)} × V8`;
-/** The factor to V8, and `quiet` the time itself, which another machine would not repeat. */
-export const factor = (ratio, quiet) => [figure(ofV8(ratio)), el('small', { text: quiet })];
+/** A speed as a share of V8's: more is faster, and 100% is as fast as V8. */
+export const shareOfV8 = speed => `${100 * speed < 9.95 ? +(100 * speed).toPrecision(100 * speed < 0.095 ? 1 : 2) : Math.round(100 * speed)}% of V8`;
+/** The speed, and `quiet` the time itself, which another machine would not repeat. */
+export const speedFigure = (speed, quiet) => [figure(shareOfV8(speed)), el('small', { text: quiet })];
 export const duration = ms => (ms >= 10_000 ? `${Math.round(ms / 1000)} s` : ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : ms >= 10 ? `${Math.round(ms)} ms` : `${ms.toFixed(1)} ms`);
 export const processor = model => model.replace(/\(R\)|\(TM\)| CPU| \d+-Core| Processor/g, '').replace(/ @.*/, '').trim();
 

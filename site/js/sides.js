@@ -55,7 +55,7 @@ export const sides = (state, columns) => {
         return [svg('polygon', { class: 'of', points: outline(r), style }), ...corners.map((corner, i) => { const [cx, cy] = at(corner, r[i]); return svg('circle', { cx, cy, r: 5, style }); })];
       }));
     const missing = engines.filter(e => !complete(e)).map(e => e.name);
-    $('triangle-note').textContent = `${missing.length ? `Not drawn, because a number is missing: ${missing.join(', ')}. ` : ''}Further out is always better. Conformance goes from 0% in the middle to 100%. Speed goes from 100 times V8's time to V8's time or less, and size from 100 MB to 100 kB or less, both in steps of ten.`;
+    $('triangle-note').textContent = `${missing.length ? `Not drawn, because a number is missing: ${missing.join(', ')}. ` : ''}Further out is always better. Conformance goes from 0% in the middle to 100%. Speed goes from 1% of V8's to V8's or more, and size from 100 MB to 100 kB or less, both in steps of ten.`;
   };
 
   return () => {

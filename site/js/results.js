@@ -16,9 +16,11 @@ export const shippedBy = programs => e => {
 export const isPorted = id => !!describe(id).groups.accepts?.includes('new');
 
 export const running = ({ load, work }) => load + work;
+/** The speed of a right result as a share of V8's on the same machine. */
+export const speedAt = result => running(result.v8) / running(result);
 const geometricMean = values => Math.exp(values.reduce((sum, x) => sum + Math.log(x), 0) / values.length);
 /**
- * How long engines take for Octane, as times of V8's: the geometric mean over the `parts` that an engine runs, at least
+ * How fast engines are at Octane, as a share of V8's speed, so that more is faster: the geometric mean over the `parts` that an engine runs, at least
  * half of them. `time` is what they took together, in milliseconds. `ran` tells how many they are, undefined if it was not measured. A language of its own can't run Octane:
  * its number is of the suite Are We Fast Yet, which exists in such languages.
  */
@@ -27,11 +29,11 @@ export const speedOf = programs => {
   const octane = suite('octane-'), ported = suite('awfy-');
   const partsOf = id => (isPorted(id) ? ported : octane);
   const right = id => partsOf(id).map(({ program }) => resultOf(programs, program, id)).filter(Boolean);
-  const ratios = id => right(id).map(x => running(x) / running(x.v8));
+  const shares = id => right(id).map(speedAt);
   return {
     parts: id => partsOf(id).length,
-    speed: id => { const known = ratios(id); return known.length && known.length >= partsOf(id).length / 2 ? geometricMean(known) : undefined; },
+    speed: id => { const known = shares(id); return known.length && known.length >= partsOf(id).length / 2 ? geometricMean(known) : undefined; },
     time: id => right(id).reduce((sum, x) => sum + running(x), 0),
-    ran: id => (partsOf(id).some(({ engines }) => engines[id]) ? ratios(id).length : undefined),
+    ran: id => (partsOf(id).some(({ engines }) => engines[id]) ? shares(id).length : undefined),
   };
 };
