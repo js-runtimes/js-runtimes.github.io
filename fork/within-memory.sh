@@ -5,5 +5,9 @@
 set -euo pipefail
 
 megabytes=$(( $(awk '/^MemTotal/ { print $2 }' /proc/meminfo) / 1024 - 2048 ))
-exec sudo --preserve-env env "PATH=$PATH" systemd-run --scope --quiet --collect --uid="$(id -u)" --gid="$(id -g)" \
-  -p MemoryMax="${megabytes}M" -p MemorySwapMax=0 -p OOMPolicy=continue -- "$@"
+# sudo keeps no variables on GitHub's machines, so the command gets them from a file that only this user can read
+variables=$(mktemp)
+trap 'rm -f "$variables"' EXIT
+export -p > "$variables"
+sudo systemd-run --scope --quiet --collect --uid="$(id -u)" --gid="$(id -g)" \
+  -p MemoryMax="${megabytes}M" -p MemorySwapMax=0 -p OOMPolicy=continue -- bash -c '. "$0"; exec "$@"' "$variables" "$@"
