@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import sample from './sample.mjs';
-import { compareTimes, withinLimits } from './times.mjs';
+import { compareTimes } from './times.mjs';
 
 const [ partsFolder, every, about, published, sampledFolder ] = process.argv.slice(2);
 const root = join(import.meta.dirname, '..');
@@ -32,7 +32,7 @@ const joinParts = folder => {
   const results = {};
   for (const file of readdirSync(folder, { recursive: true }).filter(x => x.endsWith('.json') && !x.endsWith('about.json'))) {
     const engine = file.split('/').pop();
-    const { passes, time, times: seconds, timed, large, measured, ...meta } = json(join(folder, file));
+    const { passes, time, times: seconds, timed, large: _, measured, ...meta } = json(join(folder, file));
     if (engine === 'reference.json') {
       const beside = readdirSync(join(folder, dirname(file))).find(x => x.endsWith('.json') && x !== engine).replace('.json', '');
       Object.assign(references[beside] ??= {}, seconds);
@@ -41,9 +41,8 @@ const joinParts = folder => {
     results[engine] ??= { ...meta, passes: {}, time: 0 };
     Object.assign(results[engine].passes, passes);
     results[engine].time += time;
-    const own = times[engine.replace('.json', '')] ??= { seconds: {}, large: [], measured: [] };
+    const own = times[engine.replace('.json', '')] ??= { seconds: {}, measured: [] };
     Object.assign(own.seconds, seconds);
-    own.large.push(...large);
     if (timed) (own.timed ??= []).push(...timed);
     if (measured) own.measured.push(measured);
   }
@@ -54,8 +53,6 @@ const joinParts = folder => {
 const generate = (results, folder, run) => {
   rmSync('results', { recursive: true, force: true });
   mkdirSync('results');
-  // every engine under the same limits as at test262.fyi, although our runs go on for longer
-  results = Object.fromEntries(Object.entries(results).map(([ file, result ]) => [ file, withinLimits(result, times[file.replace('.json', '')]) ]));
   for (const [ file, result ] of Object.entries(results)) writeFileSync(join('results', file), JSON.stringify(result));
   rmSync('deploy', { recursive: true, force: true });
   // it downloads the list of features without checking the answer, which GitHub sometimes refuses

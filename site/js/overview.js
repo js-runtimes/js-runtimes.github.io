@@ -1,5 +1,5 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
-import { $, compact, el, meter, ofV8, percent, ranIn, shaded, size, sumOf, withoutLimits } from './ui.js';
+import { $, compact, el, meter, ofV8, percent, ranIn, shaded, size, sumOf, limitOf } from './ui.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 import { shippedBy, speedOf } from './results.js';
@@ -15,7 +15,7 @@ export const overview = (state, { summary, programs, packages }) => {
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better, and
    *  what makes a part of a whole out of the value, which gets a colour. Other values get a bar. */
   const columns = {
-    conformance: { name: 'Conformance', value: e => (e.ran ? scope.pass[e.index] / ranIn(scope, e) : undefined), text: x => percent(x, 1), title: 'Tests of test262 that pass within 10 seconds and 1 GB', more: true, part: x => x, note: e => e.ran && [withoutLimits(summary, e)?.text, e.provisional && 'provisional'].filter(Boolean).join(', ') },
+    conformance: { name: 'Conformance', value: e => (e.ran ? scope.pass[e.index] / ranIn(scope, e) : undefined), text: x => percent(x, 1), title: 'Tests of test262 that pass', more: true, part: x => x, note: e => e.ran && [limitOf(e), e.provisional && 'provisional'].filter(Boolean).join(', ') },
     ...(packages && { packages: { name: 'npm packages', value: e => works(e.id), text: x => `${x} of ${packages.packages.length}`, title: 'Of the most downloaded npm packages, those that work', more: true, part: x => x / packages.packages.length } }),
     ...(programs && {
       ...(parts && { speed: { name: 'Speed', value: e => speed(e.id), text: ofV8, title: `Time for the benchmark Octane, compared with V8 on the same machine: the geometric mean of ${parts} parts`, part: x => Math.min(1, 1 / x), note: partial } }),

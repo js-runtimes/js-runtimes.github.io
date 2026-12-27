@@ -35,11 +35,8 @@ export const REFERENCE = 'v8';
 export const ofReference = (scope, engine) => (scope.v8[engine.index] ? percent(scope.withV8[engine.index], scope.v8[engine.index]) : '–');
 export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, engine) || 0;
 
-/** What an engine passes of all tests with 120 seconds and 3 GB for each, as a share, if that is more. Only our own runs know it. */
-export const withoutLimits = (summary, engine) => {
-  const passed = summary.times?.engines[engine.id]?.unlimited, all = sumOf(summary.parts);
-  return passed > all.pass[engine.index] ? { over: passed - all.pass[engine.index], text: `${percent(passed, ranIn(all, engine))} unlimited` } : undefined;
-};
+/** What to say at a figure of test262.fyi, which stops every test early. Our own runs give it time. */
+export const limitOf = engine => (engine.ran && engine.run < 0 ? 'with time limit' : undefined);
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
 

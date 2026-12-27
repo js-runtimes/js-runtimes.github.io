@@ -43,9 +43,8 @@ because it passes nothing at test262.fyi at the moment. Each engine is compared 
 Every job also runs V8 with the same tests (`reference.json`), because engines run on different days and machines. The
 page therefore shows the times of a run relative to V8, and beside them the time itself, the date and the processor.
 
-Every engine counts the same way on the page, js2 too: a test passes only within the 10 seconds and 1 GB of test262.fyi
-(`withinLimits` in `fork/times.mjs`), although our runs give it 120 seconds and 3 GB. What an engine passes with
-these is `unlimited` in `view/summary.json` and stands beside its figure as “unlimited”. The categories of the switches are in `site/js/engines.js`.
+Our own runs count what passes within 120 seconds and 3 GB, for every engine alike (Thomas, 2026-12-27). The figures of
+test262.fyi have its 10 seconds and 1 GB, and the page marks them “with time limit”. The categories of the switches are in `site/js/engines.js`.
 
 The page can count only the tests up to an edition. A test belongs to the newest edition among its features, by
 test262.fyi's own table (`fork/test-editions.mjs`). A test without features is ES5 if it says so, otherwise ES2015,

@@ -60,12 +60,6 @@ export const addTimes = (resultsFile, large, timed) => {
   writeFileSync(resultsFile, JSON.stringify({ ...JSON.parse(readFileSync(resultsFile, 'utf8')), times, timed, large, measured: { at: Date.now(), system: cpus()[0].model } }));
 };
 
-/** The results of an engine as test262.fyi would count them: a test that took more than 10 s or 1 GB failed. */
-export const withinLimits = (result, { seconds, large }) => {
-  const over = new Set(large);
-  return { ...result, passes: Object.fromEntries(Object.entries(result.passes).map(([ file, passed ]) => [ file, passed && (seconds[file]?.[2] ?? 0) <= THEIR_LIMIT && !over.has(file) ])) };
-};
-
 const REFERENCE = 'v8';
 
 /**
@@ -96,7 +90,6 @@ export const compareTimes = (results, times, references) => {
       compile: over(file => seconds[file][0]),
       run: over(file => seconds[file][1]),
       v8: over(file => reference[file][1])?.median,
-      unlimited: passed.length,
       // without a compile time the test was quick
       slowest: passed.filter(file => !timed || seconds[file][0] !== null).sort((a, b) => both(b) - both(a)).slice(0, 20).map(file => [ file, seconds[file][0], seconds[file][1] ])
     };

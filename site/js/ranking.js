@@ -1,4 +1,4 @@
-import { $, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf, withoutLimits } from './ui.js';
+import { $, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf, limitOf } from './ui.js';
 import { resultOf } from './results.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
@@ -76,16 +76,13 @@ export const ranking = (state, { summary, history, programs }) => {
       const bar = el('i', { class: e.experimental && 'exp', colour: e.colour });
       bar.style.width = `${100 * (measure === 'pass' ? pass / total : left / most)}%`;
       const uncompiled = scope.uncompiled[e.index];
-      const patient = scope.total === summary.total ? withoutLimits(summary, e) : undefined;
       return el('li', {
         onpointermove: event => showTip(event, el('strong', { text: e.name }), el('p', { text: `${number(pass)} pass, ${number(left)} fail${uncompiled ? `, ${number(uncompiled)} of them already when they are compiled` : ''}` }), ...(e.id === REFERENCE ? [] : [el('p', { text: `Passes ${ofReference(scope, e)} of the tests that V8 passes` })]),
-          ...(patient ? [el('p', { text: `${number(patient.over)} tests fail only because they take more than 10 seconds or 1 GB` })] : []),
-         
-          el('p', { text: `Version ${e.version}` }), el('p', { text: `Run by ${e.run >= 0 ? 'this page' : 'test262.fyi'}` })),
+          el('p', { text: `Version ${e.version}` }), el('p', { text: e.run >= 0 ? 'Run by this page' : 'Run by test262.fyi, which stops a test after 10 seconds or at 1 GB' })),
         onpointerleave: hideTip,
       }, ...cells,
       el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: measure === 'pass' ? percent(pass, total) : number(left) },
-        el('small', { text: e.id === REFERENCE ? 'reference' : `${ofReference(scope, e)} of V8` }), ...(patient && measure === 'pass' ? [el('small', { text: patient.text })] : [])));
+        el('small', { text: e.id === REFERENCE ? 'reference' : `${ofReference(scope, e)} of V8` }), ...(limitOf(e) && measure === 'pass' ? [el('small', { text: limitOf(e) })] : [])));
     }));
   };
 
