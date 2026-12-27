@@ -10,6 +10,7 @@ import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import sample from './sample.mjs';
+import { pathToFileURL } from 'node:url';
 import { compareTimes } from './times.mjs';
 
 const [ partsFolder, every, about, published, sampledFolder ] = process.argv.slice(2);
@@ -55,10 +56,10 @@ const generate = (results, folder, run) => {
   mkdirSync('results');
   for (const [ file, result ] of Object.entries(results)) writeFileSync(join('results', file), JSON.stringify(result));
   rmSync('deploy', { recursive: true, force: true });
-  // it downloads the list of features without checking the answer, which GitHub sometimes refuses
+  // it downloads what it says about proposals, which GitHub sometimes refuses
   for (let tries = 3; ; tries--) {
     try {
-      node('controller/generate.js', [], { FYI_HISTORY_URL: 'data:application/json,{}' });
+      node('controller/generate.js', [], { FYI_HISTORY_URL: 'data:application/json,{}', NODE_OPTIONS: `--import=${pathToFileURL(join(root, 'fork/features-from-disk.mjs'))}` });
       break;
     } catch (error) {
       if (tries === 1) throw error;
