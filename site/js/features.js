@@ -1,6 +1,6 @@
 // What a program can count on with each engine: the programs feature-* of view/packages.json, from fork/features.
 import { $, columnsOf, date, el, rated } from './ui.js';
-import { describe } from './engines.js';
+import { byName, describe } from './engines.js';
 
 /** By group: [ program, name, what it means for a program ]. */
 export const featureGroups = {
@@ -45,7 +45,7 @@ export const features = (state, { packages: { engines: results } }) => {
   $('features-note').textContent = `Newest results of ${date(Math.max(...measured.map(id => results[id].measuredAt)))}`;
   return () => {
     const count = id => all.filter(feature => has(id, feature)).length;
-    const { engines, head } = columnsOf(state.arrange(measured.filter(id => state.visible(id)).sort((a, b) => count(b) - count(a)).map(describe)), 'Feature');
+    const { engines, head } = columnsOf(state.arrange(measured.filter(id => state.visible(id)).map(describe).sort((a, b) => count(b.id) - count(a.id) || byName(a, b))), 'Feature');
     $('features-table').replaceChildren(
       head,
       el('tbody', {}, ...Object.entries(featureGroups).flatMap(([title, list]) => [

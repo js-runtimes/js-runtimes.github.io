@@ -1,5 +1,6 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
 import { $, asterisk, date, drawNotes, el, figure, meter, rowsOf, setAddress, rated, tagsOf } from './ui.js';
+import { byName } from './engines.js';
 import { bestBy } from './columns.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
@@ -51,7 +52,7 @@ export const overview = (state, columns) => {
   const draw = () => {
     const { value, more } = columns[sortBy], cells = Object.entries(columns).filter(([id]) => visible.has(id));
     const known = e => value(e) !== undefined;
-    const groups = state.arrange(state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || a.name.localeCompare(b.name)), known);
+    const groups = state.arrange(state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || byName(a, b)), known);
     const shown = groups.flatMap(x => x.places);
     const largest = Object.fromEntries(cells.map(([id, { value: of }]) => [id, Math.max(...shown.map(([e]) => of(e) ?? 0))]));
     const best = bestBy(cells.map(([, column]) => column), shown.map(([e]) => e));

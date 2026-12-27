@@ -72,5 +72,5 @@ const compilers = {
 export const unscored = Object.fromEntries(Object.entries(compilers).flatMap(([id, { name, output, host, wasm, ...rest }]) => {
   const others = output.filter(x => x !== 'wasm');
   if (!others.length || others.length === output.length) return [[id, { name, output, host, wasm, ...rest }]];
-  return [[id, { name: `${name} native`, output: others, ...rest }], [`${id}_wasm`, { name: `${name} Wasm`, output: ['wasm'], host, wasm, ...rest }]];
+  return [[id, { name, output: others, ...rest }], [`${id}_wasm`, { name: `${name} Wasm`, output: ['wasm'], host, wasm, ...rest }]];
 }));

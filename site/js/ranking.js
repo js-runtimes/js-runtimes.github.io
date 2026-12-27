@@ -1,4 +1,5 @@
 import { $, asterisk, boardOf, compact, date, drawNotes, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, starred, sumOf, limitOf } from './ui.js';
+import { byName } from './engines.js';
 import { resultOf } from './results.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
@@ -39,10 +40,10 @@ export const ranking = (state, { summary, history, programs }) => {
 
   const drawOther = ({ title, note, mostFirst, value, text, second, about: aboutRow = () => undefined, live, missing }) => {
     const known = e => value(e) !== undefined;
-    const rows = [...state.shown(), ...state.missing()].sort((a, b) => known(b) - known(a) || (known(a) ? (value(a) - value(b)) * (mostFirst ? -1 : 1) : 0));
+    const rows = [...state.shown(), ...state.missing()].sort((a, b) => known(b) - known(a) || (known(a) ? (value(a) - value(b)) * (mostFirst ? -1 : 1) : 0) || byName(a, b));
     const most = Math.max(...rows.filter(known).map(value));
     heading(/^[A-Z][a-z]+ /.test(title) ? title.toLowerCase() : title, [`${note}.`]);
-    $('board').replaceChildren(...boardOf(state.arrange(rows, known), (e, place) => {
+    $('board').replaceChildren(...boardOf(state.ranked(rows, known), (e, place) => {
       if (!known(e)) return el('li', {}, ...engineCells(e, place), el('span', { class: 'none', text: missing }));
       const bar = el('i', { colour: e.colour });
       bar.style.width = `${(100 * value(e)) / most}%`;
@@ -53,16 +54,16 @@ export const ranking = (state, { summary, history, programs }) => {
 
   const drawTests = () => {
     const scope = sumOf(summary.parts.filter(part => state.counts(part.edition, part.area, area) && (area === 'all' || part.area === area)));
-    const rows = state.shown().filter(e => e.runsJavaScript).sort((a, b) => share(scope, b) - share(scope, a));
+    const rows = state.shown().filter(e => e.runsJavaScript).sort((a, b) => share(scope, b) - share(scope, a) || byName(a, b));
     const sampled = e => ranIn(scope, e) < scope.total;
     const most = Math.max(...rows.filter(e => !sampled(e)).map(e => scope.total - scope.pass[e.index]));
     heading(measure === 'pass' ? 'ECMAScript conformance' : 'failing tests', [
       measure === 'pass' ? 'How completely a runtime implements the language: the share of tests that it passes in ' : 'What a runtime still lacks of the language: the number of tests that it fails in ',
-      TEST262, ', the official test suite of the ECMAScript standard. How well it runs npm packages is measured ', el('a', { href: '#packages', text: 'separately' }), '. Languages that do not claim to run JavaScript are left out.',
+      TEST262, ', the official test suite of the ECMAScript standard. How well it runs npm packages is measured ', el('a', { href: '#packages', text: 'separately' }), '. Languages that do not claim to run JavaScript are left out. Best result first, equal ones by name', state.onlyBest() ? ', and each compiler once, with its best target.' : '.',
     ], `${number(scope.total)} tests · ${date(summary.generatedAt)}`);
     const limited = e => (measure === 'pass' && scope.total ? limitOf(e, scope) : undefined);
     const missing = new Set(state.missing().filter(e => e.runsJavaScript));
-    $('board').replaceChildren(...boardOf(state.arrange([...rows, ...missing], e => !missing.has(e)), (e, place) => {
+    $('board').replaceChildren(...boardOf(state.ranked([...rows, ...missing], e => !missing.has(e)), (e, place) => {
       if (missing.has(e)) {
         const last = lastResult(e.id);
         return el('li', {}, ...engineCells(e, place),

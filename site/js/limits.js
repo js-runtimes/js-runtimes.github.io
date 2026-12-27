@@ -1,5 +1,6 @@
 // What each runtime needs and where it ends, by the same groups as the filters and with our measurements.
 import { $, el, rowsOf, size, swatch } from './ui.js';
+import { byName } from './engines.js';
 import { languagesOf } from './logos.js';
 import { resultOf } from './results.js';
 
@@ -44,5 +45,5 @@ export const limitsOf = ({ groups, host, wasmVersion, inside }) => [
 
 export const limits = (state, { programs }) => () => $('limits-table').replaceChildren(
   el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...columns.map(([title]) => el('th', { scope: 'col', text: title })))),
-  el('tbody', {}, ...rowsOf(state.arrange(state.listed()), columns.length, (e, place) => el('tr', {}, el('th', { scope: 'row', class: place === '↳' && 'member' }, swatch(e), ` ${e.name}`),
+  el('tbody', {}, ...rowsOf(state.arrange(state.listed().sort(byName)), columns.length, (e, place) => el('tr', {}, el('th', { scope: 'row', class: place === '↳' && 'member' }, swatch(e), ` ${e.name}`),
     ...columns.map(([, value]) => { const text = value(e, resultOf(programs, 'hello', e.id)); return el('td', { class: !text && 'unknown', text: text ?? 'not known yet' }); })))));

@@ -1,6 +1,6 @@
 // Which of the most downloaded npm packages work with each engine: view/packages.json, from fork/npm.
 import { $, boardOf, columnsOf, date, el, engineCells, figure, rated } from './ui.js';
-import { describe } from './engines.js';
+import { byName, describe } from './engines.js';
 
 /** The median of the seconds that a compiler took for the packages, or undefined. */
 const buildTime = (list, results) => {
@@ -11,7 +11,7 @@ const marks = { works: '✓', wrong: 'wrong', fails: 'fails', 'not built': 'not 
 
 export const packages = (state, { packages: { packages: list, engines: results, generatedAt } }) => {
   const works = id => list.filter(({ name }) => results[id].results[name]?.[0] === 'works').length;
-  const ranked = Object.keys(results).map(id => ({ ...describe(id), works: works(id), build: buildTime(list, results[id].results) })).sort((a, b) => b.works - a.works);
+  const ranked = Object.keys(results).map(id => ({ ...describe(id), works: works(id), build: buildTime(list, results[id].results) })).sort((a, b) => b.works - a.works || byName(a, b));
 
   $('packages-note').textContent = `${list.length} packages · newest results of ${date(generatedAt)}`;
   return () => {

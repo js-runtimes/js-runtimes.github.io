@@ -1,7 +1,7 @@
 // The best runtimes by each measure, above the overview. The filters of the page decide which ones take part.
 import { $, el, figure, percent, REFERENCE, size } from './ui.js';
 import { fairValue } from './columns.js';
-import { KINDS, kindOf } from './engines.js';
+import { KINDS, byName, kindOf } from './engines.js';
 import { gauge } from './gauge.js';
 import { logo } from './logos.js';
 import { onePerCompiler } from './variants.js';
@@ -27,7 +27,7 @@ export const tops = (state, columns) => {
     const better = (a, b) => (column.more ? a.x > b.x : a.x < b.x);
     const entries = state.listed().map(e => ({ e, x: fairValue(column, e) })).filter(({ x }) => x !== undefined);
     const all = (state.onlyBest() ? onePerCompiler(entries, better) : entries)
-      .sort((a, b) => (b.x - a.x) * (column.more ? 1 : -1) || a.e.name.localeCompare(b.e.name));
+      .sort((a, b) => (b.x - a.x) * (column.more ? 1 : -1) || byName(a.e, b.e));
     const shown = all.slice(0, length), last = shown.at(-1)?.x, equal = all.slice(length).filter(({ x }) => x === last).length;
     const [first] = all, { node, show } = gauges[id];
     if (first) show({ ...shows(first.x, fairValue(column, state.engine(REFERENCE)), Math.max(...entries.map(({ x }) => x))), colour: KINDS[kindOf(first.e)][1] });

@@ -45,7 +45,7 @@ export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, 
 export const limitOf = (engine, scope) => (engine.ran && [ranIn(scope, engine) < scope.total && `Only ${number(ranIn(scope, engine))} of the ${number(scope.total)} tests were run.`, circumstances(engine)].filter(Boolean).join(' ')) || undefined;
 /** test262.fyi stops every test early. Our own runs give it time. */
 const circumstances = engine => (engine.run < 0 ? 'Run by test262.fyi, which stops a test after 10 seconds or at 1 GB of memory.'
-  : engine.quickBuild ? `Compiled with js2's quick build${engine.id === 'js2' ? '' : ', and the tests that failed again with the normal one'}.` : undefined);
+  : engine.quickBuild ? `Compiled with JS²'s quick build${engine.id === 'js2' ? '' : ', and the tests that failed again with the normal one'}.` : undefined);
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
 

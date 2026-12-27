@@ -1,7 +1,7 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
 import { $, columnsOf, date, duration, el, figure, meter, ofV8, processor, REFERENCE, rowsOf, segmented, rated, size, speedFigure, shareOfV8, swatch, when } from './ui.js';
 import { isPorted, running, speedAt, speedOf } from './results.js';
-import { describe } from './engines.js';
+import { byName, describe } from './engines.js';
 
 const names = {
   'octane-richards': 'Octane: Richards', 'octane-deltablue': 'Octane: DeltaBlue', 'octane-crypto': 'Octane: Crypto', 'octane-raytrace': 'Octane: RayTrace', 'octane-earley-boyer': 'Octane: EarleyBoyer', 'octane-regexp': 'Octane: RegExp', 'octane-splay': 'Octane: Splay', 'octane-navier-stokes': 'Octane: NavierStokes',
@@ -36,7 +36,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   /** Which program works with which engine, and how long it runs. */
   const overview = () => {
     const known = e => speed(e.id) !== undefined;
-    const { engines: some, head } = columnsOf(state.arrange(engines().sort((a, b) => known(b) - known(a) || (known(a) && speed(b.id) - speed(a.id))), known), 'Speed, compared with V8');
+    const { engines: some, head } = columnsOf(state.arrange(engines().sort((a, b) => known(b) - known(a) || (known(a) ? speed(b.id) - speed(a.id) : 0) || byName(a, b)), known), 'Speed, compared with V8');
     $('programs-overview').replaceChildren(head, el('tbody', {}, ...list.filter(x => x.program !== 'hello').map(({ program, engines: results }) => el('tr', {}, el('th', { scope: 'row', text: names[program] }),
       ...some.map(({ id, name }) => {
         const result = results[id];
@@ -58,7 +58,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
     $('programs-details').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Engine' }), ...columns.map(([title, , , , more], i) => el('th', { scope: 'col', 'aria-sort': i === sortBy && (more ? 'descending' : 'ascending') },
         el('button', { type: 'button', title: `${more ? 'Highest' : 'Lowest'} ${title.toLowerCase()} first`, text: title, onclick: () => { sortBy = i; details(); } }))))),
-      el('tbody', {}, ...rowsOf(state.arrange(shown.sort((a, b) => value(a.id) - value(b.id)), e => results[e.id].status === 'right'), columns.length, (e, place) => {
+      el('tbody', {}, ...rowsOf(state.arrange(shown.sort((a, b) => (value(a.id) === value(b.id) ? byName(a, b) : value(a.id) - value(b.id))), e => results[e.id].status === 'right'), columns.length, (e, place) => {
         const result = results[e.id];
         const head = el('th', { scope: 'row', class: place === '↳' && 'member' }, el('span', { title: e.about }, swatch(e), ` ${e.name}`), ...(isPorted(e.id) ? [el('small', { text: 'its own version of the program' })] : []));
         if (result.status !== 'right') return el('tr', {}, head, el('td', { class: 'reason', colspan: columns.length }, el('b', { text: { fails: 'Fails', 'wrong result': 'Wrong result', 'does not compile': 'Does not compile' }[result.status] }), ` ${result.reason}`));

@@ -1,5 +1,5 @@
 import { $, date, drawScale, el, number, REFERENCE, segmented, setAddress, share, sumOf } from './ui.js';
-import { arrange, byCategory, groupings, compared, describe, projects } from './engines.js';
+import { arrange, byName, groupings, compared, describe, projects } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
 import { moving } from './motion.js';
@@ -23,6 +23,7 @@ import { tops } from './tops.js';
 import { dots } from './dots.js';
 import { sides } from './sides.js';
 import { editions, testFeatures } from './coverage.js';
+import { onePerCompiler } from './variants.js';
 
 const get = async name => {
   const response = await fetch(`view/${name}.json`);
@@ -38,9 +39,9 @@ const data = { summary, history, programs: measured, packages: checked };
 const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
   // until 27 December 2026 js2 was measured with its quick build
   .map(e => ({ ...e, quickBuild: /^js2/.test(e.id) && !(summary.runs[e.run]?.engines?.[e.id] ?? summary.runs[e.run])?.defaultBuild }))
-  .sort((a, b) => share(summary, b) - share(summary, a));
+  .sort((a, b) => share(summary, b) - share(summary, a) || byName(a, b));
 /** Engines that have no results of test262 yet. */
-const planned = compared.filter(id => !engines.some(e => e.id === id)).map(describe);
+const planned = compared.filter(id => !engines.some(e => e.id === id)).map(describe).sort(byName);
 const project = liveProjects(known ?? { engines: {} }, () => { drawFilters(); drawAll(); });
 
 /** The tests that count: up to an edition such as 'ES2026', with 'proposals' too, or 'all' with Intl and staging, which belong to no edition. */
@@ -78,11 +79,13 @@ const state = {
   onlyBest: () => layout.onlyBest,
   /** Sorted engines in the groups that the switches at the top ask for. */
   arrange: (some, known) => arrange(some, layout, known),
+  /** Sorted engines as one list, whatever the groups of the tables are, with each compiler once if the switch says so. */
+  ranked: (some, known) => arrange(layout.onlyBest ? onePerCompiler(some.map(e => ({ e })), () => false).map(({ e }) => e) : some, { by: [], reference: REFERENCE }, known),
   engines, measures,
   /** Whether our runs measure an engine, so that a number that is not there is on its way. */
   isMeasured: e => !!summary.measured?.includes(e.id),
   shown: () => available().filter(e => e.ran && shows(e)),
-  missing: () => byCategory([...available().filter(e => !e.ran), ...planned].filter(shows), state.stars).flatMap(([, some]) => some),
+  missing: () => [...available().filter(e => !e.ran), ...planned].filter(shows).sort(byName),
   /** All engines that are switched on, without the ones with flags on. */
   listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(shows),
   address: addressOf,

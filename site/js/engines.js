@@ -7,9 +7,9 @@ const targets = { native: 'machine code', wasm: 'WebAssembly', net: '.NET', c: '
 const abbreviations = { sm: 'SM', jsc: 'JSC', v8_maglev: 'Maglev', v8_sparkplug: 'Sparkplug', v8_ignition: 'Ignition' };
 
 const known = {
-  js2: ['js2 Wasm GC', 'compiles to WebAssembly with garbage collection', 'magenta'],
-  js2_linear: ['js2 Wasm linear', 'compiles to WebAssembly with linear memory'],
-  js2_native: ['js2 native', 'compiles to machine code'],
+  js2: ['JS² Wasm GC', 'compiles to WebAssembly with garbage collection', 'magenta'],
+  js2_linear: ['JS² Wasm linear', 'compiles to WebAssembly with linear memory'],
+  js2_native: ['JS²', 'compiles to machine code'],
   v8: ['V8', 'Chrome, Node.js, Deno', 'blue'],
   v8_maglev: ['V8 up to Maglev', 'without TurboFan, the last tier', 'blue'],
   v8_sparkplug: ['V8 up to Sparkplug', 'without the optimizing tiers', 'blue'],
@@ -20,14 +20,14 @@ const known = {
   qjs: ['QuickJS', 'small, embeddable, in C', 'yellow'],
   boa: ['Boa', 'embeddable, in Rust', 'red'],
   kiesel: ['Kiesel', 'in Zig', 'green'],
-  porffor: ['Porffor native', 'compiles to C and machine code', 'violet'],
+  porffor: ['Porffor', 'compiles to C and machine code', 'violet'],
   porffor_wasm: ['Porffor Wasm', 'not offered by Porffor, our own trial with its C'],
   bun_aot: ['Bun AOT', 'bun compile, machine code'],
   nightmonkey: ['StarlingMonkey AOT', 'compiles to WebAssembly with NightMonkey, now part of it'],
   javy: ['Javy', 'QuickJS in WebAssembly'],
-  perry: ['Perry native', 'compiles to machine code'],
+  perry: ['Perry', 'compiles to machine code'],
   perry_wasm: ['Perry Wasm', 'compiles to WebAssembly for web pages'],
-  scriptc: ['scriptc native', 'compiles to machine code'],
+  scriptc: ['scriptc', 'compiles to machine code'],
   scriptc_wasm: ['scriptc Wasm', 'compiles to WebAssembly with linear memory'],
   visaljs: ['visaljs', 'compiles to C'],
   maligator: ['Maligator', 'compiles to C'],
@@ -161,8 +161,11 @@ const listOf = ({ runs = [], accepts = [] }) => {
 };
 /** The engines by category as [ title, engines ], the ones with the most `stars(id)` first. */
 export const byCategory = (engines, stars) => Object.entries(lists)
-  .map(([key, title]) => [title, engines.filter(e => e.list === key).sort((a, b) => (stars(b.id) ?? 0) - (stars(a.id) ?? 0) || a.name.localeCompare(b.name))])
+  .map(([key, title]) => [title, engines.filter(e => e.list === key).sort((a, b) => (stars(b.id) ?? 0) - (stars(a.id) ?? 0) || byName(a, b))])
   .filter(([, some]) => some.length);
+
+/** The order of all that have the same result, or none. */
+export const byName = (a, b) => a.name.localeCompare(b.name);
 
 const isWasm = ({ groups }) => !!groups.output?.includes('wasm');
 /** Bun with and without AOT are one family, although `projects` has both. */
@@ -173,7 +176,7 @@ const placesOf = (engines, together, known) => {
   return [...families.values()].flatMap(([best, ...others]) => [[best, known(best) ? ++place : '–'], ...others.map(e => [e, '↳'])]);
 };
 /** The name without the target. */
-export const projectName = ({ name }) => name.replace(/ (native|Wasm.*)$/, '');
+export const projectName = ({ name }) => name.replace(/ Wasm.*$/, '');
 
 const takes = (e, language) => !!e.groups.accepts?.some(x => x.startsWith(language)), has = (e, group, value) => !!e.groups[group]?.includes(value);
 const compiles = e => has(e, 'runs', 'aot');

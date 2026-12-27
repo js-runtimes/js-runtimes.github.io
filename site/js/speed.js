@@ -1,5 +1,6 @@
 // How long the engines take for a test, all measured in our own runs because test262.fyi does not have it.
 import { $, boardOf, duration, el, engineCells, figure, hideTip, number, processor, showTip, speedFigure, when } from './ui.js';
+import { byName } from './engines.js';
 
 const GITHUB = 'https://github.com/tc39/test262/blob/main/test/';
 
@@ -16,7 +17,7 @@ export const speed = (state, { summary }) => {
   /** One chart for one step, with its own scale. */
   const chart = step => {
     // an engine without ahead-of-time compilation has no time for that step
-    const rows = state.shown().filter(e => step !== 'compile' || typical(e, step) || (!times.engines[e.id] && e.groups.runs?.includes('aot'))).sort((a, b) => rank(a, step) - rank(b, step));
+    const rows = state.shown().filter(e => step !== 'compile' || typical(e, step) || (!times.engines[e.id] && e.groups.runs?.includes('aot'))).sort((a, b) => (rank(a, step) === rank(b, step) ? byName(a, b) : rank(a, step) - rank(b, step)));
     const most = Math.max(...rows.map(e => shownValue(e, step) ?? 0));
     $(`speed-${step}`).replaceChildren(...boardOf(state.arrange(rows, e => shownValue(e, step) !== undefined), (e, place) => {
       const { [step]: value, start, files, version, measured } = times.engines[e.id] ?? {};
