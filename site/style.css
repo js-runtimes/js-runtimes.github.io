@@ -96,14 +96,14 @@ caption { padding: 24px; color: var(--soft) }
 #chips button[aria-pressed=false] i { opacity: .35 }
 details.asks { margin: 0; border-top: 1px solid var(--line) }
 details.asks summary { padding: 11px 0 }
-.bar-top { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 56px; padding: 0 var(--gutter); background: var(--bg); border-block: 1px solid var(--edge) }
+.bar-top { position: sticky; top: 0; z-index: 3; margin-top: 56px; padding: 0 var(--gutter); background: var(--bg); border-block: 1px solid var(--edge) }
 .bar-top nav { display: flex; overflow-x: auto; scrollbar-width: none }
 .bar-top nav a { flex: none; padding: 14px 15px 12px; border-bottom: 3px solid transparent; color: var(--soft); text-decoration: none }
 .bar-top nav a:first-child { padding-left: 0 }
 .bar-top nav a:hover { color: var(--ink) }
 .bar-top nav a[aria-current] { color: var(--ink); font-weight: 500; border-color: var(--ink) }
-.bar-top p { flex: none; color: var(--soft); font-size: 14px }
-#reset { margin-left: 8px; text-decoration: underline; text-underline-offset: 3px; color: var(--ink) }
+.showing { margin: 14px 0 0; padding: 0 var(--gutter); font-weight: 500 }
+#reset { margin-left: 8px; font-weight: 400; text-decoration: underline; text-underline-offset: 3px; color: var(--ink) }
 .bar-top ~ section { padding-top: 40px }
 .layout { gap: 0 26px; margin-top: 14px; padding: 0 var(--gutter) }
 .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 0 26px; margin-bottom: 6px; padding: 0 var(--gutter); color: var(--soft) }
@@ -117,7 +117,7 @@ details.asks summary { padding: 11px 0 }
 .fold::before { content: ''; width: 7px; height: 7px; margin: -4px 3px 0 2px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg) }
 .fold[aria-expanded=false]::before { margin: 0 4px 0 0; transform: rotate(-45deg) }
 .fold small { color: var(--soft); font: 400 12px/1 var(--mono) }
-.quick + section { padding-top: 14px }
+.showing + section { padding-top: 14px }
 .seg a { flex: none; padding: 8px 14px; border-right: 1px solid var(--line); color: var(--soft); font-size: 14px; text-decoration: none }
 nav.seg { margin-top: 18px }
 .seg a:last-child { border-right: 0 }
@@ -322,8 +322,6 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .find button { flex: 1; justify-content: center }
   .actions :is(a, button) { flex: 1 0 auto; text-align: center }
   .asks > .ask, .asks > div > .ask, .asks .ask.part { grid-template-columns: minmax(0, 1fr) }
-  .bar-top { flex-direction: column-reverse; align-items: stretch; gap: 0 }
-  .bar-top p { padding-top: 8px }
   h2 { font-size: 29px }
   .board li { grid-template-columns: 20px minmax(0, 1fr) auto; gap: 7px 10px; padding: 11px 14px }
   .board > li > :is(.bar, .track) { grid-column: 2 / -1; grid-row: 2 }
