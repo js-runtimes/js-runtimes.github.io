@@ -145,7 +145,12 @@ i.sw.exp { background: none }
 .head .showing { margin-right: auto; color: var(--soft) }
 .showing strong { font-size: 1.3em; font-weight: 600; color: var(--ink) }
 .sub { margin-top: 48px }
-.glance { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; margin-top: 4px }
+.switch { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-bottom: 18px }
+.switch p { flex: 1 1 340px; max-width: 78ch; color: var(--soft); font-size: 14px }
+.switch .check { margin-left: auto }
+.side { background: var(--panel) }
+.side button { min-height: 42px; padding: 0 20px; font-size: 16px; font-weight: 500 }
+.glance { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px }
 .tops { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 18px; align-content: stretch }
 .top, .glance figure { padding: 20px 20px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel) }
 .first { display: flex; align-items: center; gap: 14px; margin-bottom: 14px }
@@ -163,23 +168,30 @@ i.sw.exp { background: none }
 .gauge .figure i { font-size: 11px }
 @media (prefers-reduced-motion: reduce) { .gauge { transition: none } }
 .top ol { list-style: none }
-.top li:not(.rest) { display: grid; grid-template-columns: 18px 26px minmax(0, 1fr) auto; gap: 3px 6px; align-items: center; padding: 5px 0; line-height: 22px }
+.top li:not(.rest) { display: grid; grid-template-columns: 20px 24px minmax(0, 1fr) auto; gap: 2px 7px; align-items: center; padding: 4px 0; line-height: 21px }
+.top li.ref { margin-bottom: 6px; padding-inline: 8px; margin-inline: -8px; border-radius: 8px; background: var(--raise) }
+.top li.ref > :first-child { font-size: 12px }
+.top li.ref .share { background: linear-gradient(to right, var(--soft) calc(100% * var(--share)), var(--line) 0) }
 .top li > :first-child, .top li.rest { color: var(--faint) }
 .top li > span:not(.logo) { font-size: 15px; font-variant-numeric: tabular-nums }
-.top li:first-child > .name { font-weight: 600 }
+.top li:not(.ref):is(:first-child, .ref + li) > .name { font-weight: 600 }
 .top li .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.top .logo { grid-row: span 2; width: 26px; height: 26px; padding: 5px; border-radius: 6px; font-size: 10px; line-height: 16px }
-.top .share { grid-column: 3 / -1; height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--c) calc(100% * var(--share)), var(--raise) 0) }
+.top .logo { grid-row: span 2; width: 24px; height: 24px; padding: 4px; border-radius: 6px; font-size: 10px; line-height: 16px }
+.top .share { grid-column: 3 / -1; height: 4px; border-radius: 3px; background: linear-gradient(to right, var(--c) calc(100% * var(--share)), var(--raise) 0) }
 .top li.rest { font-size: 13px }
 #overview-table .starred { font-size: 18px }
 .top { display: flex; flex-direction: column }
-.top > button { margin-top: auto }
+.top > button { margin-top: auto; padding-top: 8px }
+.dots { display: grid; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 26px }
+.dots > svg { grid-area: 1 / 2 / 3 / 3 }
+.setting { display: grid; gap: 14px; align-content: start }
+.setting .axes { flex-direction: column }
+.setting .axes label { flex: none }
+.setting .axes select { width: 100% }
 .glance figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 16px }
 .glance details { margin: 0 }
 .axes, .kinds { display: flex; flex-wrap: wrap; gap: 8px 20px; color: var(--soft) }
 #dots-kinds { display: contents }
-#dots-turn, #dots-turn[hidden] + button { margin-left: auto }
-.axes { margin-bottom: 14px }
 .axes label { display: grid; gap: 4px; flex: 1 1 130px; font-size: 13px }
 .axes select { width: 100% }
 .glance figcaption { margin: 8px 0 6px }
@@ -474,7 +486,14 @@ footer p { max-width: 86ch; margin-bottom: 8px }
   .actions :is(a, button) { flex: 1 0 auto; text-align: center }
   .asks > .ask, .asks > div > .ask, .asks .ask.part { grid-template-columns: minmax(0, 1fr) }
   h2 { font-size: 29px }
-  .sides, .glance { grid-template-columns: minmax(0, 1fr) }
+  .sides, .dots { grid-template-columns: minmax(0, 1fr) }
+  .dots { grid-template-rows: none }
+  .dots > svg { grid-area: auto }
+  .setting .axes { flex-direction: row }
+  .setting .axes label { flex: 1 1 130px }
+  .switch .check { margin-left: 0 }
+  .side { flex: 1 1 100% }
+  .side button { flex: 1 }
   .how { grid-template-columns: minmax(0, 1fr); gap: 4px }
   .how dd { margin-bottom: 14px }
   .starts { flex-direction: column; align-items: stretch }

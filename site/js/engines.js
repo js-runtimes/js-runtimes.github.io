@@ -167,7 +167,7 @@ export const byCategory = (engines, stars) => Object.entries(lists)
 /** The order of all that have the same result, or none. */
 export const byName = (a, b) => a.name.localeCompare(b.name);
 
-const isWasm = ({ groups }) => !!groups.output?.includes('wasm');
+export const isWasm = ({ groups }) => !!groups.output?.includes('wasm');
 /** Bun with and without AOT are one family, although `projects` has both. */
 const familyOf = id => projectOf(id).replace(/^bun_aot$/, 'bun');
 const placesOf = (engines, together, known) => {
@@ -186,6 +186,7 @@ export const kindOf = e => (compiles(e) ? 'compiler' : has(e, 'runs', 'jit') ? '
 
 /** What the page can group by: the name, and its groups as [ title, whether an engine belongs to it ]. The first that fits counts. */
 export const groupings = {
+  side: ['Native or WebAssembly', [['WebAssembly', isWasm], ['Native', () => true]], ['Native', 'WebAssembly']],
   kind: ['Kind', [
     ['Engines', e => !compiles(e)],
     ['Compilers for JavaScript', e => takes(e, 'js')],
@@ -213,24 +214,24 @@ export const groupings = {
     ['Interprets', () => true],
   ]],
 };
-/** [ title, engines ] for each group of `by` that has any, in the order of the page. */
-const grouped = (engines, by) => {
+/** [ title, engines ] for each group of `by` that has any, in the order of the page, the one with the title `top` first. */
+const grouped = (engines, by, top) => {
   const [, groups, order = groups.map(([title]) => title)] = groupings[by];
   const some = Map.groupBy(engines, e => groups.find(([, fits]) => fits(e))[0]);
-  return order.filter(title => some.has(title)).map(title => [title, some.get(title)]);
+  return order.filter(title => some.has(title)).sort((a, b) => (b === top) - (a === top)).map(title => [title, some.get(title)]);
 };
 /**
  * Puts sorted engines into the groups that the page shows, as [ { title, heads, places: [ engine, place ] } ]: `by` holds
  * up to two names of `groupings`, the second one divides the groups of the first. `heads` are the titles that begin with
  * this group. The `reference` stands above all groups, to compare with, and in none of them.
- * Without `by` there is one group without a title. With `together`, the variants of a project stand at the place of the
+ * The group with the title `top` comes first. Without `by` there is one group without a title. With `together`, the variants of a project stand at the place of the
  * best one and the others have ↳ instead of a number. Engines without a value (`known`) have no place.
  */
-export const arrange = (engines, { by: [first, second], together, reference }, known = () => true) => {
+export const arrange = (engines, { by: [first, second], together, reference, top }, known = () => true) => {
   const compareWith = engines.filter(({ id }) => id === reference), others = engines.filter(e => !compareWith.includes(e));
   const top = compareWith.map(e => ({ title: 'Reference', heads: [], places: [[e, 'ref']] }));
   if (!first) return [...top, { heads: [], places: placesOf(others, together, known) }];
-  return [...top, ...grouped(others, first).flatMap(([main, some]) => (second ? grouped(some, second) : [[undefined, some]]).map(([sub, members], i) => ({
+  return [...top, ...grouped(others, first, top).flatMap(([main, some]) => (second ? grouped(some, second) : [[undefined, some]]).map(([sub, members], i) => ({
     title: [main, sub].filter(Boolean).join(' · '), heads: [i ? undefined : main, sub],
     places: placesOf(members, together, known),
   })))];

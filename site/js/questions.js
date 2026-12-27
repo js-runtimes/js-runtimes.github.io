@@ -8,6 +8,9 @@ const has = (engine, group, value) => !!engine.groups[group]?.includes(value);
 const runsExisting = (engine, language) => has(engine, 'accepts', language) || (has(engine, 'accepts', `${language}-subset`) && engine.groups.compatible.length > 0);
 const whole = engine => has(engine, 'accepts', 'js') || has(engine, 'accepts', 'ts');
 
+/** Asks this only of the compilers to WebAssembly, and leaves the others alone. */
+export const ofWasm = fits => e => !has(e, 'output', 'wasm') || fits(e);
+
 const atLeast = (measure, id, label, limit, hint) => [id, label, (e, _, reaches) => reaches(e, measure, x => x >= limit), hint];
 const atMost = (measure, id, label, limit, hint) => [id, label, (e, _, reaches) => reaches(e, measure, x => x <= limit), hint];
 
@@ -16,7 +19,7 @@ const works = (id, label, hint) => [id, label, (e, _, reaches) => reaches(e, 'fe
 
 /**
  * Each answer: [ id, label, which runtimes it leaves, hint ]. The third one also gets the answers so far, and
- * `reaches(engine, measure, test)`, which tells whether a number of measures.js is good enough. Without an answer a question leaves all of them. Questions with `when` come up only then,
+ * `reaches(engine, measure, test)`, which tells whether a number of measures.js is good enough. Without an answer a question leaves all of them. Questions with `when` come up only then, where `wasm` says that the page shows WebAssembly,
  * those with `several` take more than one answer, but for the one that stands `alone`, and `more` holds those that few need.
  */
 export const questions = [
@@ -40,18 +43,18 @@ export const questions = [
     ['wasm', 'WebAssembly', e => has(e, 'output', 'wasm')],
     ['c', 'C or C++', e => has(e, 'output', 'c') || has(e, 'output', 'cpp'), 'Source code that you can compile for any platform with its own tools. Only compilers that hand it out, not those that use C inside.'],
   ] },
-  { id: 'host', text: 'What is missing in the host?', part: true, several: true, when: ({ target }) => target?.includes('wasm'), answers: [
-    ['3', 'WebAssembly 3.0', e => e.wasmVersion <= 2, 'Leaves the compilers that need neither garbage collection nor exceptions.'],
-    ['js', 'JavaScript', e => e.host === 'wasi', 'Leaves the compilers whose modules are known to need nothing but WASI, as in Wasmtime.'],
+  { id: 'host', text: 'What is missing in the host?', part: true, several: true, when: ({ wasm }) => wasm, answers: [
+    ['3', 'WebAssembly 3.0', ofWasm(e => e.wasmVersion <= 2), 'Leaves the compilers that need neither garbage collection nor exceptions.'],
+    ['js', 'JavaScript', ofWasm(e => e.host === 'wasi'), 'Leaves the compilers whose modules are known to need nothing but WASI, as in Wasmtime.'],
   ] },
-  { id: 'memory', text: 'Which memory should it use?', part: true, when: ({ target }) => target?.includes('wasm'), answers: [
-    ['gc', 'GC', e => has(e, 'wasm', 'gc'), 'The garbage collector of the host manages the objects.'],
-    ['linear', 'Linear memory', e => has(e, 'wasm', 'linear'), 'The modules manage their own memory, so any host can run them.'],
+  { id: 'memory', text: 'Which memory should it use?', part: true, when: ({ wasm }) => wasm, answers: [
+    ['gc', 'GC', ofWasm(e => has(e, 'wasm', 'gc')), 'The garbage collector of the host manages the objects.'],
+    ['linear', 'Linear memory', ofWasm(e => has(e, 'wasm', 'linear')), 'The modules manage their own memory, so any host can run them.'],
   ] },
-  { id: 'features', text: 'Which features should it use?', part: true, several: true, when: ({ target }) => target?.includes('wasm'), answers: [
-    ['exceptions', 'Exceptions', e => has(e, 'wasm', 'exceptions')],
-    ['simd', 'SIMD', e => has(e, 'wasm', 'simd')],
-    ['threads', 'Threads', e => has(e, 'wasm', 'threads'), 'Threads are not part of any version of WebAssembly, a host has them or not.'],
+  { id: 'features', text: 'Which features should it use?', part: true, several: true, when: ({ wasm }) => wasm, answers: [
+    ['exceptions', 'Exceptions', ofWasm(e => has(e, 'wasm', 'exceptions'))],
+    ['simd', 'SIMD', ofWasm(e => has(e, 'wasm', 'simd'))],
+    ['threads', 'Threads', ofWasm(e => has(e, 'wasm', 'threads')), 'Threads are not part of any version of WebAssembly, a host has them or not.'],
   ] },
   { id: 'conformance', text: 'How much of test262 must it pass?', answers: ['50', '80', '90', '98'].map(share => atLeast('conformance', share, `${share}% or more`, share / 100, 'Of the tests for the ECMAScript standard.')) },
   { id: 'edition', text: 'Which ECMAScript must it support?', answers: [[2015, 'ES2015'], [2020, 'ES2020'], [2023, 'ES2023'], [2026, 'ES2026']].map(([year, name]) => atLeast('edition', `${year}`, `${name} or newer`, year, 'At least 90% of the tests pass, for this edition and for every one before.')) },

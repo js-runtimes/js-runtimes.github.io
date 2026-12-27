@@ -1,6 +1,6 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
 import { $, asterisk, date, drawNotes, el, figure, meter, rowsOf, setAddress, rated, tagsOf } from './ui.js';
-import { byName } from './engines.js';
+import { byName, isWasm } from './engines.js';
 import { bestBy } from './columns.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
@@ -55,13 +55,13 @@ export const overview = (state, columns) => {
     const groups = state.arrange(state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || byName(a, b)), known);
     const shown = groups.flatMap(x => x.places);
     const largest = Object.fromEntries(cells.map(([id, { value: of }]) => [id, Math.max(...shown.map(([e]) => of(e) ?? 0))]));
-    const best = bestBy(cells.map(([, column]) => column), shown.map(([e]) => e));
+    const best = new Map(Object.values(Object.groupBy(shown.map(([e]) => e), isWasm)).flatMap(some => [...bestBy(cells.map(([, column]) => column), some)]));
     /** Among the best by several columns, so that the whole row stands out. */
     const stands = e => (best.get(e.id)?.length ?? 0) > 1;
     $('overview-table').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...cells.map(([id, { name, title, logo: language }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
         el('button', { type: 'button', title: `${title}. Sort by it.`, onclick: () => { sortBy = id; setAddress('sort', id === 'conformance' ? '' : id); draw(); } }, ...(language ? [el('i', { class: `language ${language}` })] : []), name))))),
-      el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: place === 'ref' ? 'gold' : stands(e) && 'top-row', title: stands(e) && `Among the three best by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
+      el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: place === 'ref' ? 'gold' : stands(e) && 'top-row', title: stands(e) && `Among the three best ${isWasm(e) ? 'in WebAssembly' : 'of the native ones'} by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
         ...cells.map(([id, column]) => {
           if (column.ofJavaScript && !e.runsJavaScript) return el('td', { title: `${e.name} does not claim to run JavaScript or npm packages` });
           const x = column.value(e);

@@ -1,7 +1,7 @@
 // The switches above the tables. In most rows a runtime has some of the values, and it goes when all of these are off. In the
 // row `needs` it is the other way round: nothing is on at first, and a runtime must fit to all that is.
 import { el } from './ui.js';
-import { questions } from './questions.js';
+import { ofWasm, questions } from './questions.js';
 import { abilities, isMaintained, readiness } from './adoption.js';
 
 const has = (e, group, value) => !!e.groups[group]?.includes(value);
@@ -26,14 +26,16 @@ const wants = {
   npm: ['npm packages', existing.npm], node: ['Node.js', existing.node],
   production: ['Ready for production', (e, _, project) => !!readiness(e.id, project(e.id)), 'Version 1.0 or later is released, or a released product that we know of runs it. The window of a runtime tells which.'],
   maintained: ['Actively maintained', (e, _, project) => isMaintained(project(e.id)), 'A commit in the last 90 days'],
-  threads: ['Threads', e => abilities.threads(e.id)?.[0], 'A program can run on several cores at the same time'],
-  simd: ['SIMD', e => abilities.simd(e.id)?.[0], 'It can calculate several numbers with one instruction'],
-  component: ['Components only', e => has(e, 'wasm', 'component'), 'The tool puts out a component of the WebAssembly component model, not only a description of one'],
+  threads: ['Threads', ofWasm(e => abilities.threads(e.id)?.[0]), 'A program can run on several cores at the same time'],
+  simd: ['SIMD', ofWasm(e => abilities.simd(e.id)?.[0]), 'It can calculate several numbers with one instruction'],
+  component: ['Components only', ofWasm(e => has(e, 'wasm', 'component')), 'The tool puts out a component of the WebAssembly component model, not only a description of one'],
 };
+/** What concerns only WebAssembly: it is there, and counts, only while the page shows that. */
+const WASM_NEEDS = ['component', 'threads', 'simd'], WASM_VALUES = ['memory-gc', 'memory-linear'];
 const known = new Set(groups.flatMap(({ id, values }) => Object.keys(values).map(value => `${id}-${value}`)));
 
-/** Puts the kinds of runtimes into `node` and the rest into `more`. Starts with `without`, the names that are off, such as target-wasm, and with what is needed. `keeps(engine)` tells whether it stays. */
-export const quickFilters = (node, more, { without, needs }, measures, project, onchange) => {
+/** Puts the kinds of runtimes into `node` and the rest into `more`. Starts with `without`, the names that are off, such as target-wasm, and with what is needed. `keeps(engine)` tells whether it stays, and `forget()` takes back what concerns only WebAssembly, for when `wasm()` is false. */
+export const quickFilters = (node, more, { without, needs, wasm }, measures, project, onchange) => {
   const off = new Set(without.filter(x => known.has(x))), needed = new Set(needs.filter(x => x in wants));
   const boxes = [];
   /** A checkbox that puts `name` into the set or takes it out. It is on if `some` has the name, or has not (`whenOff`). */
@@ -46,17 +48,18 @@ export const quickFilters = (node, more, { without, needs }, measures, project, 
   const boxesOf = ({ id, values, part }) => Object.entries(values).flatMap(([value, label]) => {
     if (part?.behind !== value) return [box(label, off, `${id}-${value}`, true)];
     const behind = el('div', { class: 'part', role: 'group', 'aria-label': part.title }, ...boxesOf(part), want('component'));
-    boxes.push(() => { behind.hidden = off.has(`${id}-${value}`); });
+    boxes.push(() => { behind.hidden = !wasm() || off.has(`${id}-${value}`); });
     return [box(label, off, `${id}-${value}`, true), behind];
   });
+  const wantOfWasm = id => { const input = want(id); boxes.push(() => { input.hidden = !wasm(); }); return input; };
   const line = (title, inputs) => el('div', { role: 'group', 'aria-label': title }, el('span', { text: title }), el('div', {}, ...inputs));
   const draw = () => boxes.forEach(update => update());
   const [engines, compilers, ...others] = rows.map(row => line(row.title, boxesOf(row)));
   node.replaceChildren(engines, compilers);
-  more.replaceChildren(...others, line('Compatible with', ['js', 'ts', 'npm', 'node'].map(want)), line('Show only', ['production', 'maintained', 'threads', 'simd'].map(want)));
-  draw();
+  more.replaceChildren(...others, line('Compatible with', ['js', 'ts', 'npm', 'node'].map(want)), line('Show only', ['production', 'maintained'].map(want).concat(['threads', 'simd'].map(wantOfWasm))));
   return {
     off, needed, draw,
+    forget: () => { WASM_NEEDS.forEach(id => needed.delete(id)); WASM_VALUES.forEach(name => off.delete(name)); },
     keeps: e => [...needed].every(id => wants[id][1](e, {}, project)) && groups.every(({ id, of }) => { const values = of(e, measures); return !values.length || values.some(x => [x].flat().every(value => !off.has(`${id}-${value}`))); }),
   };
 };

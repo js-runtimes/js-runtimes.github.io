@@ -64,13 +64,16 @@
   </div>
 
   <section id="overview">
-    <div class="head"><h2>Overview</h2><p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p><label class="check" title="The lists of the best and the chart show each compiler once, with the best target that the filters allow: in a list the one with the best number, in the chart the one that is better by more of the chosen measures, and if that is a draw, by the one upwards. The table always has every target."><input type="checkbox" id="only-best"> Best target per compiler</label><button type="button" class="line" id="copy">Copy link</button></div>
+    <div class="head"><h2>Overview</h2><p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p><button type="button" class="line" id="copy">Copy link</button></div>
+    <div class="switch"><div class="seg side" role="group" aria-label="Native or WebAssembly"></div><p>Programs for WebAssembly run inside a host, native ones right on the machine. The two can’t be compared, so each side has its own lists and chart, with V8 as the reference in both.</p><label class="check" title="The lists of the best and the ranking show each compiler once, with its best target on this side, such as the better one of garbage collection and linear memory. The chart has its own switch, and the table always has every target."><input type="checkbox" id="only-best"> Best target per compiler</label></div>
     <div class="glance">
       <div class="tops" id="tops"></div>
       <figure class="dots">
-        <div class="axes"><label>Upwards <select id="dots-y"></select></label><label>To the right <select id="dots-x"></select></label><label id="dots-deep">To the back <select id="dots-z"></select></label></div>
-        <svg id="dots" role="group" aria-label="The runtimes by the measures chosen above"></svg>
-        <div class="kinds"><span id="dots-kinds"></span><button type="button" class="line" id="dots-turn"></button><button type="button" class="line" id="dots-flat"></button></div>
+        <div class="setting"><div class="axes"><label>Upwards <select id="dots-y"></select></label><label>To the right <select id="dots-x"></select></label><label id="dots-deep">To the back <select id="dots-z"></select></label></div>
+        <div class="kinds"><span id="dots-kinds"></span></div>
+        <label class="check" title="Shows each compiler once, with the target that is better by more of the chosen measures, and if that is a draw, by the one upwards"><input type="checkbox" id="dots-best"> Best target per compiler</label>
+        <div class="kinds"><button type="button" class="line" id="dots-turn"></button><button type="button" class="line" id="dots-flat"></button></div></div>
+        <svg id="dots" role="group" aria-label="The runtimes by the chosen measures"></svg>
         <figcaption class="note"><p>Further along each axis is better. <span id="dots-hint">Drag to turn it.</span> Click up to three to <a href="#compare">compare them</a>.</p><div id="dots-note"></div></figcaption>
       </figure>
     </div>
@@ -78,7 +81,7 @@
     <div class="scroll panel"><table class="matrix" id="overview-table"></table></div>
     <div class="scale"></div>
     <ul class="notes" id="overview-notes"></ul>
-    <p class="note">Bold numbers are among the three best of their column, a tinted row is so by at least two of the columns that you see. The same rule holds for every runtime. V8 is what the others are compared with and takes no place.</p>
+    <p class="note">Bold numbers are among the three best of their column, a tinted row is so by at least two of the columns that you see. The same rule holds for every runtime, for the native ones and those in WebAssembly apart. V8 is what the others are compared with and takes no place.</p>
     <details class="reading"><summary>How to read this table</summary>
     <p class="note">Click a column to sort by it. The colours show how close a number is to all there is, for speed to V8: 50% of V8 is half as fast as V8, 200% twice as fast. Speed is the geometric mean over eight parts of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where the number of parts is below it. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. Conformance counts the tests up to the ECMAScript edition chosen above, without Intl and staging, which belong to no edition. ECMAScript is the newest edition that a runtime supports: it passes at least 90% of the tests that need this edition, and of those for every edition before. Below it stands the next edition, which falls short of that. ≈ marks an estimate from a small sample. What a runtime takes and builds is what its project says, the numbers are measured. For speed, the share of V8's speed on the same machine counts; the time below it is that of all parts together, and changes with the machine.</p></details>
   </section>
@@ -92,7 +95,7 @@
   <section id="ranking">
     <div class="head"><h2 id="ranking-title">Ranking</h2><p id="ranking-note"></p></div>
     <p class="lead" id="ranking-about"></p>
-    <div class="controls"><div class="seg" id="measure"></div></div>
+    <div class="controls"><div class="seg side" role="group" aria-label="Native or WebAssembly"></div><div class="seg" id="measure"></div></div>
     <div class="controls" id="tests-of-ranking"><div class="seg" id="area"></div><div class="seg" id="flags"></div></div>
     <ol class="board" id="board"></ol>
     <ul class="notes" id="ranking-notes"></ul>

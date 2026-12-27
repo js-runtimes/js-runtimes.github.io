@@ -1,5 +1,5 @@
 import { $, date, drawScale, el, number, REFERENCE, segmented, setAddress, share, sumOf } from './ui.js';
-import { arrange, byName, groupings, compared, describe, projects } from './engines.js';
+import { arrange, byName, groupings, compared, describe, isWasm, projects } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
 import { moving } from './motion.js';
@@ -58,9 +58,13 @@ let scope = scopeNow();
 const measures = measuresOf(data, id => project.about(id), () => scope);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
+const { draw: drawFilters, shows, side, showSide } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
 
-const layout = { by: ['kind', 'target'], together: asked.has('together'), onlyBest: asked.get('targets') !== 'all', reference: REFERENCE };
+/** Whether an engine is on a side. Programs in WebAssembly and native ones can't be compared, so the lists, the chart and the ranking show one of the two. */
+const isOn = (e, which) => e.id === REFERENCE || isWasm(e) === (which === 'wasm');
+/** The side that is shown: WebAssembly too if a search leaves only that. */
+const sideNow = () => (state.listed().some(e => e.id !== REFERENCE && isOn(e, 'native')) ? side() : state.listed().some(e => e.id !== REFERENCE) ? 'wasm' : side());
+const layout = { by: ['side'], together: asked.has('together'), onlyBest: asked.get('targets') !== 'all', reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
 /** The runtimes to compare side by side, at most three. */
 let picked = (asked.get('compare') ?? '').split(',').filter(id => compared.includes(id) || engines.some(e => e.id === id)).slice(0, 3);
@@ -75,12 +79,14 @@ const state = {
   engine: id => [...engines, ...planned].find(e => e.id === id),
   open: e => openDetails(e, project.about(e.id), figuresOf(columns, e), state.tested(e)),
   report: e => reportOf(e, figuresOf(columns, e), state.tested(e)),
-  /** Whether the lists of the best and the chart show each compiler only once. */
+  /** Whether the lists of the best and the ranking show each compiler only once. */
   onlyBest: () => layout.onlyBest,
   /** Sorted engines in the groups that the switches at the top ask for. */
-  arrange: (some, known) => arrange(some, layout, known),
-  /** Sorted engines as one list, whatever the groups of the tables are, with each compiler once if the switch says so. */
-  ranked: (some, known) => arrange(layout.onlyBest ? onePerCompiler(some.map(e => ({ e })), () => false).map(({ e }) => e) : some, { by: [], reference: REFERENCE }, known),
+  arrange: (some, known) => arrange(some, { ...layout, top: sideNow() === 'wasm' && 'WebAssembly' }, known),
+  /** Those of the side that is shown, and V8, which both are compared with. */
+  ofSide: some => { const now = sideNow(); return some.filter(e => isOn(e, now)); },
+  /** Sorted engines of one side as one list, whatever the groups of the tables are, with each compiler once if the switch says so. */
+  ranked: (some, known) => arrange(layout.onlyBest ? onePerCompiler(state.ofSide(some).map(e => ({ e })), () => false).map(({ e }) => e) : state.ofSide(some), { by: [], reference: REFERENCE }, known),
   engines, measures,
   /** Whether our runs measure an engine, so that a number that is not there is on its way. */
   isMeasured: e => !!summary.measured?.includes(e.id),
@@ -116,6 +122,7 @@ const columns = columnsBy(state, data);
 const sections = [overview(state, columns), tops(state, columns), dots(state, columns), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => {
   $('conformance-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
+  for (const node of document.querySelectorAll('.side')) segmented(node, [['native', 'Native'], ['wasm', 'WebAssembly']], sideNow(), showSide);
   sections.forEach(draw => draw());
 };
 

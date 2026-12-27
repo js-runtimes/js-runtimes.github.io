@@ -70,9 +70,9 @@ export const space = (root, turned) => {
     const taken = nearest.map(({ p }) => [p.x - 9, p.y - 9, p.x + 9, p.y + 9]);
     for (const { point, p } of [...nearest].reverse().sort((a, b) => b.point.on - a.point.on)) {
       const { name, width } = point, r = RADIUS * p.k + 6;
-      const free = [[p.x + r, p.y - 8], [p.x - r - width, p.y - 8]].map(([left, top]) => [left, top, left + width, top + 16])
+      const free = [[p.x + r, p.y - 8], [p.x - r - width, p.y - 8], [p.x - width / 2, p.y - r - 14], [p.x - width / 2, p.y + r - 2]].map(([left, top]) => [left, top, left + width, top + 16])
         .map(box => (box[0] < 0 || box[2] > scene.width || taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1]) ? undefined : box));
-      if (!free[point.side]) point.side = free[0] ? 0 : 1;
+      if (!free[point.side]) point.side = Math.max(0, free.findIndex(Boolean));
       const box = free[point.side];
       name.classList.toggle('away', !box);
       if (!box) continue;
@@ -133,7 +133,7 @@ export const space = (root, turned) => {
   return {
     /** Draws `points` of { e, at: [ x, y, z ], dot, colour }, on `axes` as in flat.js. Answers how high the picture is. */
     draw: (points, axes, colours, width) => {
-      const size = Math.min(width * .55, 320);
+      const size = Math.min(width * .55, 400);
       const floor = plane('floor'), walls = [plane('wall'), plane('wall')], layer = svg('g'), stems = svg('g');
       const defs = svg('defs');
       defs.append(...colours.map((colour, i) => {

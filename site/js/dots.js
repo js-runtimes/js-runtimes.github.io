@@ -23,7 +23,7 @@ export const dots = (state, columns) => {
   const measures = Object.keys(columns).filter(id => columns[id].scale), asked = new URLSearchParams(location.search);
   const axis = (name, first) => (measures.includes(asked.get(name)) ? asked.get(name) : measures.includes(first) ? first : measures[0]);
   const axes = { x: axis('x', 'speed'), y: axis('y', 'conformance'), z: axis('z', 'size') };
-  let flat = asked.get('chart') === 'flat';
+  let flat = asked.get('chart') === 'flat', onlyBest = asked.get('dots') === 'best';
   const turns = on => { $('dots-turn').textContent = on ? 'Stop' : 'Turn'; $('dots-turn').onclick = () => { turns(!on); solid.run(!on); }; };
   const solid = space($('dots'), () => { turns(false); solid.run(false); });
 
@@ -43,13 +43,13 @@ export const dots = (state, columns) => {
     const width = $('dots').clientWidth;
     if (!width) return; // another part of the page is open
     const used = ['x', 'y', ...(flat ? [] : ['z'])].map(id => columns[axes[id]]), picked = state.picked();
-    const known = state.listed().map(e => ({ e, values: used.map(column => fairValue(column, e)) }));
+    const known = state.ofSide(state.listed()).map(e => ({ e, values: used.map(column => fairValue(column, e)) }));
     const { true: complete = [], false: incomplete = [] } = Object.groupBy(known, ({ values }) => !values.includes(undefined));
     // the target that is better by more of the measures, and if that is a draw, by the one upwards
     const lead = (a, b, i) => Math.sign(a.values[i] - b.values[i]) * (used[i].more ? 1 : -1);
     const beats = (a, b) => (used.reduce((sum, _, i) => sum + lead(a, b, i), 0) || lead(a, b, 1)) > 0;
-    const shown = state.onlyBest() ? onePerCompiler(complete, beats) : complete;
-    const isShown = e => state.onlyBest() && shown.some(other => projectOf(other.e.id) === projectOf(e.id));
+    const shown = onlyBest ? onePerCompiler(complete, beats) : complete;
+    const isShown = e => onlyBest && shown.some(other => projectOf(other.e.id) === projectOf(e.id));
     const left = incomplete.filter(({ e }) => !isShown(e));
     const size = height => { $('dots').setAttribute('viewBox', `0 0 ${width} ${height}`); $('dots').style.height = `${height}px`; };
     size(HEIGHT);
@@ -72,6 +72,8 @@ export const dots = (state, columns) => {
     $(`dots-${id}`).onchange = ({ target }) => { axes[id] = target.value; setAddress(id, target.value); draw(); };
   }
   const start = () => { const on = !flat && solid.startsRunning(); turns(on); solid.run(on); };
+  $('dots-best').checked = onlyBest;
+  $('dots-best').onchange = ({ target }) => { onlyBest = target.checked; setAddress('dots', onlyBest && 'best'); draw(); };
   $('dots-flat').onclick = () => { flat = !flat; setAddress('chart', flat && 'flat'); draw(); start(); };
   start();
   new ResizeObserver(draw).observe($('dots').parentElement);
