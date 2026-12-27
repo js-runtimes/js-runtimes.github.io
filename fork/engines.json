@@ -10,6 +10,7 @@
     "js2_native": { "commit": "loopdive/js2", "parts": 6 },
     "jsc": { "official": true, "parts": 1 },
     "kiesel": { "official": true, "parts": 1 },
+    "libjs": { "official": true, "parts": 1 },
     "maligator": { "npm": "@maligator/cli@alpha", "parts": 2 },
     "nightmonkey": { "npm": "@bytecodealliance/componentize-js", "parts": 4 },
     "njs": { "official": true, "parts": 1 },

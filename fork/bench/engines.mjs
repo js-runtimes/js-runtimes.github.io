@@ -58,6 +58,7 @@ export default {
   qjs_ng: shell('./qjs_ng-installed'),
   boa: shell('./boa'),
   kiesel: shell('./kiesel'),
+  libjs: shell('./libjs'),
   nova: shell('./nova', 'eval'),
   njs: shell('./njs'),
   xs: shell('./xs', '-s'),
