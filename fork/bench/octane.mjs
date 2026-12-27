@@ -19,8 +19,12 @@ const files = {
  *  itself has for a fixed amount of work. */
 const SHARE = 0.25;
 
-const download = async name => {
+const download = async (name, attempts = 5) => {
   const response = await fetch(`https://raw.githubusercontent.com/chromium/octane/${COMMIT}/${name}.js`);
+  if (response.status >= 500 && attempts > 1) {
+    await new Promise(resolve => setTimeout(resolve, 5000));
+    return download(name, attempts - 1);
+  }
   if (!response.ok) throw new Error(`${name}.js of Octane: ${response.status}`);
   const text = await response.text();
   if (createHash('sha256').update(text).digest('hex') !== files[name]) throw new Error(`${name}.js of Octane is another file than expected`);
@@ -61,7 +65,7 @@ export const octane = Object.keys(files).filter(name => name !== 'base').map(nam
 /** The script of one part: Octane's files between the variables that they expect and the program. */
 export const octaneScript = async program => {
   const name = program.replace('octane-', '');
-  const [ base, part ] = await Promise.all([ download('base'), download(name) ]);
+  const [ base, part ] = await Promise.all([ 'base', name ].map(file => download(file)));
   // a function, as around the other programs, keeps its names apart from the engine's own global ones
   return `var started = Date.now();\n(function () {\nvar ${[ 'alert', ...undeclared[name] ?? [] ].join()};\n${base}\n${forStrictMode[name]?.(part) ?? part}\n${main(name)}})();\n`;
 };
