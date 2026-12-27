@@ -110,6 +110,9 @@ details.asks summary { padding: 11px 0 }
 .quick > div { display: grid; grid-template-columns: 138px 1fr; align-items: start; line-height: 34px }
 .quick > div > div { display: flex; flex-wrap: wrap; gap: 0 16px }
 .quick .check { min-height: 34px }
+.quick .part { display: flex; gap: 0 16px }
+.quick .part[hidden] { display: none }
+.quick .part::before { content: '└'; margin-right: -8px }
 .fold { display: flex; align-items: center; gap: 9px; min-height: 30px; color: inherit; font: inherit; text-align: left }
 .fold::before { content: ''; width: 7px; height: 7px; margin: -4px 3px 0 2px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg) }
 .fold[aria-expanded=false]::before { margin: 0 4px 0 0; transform: rotate(-45deg) }
@@ -212,6 +215,11 @@ details { margin-top: 10px; color: var(--soft) }
 summary { cursor: pointer; padding: 8px 0 }
 
 .note { max-width: 72ch; margin-top: 12px; color: var(--soft) }
+.notes { max-width: 72ch; margin: 12px 0 0; padding: 0; list-style: none; color: var(--soft); font-size: 14px }
+.notes li { padding-left: 1em; text-indent: -1em; scroll-margin: 120px }
+.asterisk { padding: 0 3px; margin-right: -13px; color: var(--soft); font: inherit }
+.asterisk:hover { color: var(--ink) }
+.board .asterisk { margin-right: -12px }
 .note b { font-weight: 500; color: var(--ink) }
 #slowest-table { width: auto }
 #sources :is(th, td), #slowest-table :last-child:is(th, td) { text-align: left }

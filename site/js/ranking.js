@@ -1,4 +1,4 @@
-import { $, boardOf, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, starred, sumOf, limitOf } from './ui.js';
+import { $, asterisk, boardOf, compact, date, drawNotes, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, starred, sumOf, limitOf } from './ui.js';
 import { resultOf } from './results.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
@@ -60,6 +60,7 @@ export const ranking = (state, { summary, history, programs }) => {
       measure === 'pass' ? 'How completely a runtime implements the language: the share of tests that it passes in ' : 'What a runtime still lacks of the language: the number of tests that it fails in ',
       TEST262, ', the official test suite of the ECMAScript standard. How well it runs npm packages is measured ', el('a', { href: '#packages', text: 'separately' }), '. Languages that do not claim to run JavaScript are left out.',
     ], `${number(scope.total)} tests · ${date(summary.generatedAt)}`);
+    const limited = e => (measure === 'pass' && scope.total ? limitOf(e, scope) : undefined);
     const missing = new Set(state.missing().filter(e => e.runsJavaScript));
     $('board').replaceChildren(...boardOf(state.arrange([...rows, ...missing], e => !missing.has(e)), (e, place) => {
       if (missing.has(e)) {
@@ -80,13 +81,15 @@ export const ranking = (state, { summary, history, programs }) => {
         onpointerleave: hideTip,
       }, ...cells,
       el('span', { class: 'bar' }, bar), el('span', { class: 'v', text: measure === 'pass' ? percent(pass, total) : number(left) },
-        el('small', { text: e.id === REFERENCE ? 'reference' : `${ofReference(scope, e)} of V8` }), ...(limitOf(e, scope) && measure === 'pass' ? [el('small', { text: limitOf(e, scope) })] : [])));
+        ...(limited(e) ? [asterisk(limited(e), $('ranking-notes'))] : []), el('small', { text: e.id === REFERENCE ? 'reference' : `${ofReference(scope, e)} of V8` })));
     }));
+    drawNotes($('ranking-notes'), rows, limited);
   };
 
   const draw = () => {
     const other = others[measure];
     $('tests-of-ranking').hidden = !!other;
+    $('ranking-notes').replaceChildren();
     if (other) drawOther(other); else drawTests();
     state.refreshSignals();
   };

@@ -1,5 +1,5 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
-import { $, el, meter, ofV8, percent, rowsOf, shaded, size, limitOf, starred, tagsOf } from './ui.js';
+import { $, asterisk, drawNotes, el, meter, ofV8, percent, rowsOf, shaded, size, limitOf, starred, tagsOf } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { limitsOf } from './limits.js';
 import { languageLogos, languagesOf, logo } from './logos.js';
@@ -13,9 +13,9 @@ export const overview = (state, { programs, packages }) => {
   const partial = e => [ran(e.id) < parts(e.id) && `${ran(e.id)} of ${parts(e.id)} parts`, ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
   const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better,
-   *  whether an engine was tried, and what makes a part of a whole out of the value, which gets a colour. Other values get a bar. */
+   *  whether an engine was tried, a `note` below it, a `limit` behind an asterisk, and what makes a part of a whole out of the value, which gets a colour. Other values get a bar. */
   const columns = {
-    conformance: { name: 'Conformance', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass', more: true, part: x => x, note: e => e.ran && limitOf(e, state.scope()) },
+    conformance: { name: 'Conformance', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass', more: true, part: x => x, limit: e => limitOf(e, state.scope()) },
     edition: { name: 'ECMAScript', ofJavaScript: true, value: measures.edition, tried: e => e.index !== undefined, text: (x, e) => { const { edition, open } = measures.supports(e); return edition ? `${edition.name}${open ? ' or newer' : ''}` : open ? 'not known' : 'below ES5'; }, title: 'The newest edition that it supports: it passes at least 95% of the tests for this edition, and of those for every edition before', more: true, plain: true,
       note: e => { const { next, share } = measures.supports(e) ?? {}; return next && `${next.name}: ${percent(share, 1)}`; },
       about: e => { const { open } = measures.supports(e); return open && `Too few tests of ${open.name} were run to tell`; } },
@@ -50,9 +50,10 @@ export const overview = (state, { programs, packages }) => {
           }
           if (column.show) return el('td', {}, ...column.show(e));
           if (column.plain) return el('td', { title: column.about(e) }, column.text(x, e), ...(column.note(e) ? [el('small', { text: column.note(e) })] : []));
-          const note = column.note?.(e);
-          return column.part ? el('td', shaded(column.part(x)), column.text(x), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, column.text(x), meter(x / largest[id]));
+          const note = column.note?.(e), limit = column.limit?.(e);
+          return column.part ? el('td', shaded(column.part(x)), column.text(x), ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, column.text(x), meter(x / largest[id]));
         })))));
+    drawNotes($('overview-notes'), shown.map(([e]) => e), e => (columns.conformance.value(e) === undefined ? undefined : columns.conformance.limit(e)));
     state.refreshSignals();
     if (!shown.length) $('overview-table').replaceChildren(el('caption', { text: 'No runtime fits to all of this. “Start again” takes back the search and the filters.' }));
   };

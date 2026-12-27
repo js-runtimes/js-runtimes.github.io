@@ -25,12 +25,12 @@ export const filters = (engines, measures, onchange) => {
     // a question that no longer comes up takes its answer along
     for (const { id, when } of questions) if (when && !when(given)) delete given[id];
     const url = new URL(window.location.href);
-    for (const [name, values] of [...questions.map(({ id }) => [id, given[id] ?? []]), ['hide', [...hidden]], ['without', [...quick.off]], ['find', [$('find').value.trim()].filter(Boolean)]]) if (values.length) url.searchParams.set(name, values.join(',')); else url.searchParams.delete(name);
+    for (const [name, values] of [...questions.map(({ id }) => [id, given[id] ?? []]), ['hide', [...hidden]], ['without', [...quick.off]], ['needs', [...quick.needed]], ['find', [$('find').value.trim()].filter(Boolean)]]) if (values.length) url.searchParams.set(name, values.join(',')); else url.searchParams.delete(name);
     window.history.replaceState(null, '', url);
     draw();
     onchange();
   };
-  const quick = quickFilters($('quick'), listed('without'), measures, () => changed());
+  const quick = quickFilters($('quick'), { without: listed('without'), needs: listed('needs') }, measures, () => changed());
   /** What the others are compared with stays, unless it is searched for something else or switched off. */
   const suits = (e, answers, by = reaches) => e.id === REFERENCE || (quick.keeps(e) && fits(e, answers, by));
   const fitting = (answers, by) => engines().filter(e => found(e) && suits(e, answers, by));
@@ -82,11 +82,11 @@ export const filters = (engines, measures, onchange) => {
     const count = Object.keys(given).length + (hidden.size > 0);
     $('filter-count').hidden = !count;
     $('filter-count').textContent = count;
-    $('reset').hidden = !count && !quick.off.size && !$('find').value;
+    $('reset').hidden = !count && !quick.off.size && !quick.needed.size && !$('find').value;
     // the buttons are new ones, so the keyboard goes on where it was
     if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   };
-  $('reset').onclick = () => { for (const id in given) delete given[id]; hidden.clear(); quick.off.clear(); $('find').value = ''; changed(); };
+  $('reset').onclick = () => { for (const id in given) delete given[id]; hidden.clear(); quick.off.clear(); quick.needed.clear(); $('find').value = ''; changed(); };
   $('find').oninput = changed;
   document.addEventListener('tag', ({ detail }) => {
     const tags = new Set(given.runs);

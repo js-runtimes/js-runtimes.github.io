@@ -1,28 +1,50 @@
-// The switches above the tables: each runtime belongs to one value of every row, and the page leaves out the values that are off.
+// The switches above the tables. In most rows a runtime has some of the values, and it goes when all of these are off. In the
+// row `needs` it is the other way round: nothing is on at first, and a runtime must fit to all that is.
 import { el } from './ui.js';
+import { questions } from './questions.js';
 
 const has = (e, group, value) => !!e.groups[group]?.includes(value);
+const isWasm = e => has(e, 'output', 'wasm');
+const existing = Object.fromEntries(questions.find(({ id }) => id === 'code').answers.map(([id, , fits]) => [id, fits]));
 
-/** Each row: { id, title, values: { id: label }, of(engine, measures) }, where `of` gives the value of a runtime. */
+/** Each row: { id, title, values: { id: label }, of(engine, measures) }, where `of` gives the values of a runtime. The row `part` only
+ *  divides one value of another row and stands behind it, as long as that one is on. */
 const rows = [
-  { id: 'runs', title: 'Runs code', values: { aot: 'Compiled ahead (AOT)', jit: 'JIT', interpreter: 'Interpreter' }, of: e => ['aot', 'jit'].find(x => has(e, 'runs', x)) ?? 'interpreter' },
-  { id: 'target', title: 'Target', values: { native: 'Native', gc: 'WebAssembly GC', linear: 'WebAssembly linear' }, of: e => (!has(e, 'output', 'wasm') ? 'native' : has(e, 'wasm', 'gc') ? 'gc' : 'linear') },
-  { id: 'language', title: 'Language', values: { js: 'JavaScript', ts: 'Only TypeScript', new: 'TypeScript derivative' }, of: e => ['js', 'ts'].find(x => e.groups.accepts?.some(y => y.startsWith(x))) ?? 'new' },
-  { id: 'frees', title: 'Garbage collection', values: { yes: 'Yes', no: 'No', unknown: 'Not measured' }, of: (e, { features }) => { const works = features(e); return !works ? 'unknown' : works.includes('collection') ? 'yes' : 'no'; } },
+  { id: 'runs', title: 'Runs code', values: { aot: 'Compiled ahead (AOT)', jit: 'JIT', interpreter: 'Interpreter' }, of: e => [['aot', 'jit'].find(x => has(e, 'runs', x)) ?? 'interpreter'] },
+  { id: 'target', title: 'Target', values: { native: 'Native', wasm: 'WebAssembly' }, of: e => [isWasm(e) ? 'wasm' : 'native'],
+    part: { id: 'memory', of: e => (isWasm(e) ? [has(e, 'wasm', 'gc') ? 'gc' : 'linear'] : []), title: 'Memory of the WebAssembly', behind: 'wasm', values: { gc: 'GC', linear: 'Linear' } } },
+  { id: 'language', title: 'Language', values: { js: 'JavaScript', 'js-subset': 'JavaScript subset', ts: 'TypeScript', 'ts-subset': 'TypeScript subset', new: 'TypeScript derivative' }, of: e => e.groups.accepts ?? [] },
+  { id: 'frees', title: 'Garbage collection', values: { yes: 'Yes', no: 'No', unknown: 'Not measured' }, of: (e, { features }) => { const works = features(e); return [!works ? 'unknown' : works.includes('collection') ? 'yes' : 'no']; } },
 ];
-const known = new Set(rows.flatMap(({ id, values }) => Object.keys(values).map(value => `${id}-${value}`)));
+const groups = rows.flatMap(({ part, ...row }) => [row, ...(part ? [part] : [])]);
+const compatible = {
+  js: ['JavaScript', e => has(e, 'accepts', 'js')], ts: ['TypeScript', e => has(e, 'accepts', 'ts')],
+  npm: ['npm packages', existing.npm], node: ['Node.js', existing.node],
+};
+const known = new Set(groups.flatMap(({ id, values }) => Object.keys(values).map(value => `${id}-${value}`)));
 
-/** `off` starts with the names in `initial`, such as runs-aot. `keeps(engine)` tells whether all its values are on. */
-export const quickFilters = (node, initial, measures, onchange) => {
-  const off = new Set(initial.filter(x => known.has(x)));
-  const boxes = rows.flatMap(({ id, values }) => Object.keys(values).map(value => {
-    const name = `${id}-${value}`;
-    return [name, el('input', { type: 'checkbox', onchange: ({ target }) => { if (target.checked) off.delete(name); else off.add(name); onchange(); } })];
-  }));
-  const box = new Map(boxes);
-  const draw = () => { for (const [name, input] of box) input.checked = !off.has(name); };
-  node.replaceChildren(...rows.map(({ id, title, values }) => el('div', { role: 'group', 'aria-label': title }, el('span', { text: title }),
-    el('div', {}, ...Object.entries(values).map(([value, label]) => el('label', { class: 'check' }, box.get(`${id}-${value}`), label))))));
+/** Starts with `without`, the names that are off, such as runs-aot, and with what is needed. `keeps(engine)` tells whether it stays. */
+export const quickFilters = (node, { without, needs }, measures, onchange) => {
+  const off = new Set(without.filter(x => known.has(x))), needed = new Set(needs.filter(x => x in compatible));
+  const boxes = [];
+  /** A checkbox that puts `name` into the set or takes it out. It is on if `some` has the name, or has not (`whenOff`). */
+  const box = (label, some, name, whenOff) => {
+    const input = el('input', { type: 'checkbox', onchange: () => { if (input.checked === whenOff) some.delete(name); else some.add(name); onchange(); } });
+    boxes.push(() => { input.checked = some.has(name) !== whenOff; });
+    return el('label', { class: 'check' }, input, label);
+  };
+  const boxesOf = ({ id, values, part }) => Object.entries(values).flatMap(([value, label]) => {
+    if (part?.behind !== value) return [box(label, off, `${id}-${value}`, true)];
+    const behind = el('div', { class: 'part', role: 'group', 'aria-label': part.title }, ...boxesOf(part));
+    boxes.push(() => { behind.hidden = off.has(`${id}-${value}`); });
+    return [box(label, off, `${id}-${value}`, true), behind];
+  });
+  const line = (title, inputs) => el('div', { role: 'group', 'aria-label': title }, el('span', { text: title }), el('div', {}, ...inputs));
+  const draw = () => boxes.forEach(update => update());
+  node.replaceChildren(...rows.map(row => line(row.title, boxesOf(row))), line('Compatible with', Object.entries(compatible).map(([id, [label]]) => box(label, needed, id, false))));
   draw();
-  return { off, draw, keeps: e => rows.every(({ id, of }) => !off.has(`${id}-${of(e, measures)}`)) };
+  return {
+    off, needed, draw,
+    keeps: e => [...needed].every(id => compatible[id][1](e, {})) && groups.every(({ id, of }) => { const values = of(e, measures); return !values.length || values.some(x => !off.has(`${id}-${x}`)); }),
+  };
 };

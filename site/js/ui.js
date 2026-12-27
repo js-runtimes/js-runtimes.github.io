@@ -35,10 +35,11 @@ export const REFERENCE = 'v8';
 export const ofReference = (scope, engine) => (scope.v8[engine.index] ? percent(scope.withV8[engine.index], scope.v8[engine.index]) : '–');
 export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, engine) || 0;
 
-/** What to say at the figure of an engine: how many of the tests in `scope` it ran, and what else keeps it from being exact. */
-export const limitOf = (engine, scope) => (engine.ran && [ranIn(scope, engine) < scope.total && `${number(ranIn(scope, engine))} of ${number(scope.total)} tests`, circumstances(engine)].filter(Boolean).join(', ')) || undefined;
+/** What keeps the figure of an engine from being exact, as sentences: how many of the tests in `scope` it ran, and how. */
+export const limitOf = (engine, scope) => (engine.ran && [ranIn(scope, engine) < scope.total && `Only ${number(ranIn(scope, engine))} of the ${number(scope.total)} tests were run.`, circumstances(engine)].filter(Boolean).join(' ')) || undefined;
 /** test262.fyi stops every test early. Our own runs give it time. */
-const circumstances = engine => (engine.run < 0 ? 'with time limit' : engine.quickBuild ? engine.id === 'js2' ? 'quick build' : 'quick build, failures again with the normal one' : undefined);
+const circumstances = engine => (engine.run < 0 ? 'Run by test262.fyi, which stops a test after 10 seconds or at 1 GB of memory.'
+  : engine.quickBuild ? `Compiled with js2's quick build${engine.id === 'js2' ? '' : ', and the tests that failed again with the normal one'}.` : undefined);
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
 
@@ -148,3 +149,15 @@ export const showTip = (event, ...content) => {
 };
 export const hideTip = () => { tip.hidden = true; };
 addEventListener('scroll', hideTip, { passive: true });
+
+/** An asterisk behind a figure. It tells `text` below the pointer, and a click goes to the same text in the list `notes`. */
+export const asterisk = (text, notes) => el('button', { type: 'button', class: 'asterisk', text: '*', 'aria-label': `Note: ${text}`,
+  onpointermove: event => { event.stopPropagation(); showTip(event, text); }, onpointerleave: hideTip,
+  onclick: () => {
+    const note = [...notes.children].find(x => x.dataset.note === text);
+    note.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    note.animate({ background: ['var(--edge)', 'transparent'] }, { duration: 1800, easing: 'ease-in' });
+  } });
+/** The texts of the asterisks below a table, each once with the engines that have it. */
+export const drawNotes = (notes, engines, textOf) => notes.replaceChildren(...[...Map.groupBy(engines.filter(textOf), textOf)]
+  .map(([text, some]) => el('li', { 'data-note': text }, `* ${some.map(e => e.name).join(', ')}: ${text}`)));
