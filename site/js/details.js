@@ -1,6 +1,7 @@
 // What the page knows about one runtime, in a window of its own, and the ways to tell us that something is wrong.
 import { $, date, el } from './ui.js';
 import { cardOf } from './about.js';
+import { builds } from './builds.js';
 
 const REPOSITORY = 'https://github.com/js-runtimes/js-runtimes.github.io';
 /** A new issue on GitHub with a text to start from. Nothing is sent before the visitor does that there. */
@@ -23,6 +24,7 @@ export const openDetails = (engine, project, figures, tested) => {
   card.append(
     el('dl', {}, ...figures.flatMap(([name, text]) => [el('dt', { text: name }), el('dd', { text })])),
     el('p', { class: 'by', text: testedText(tested) }),
+    ...(builds[engine.id] ? [el('p', { class: 'by', text: `How we build its programs: ${builds[engine.id]}` })] : []),
     el('p', { class: 'actions' }, el('a', { href: reportOf(engine, figures, tested), text: 'Report a wrong measurement' }), el('button', { type: 'button', text: 'Close', onclick: () => window.close() })));
   window.replaceChildren(card);
   window.onclick = ({ target }) => { if (target === window || target.closest('.tag')) window.close(); };
