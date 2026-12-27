@@ -19,7 +19,7 @@ on:
   workflow_call:
     inputs:
       about:
-        description: 'JSON: { js2Commit, test262Revision, official, runUrl, every } of the run whose parts are taken, by default the one that the page shows'
+        description: 'JSON: { js2Commit, test262Revision, official, runUrl, every, defaultBuild } of the run whose parts are taken, by default the one that the page shows'
         type: string
 
 concurrency:
@@ -52,7 +52,7 @@ jobs:
           about=${GIVEN:-$(curl -fsSL --retry 5 --retry-all-errors "$PAGE/data/run.json")}
           {
             jq -r '"revision=\(.test262Revision)", "official=\(.official // "gh-pages")", "every=\(.every // 1)", "id=\(.runUrl | split("/") | last)"' <<< "$about"
-            echo "about=$(jq -c '{js2Commit, test262Revision, official, runUrl}' <<< "$about")"
+            echo "about=$(jq -c '{js2Commit, test262Revision, official, runUrl, defaultBuild}' <<< "$about")"
           } | tee -a "$GITHUB_OUTPUT"
       - uses: actions/checkout@v5
         with:

@@ -49,6 +49,6 @@ jobs:
           printf 'Published:\n%s\n\nNow:\n%s\n' "$published" "$now" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$(grep -v ^official= <<< "$now")" = "$(grep -v ^official= <<< "$published")" ]; then
             official=$(sed -n 's/^official=//p' <<< "$now")
-            gh workflow run publish.yml --ref "$GITHUB_REF_NAME" -f about="$(jq -c --arg official "$official" '{js2Commit, test262Revision, official: $official, runUrl, every}' <<< "$about")"
+            gh workflow run publish.yml --ref "$GITHUB_REF_NAME" -f about="$(jq -c --arg official "$official" '{js2Commit, test262Revision, official: $official, runUrl, every, defaultBuild}' <<< "$about")"
             else gh workflow run results.yml --ref "$GITHUB_REF_NAME"
           fi

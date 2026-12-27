@@ -36,7 +36,7 @@ export const ofReference = (scope, engine) => (scope.v8[engine.index] ? percent(
 export const share = (scope, engine) => scope.pass[engine.index] / ranIn(scope, engine) || 0;
 
 /** What to say at a figure of test262.fyi, which stops every test early. Our own runs give it time. */
-export const limitOf = engine => (engine.ran && engine.run < 0 ? 'with time limit' : undefined);
+export const limitOf = engine => (!engine.ran ? undefined : engine.run < 0 ? 'with time limit' : engine.quickBuild ? engine.id === 'js2' ? 'quick build' : 'quick build, failures again with the normal one' : undefined);
 
 export const swatch = engine => el('i', { class: engine.experimental ? 'sw exp' : 'sw', colour: engine.colour });
 

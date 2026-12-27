@@ -30,6 +30,8 @@ const data = { summary, history, programs: measured, packages: checked };
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
 const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(id), version, index, ran: summary.pass[index] > 0, run: summary.runs.findIndex(run => run.ids.includes(id)) }))
+  // until 27 December 2026 js2 was measured with its quick build
+  .map(e => ({ ...e, quickBuild: /^js2/.test(e.id) && !(summary.runs[e.run]?.engines?.[e.id] ?? summary.runs[e.run])?.defaultBuild }))
   .sort((a, b) => share(summary, b) - share(summary, a));
 /** Engines that have no results of test262 yet. */
 const planned = compared.filter(id => !engines.some(e => e.id === id)).map(describe);
