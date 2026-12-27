@@ -11,9 +11,16 @@ const sizes = {
 
 const programs = Object.fromEntries(Object.entries(sizes).map(([ name, [ rounds, size ] ]) => [ `awfy-${name.toLowerCase()}`, { name, file: name.toLowerCase(), rounds, size } ]));
 export const awfy = Object.keys(programs);
-/** What the port of a program needs to know, from the path of the source that measure.mjs made for it. */
+/** All that languages of their own run: also the program of one line, which shows the smallest result. */
+export const portable = [ ...awfy, 'hello' ];
+/**
+ * What the port of a program needs to know, from the path of the source that measure.mjs made for it. The one of one line
+ * has only a `result`: what the JavaScript version prints.
+ */
 export const portOf = source => {
-  const port = programs[basename(source).replace(/(-\d+)?(\.js)?$/, '')];
+  const program = basename(source).replace(/(-\d+)?(\.js)?$/, '');
+  if (program === 'hello') return { result: '5 99162322' };
+  const port = programs[program];
   if (!port) throw new Error('there is no port of this program');
   return port;
 };

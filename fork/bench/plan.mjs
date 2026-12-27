@@ -5,7 +5,7 @@
 // Writes plan.json into the folder, { "<program>": { "<engine>": key } }, and prints the jobs as JSON.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { awfy } from './awfy.mjs';
+import { portable } from './awfy.mjs';
 import engines, { ported } from './engines.mjs';
 import { hash, keyOf } from './key.mjs';
 
@@ -24,7 +24,7 @@ for (const file of readdirSync(folder).filter(x => x.endsWith('.js')).sort()) {
 
   plan[program] = {};
   for (const name of Object.keys(engines)) {
-    if (ported.includes(name) && !awfy.includes(program)) continue;
+    if (ported.includes(name) && !portable.includes(program)) continue;
     const key = keyOf(name, versions, source, measuring);
     if (key !== had[name]?.key) plan[program][name] = key;
   }

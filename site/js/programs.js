@@ -1,10 +1,11 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
 import { $, columnsOf, date, el, meter, ofV8, processor, REFERENCE, rowsOf, segmented, shaded, size, swatch, when } from './ui.js';
-import { running, speedOf } from './results.js';
+import { isPorted, running, speedOf } from './results.js';
 import { describe } from './engines.js';
 
 const names = {
   'octane-richards': 'Octane: Richards', 'octane-deltablue': 'Octane: DeltaBlue', 'octane-crypto': 'Octane: Crypto', 'octane-raytrace': 'Octane: RayTrace', 'octane-earley-boyer': 'Octane: EarleyBoyer', 'octane-regexp': 'Octane: RegExp', 'octane-splay': 'Octane: Splay', 'octane-navier-stokes': 'Octane: NavierStokes',
+  'awfy-richards': 'Are We Fast Yet: Richards', 'awfy-deltablue': 'Are We Fast Yet: DeltaBlue', 'awfy-json': 'Are We Fast Yet: Json', 'awfy-havlak': 'Are We Fast Yet: Havlak', 'awfy-cd': 'Are We Fast Yet: CD', 'awfy-nbody': 'Are We Fast Yet: NBody', 'awfy-mandelbrot': 'Are We Fast Yet: Mandelbrot', 'awfy-storage': 'Are We Fast Yet: Storage',
   hello: 'One line', acorn: 'Acorn', eslint: 'ESLint', lodash: 'lodash', marked: 'marked', prettier: 'Prettier', react: 'React', typescript: 'TypeScript', zod: 'zod',
 };
 const order = Object.keys(names);
@@ -40,7 +41,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
     $('programs-overview').replaceChildren(head, el('tbody', {}, ...list.filter(x => x.program !== 'hello').map(({ program, engines: results }) => el('tr', {}, el('th', { scope: 'row', text: names[program] }),
       ...some.map(({ id, name }) => {
         const result = results[id];
-        if (!result) return el('td', { title: `${name}: not measured yet`, text: '–' });
+        if (!result) return el('td', { title: isPorted(id) && !program.startsWith('awfy-') ? `There is no version of it in ${name}` : `${name}: not measured yet`, text: '–' });
         if (result.status !== 'right') return el('td', { class: 'no', title: `${name} ${result.status}: ${result.reason}`, text: result.status === 'wrong result' ? 'wrong' : result.status === 'fails' ? 'fails' : 'not built' });
         const ratio = running(result) / running(result.v8);
         return el('td', { ...shaded(Math.min(1, 1 / ratio)), title: `${name}: ${duration(running(result))}`, text: id === REFERENCE ? duration(running(result)) : `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}×` });
@@ -58,7 +59,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
         el('button', { type: 'button', title: `Lowest ${title.toLowerCase()} first`, text: title, onclick: () => { sortBy = i; details(); } }))))),
       el('tbody', {}, ...rowsOf(state.arrange(shown.sort((a, b) => value(a.id) - value(b.id)), e => results[e.id].status === 'right'), columns.length, (e, place) => {
         const result = results[e.id];
-        const head = el('th', { scope: 'row', class: place === '↳' && 'member' }, el('span', { title: e.about }, swatch(e), ` ${e.name}`));
+        const head = el('th', { scope: 'row', class: place === '↳' && 'member' }, el('span', { title: e.about }, swatch(e), ` ${e.name}`), ...(isPorted(e.id) ? [el('small', { text: 'its own version of the program' })] : []));
         if (result.status !== 'right') return el('tr', {}, head, el('td', { class: 'reason', colspan: columns.length }, el('b', { text: { fails: 'Fails', 'wrong result': 'Wrong result', 'does not compile': 'Does not compile' }[result.status] }), ` ${result.reason}`));
         return el('tr', {}, head, ...columns.map(([, number, text, second], i) => {
           if (number(result) === undefined) return el('td', { class: 'unknown', title: 'Compiles while it runs', text: '–' });
@@ -69,7 +70,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   };
 
   $('programs-note').textContent = `Our own measurement, newest results of ${date(generatedAt)}`;
-  $('programs-about').replaceChildren(`Every engine gets the same source, npm packages bundled into one file, and its result must be V8's. It is measured again only when the engine or the program changed. V8 runs along on the same machine every time, and start and running are relative to that, with the times below. The times are medians of five runs. Start is the time from the start of the process to the first line of the program. Memory is the peak while it runs. `,
+  $('programs-about').replaceChildren(`Every engine gets the same source, npm packages bundled into one file, and its result must be V8's. The exception are languages of their own, such as AssemblyScript: they can't run JavaScript, so they run their version of the suite Are We Fast Yet, which was made to compare languages and has the same classes, methods and loops in each. An engine is measured again only when the engine or the program changed. V8 runs along on the same machine every time, and start and running are relative to that, with the times below. The times are medians of five runs. Start is the time from the start of the process to the first line of the program. Memory is the peak while it runs. `,
     `A program in WebAssembly runs in Wasmtime ${wasmtime.replace('v', '')}, whose size counts as the runtime beside it; compiling includes Wasmtime's part. V8 has no separate compiling, so that column has plain times.`);
   segmented($('program'), list.map(({ program }) => [program, names[program]]), chosen, value => { chosen = value; details(); });
   return () => { overview(); details(); };

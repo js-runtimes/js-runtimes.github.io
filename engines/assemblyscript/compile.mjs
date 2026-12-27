@@ -4,12 +4,12 @@ import { writeFileSync } from 'node:fs';
 import { portOf } from '../../fork/bench/awfy.mjs';
 
 const [ source, program ] = process.argv.slice(2);
-const { name, file, rounds, size } = portOf(source);
+const { result, name, file = 'hello', rounds, size } = portOf(source);
 const wasm = `${program}.wasm`, main = `tools/assemblyscript/awfy/main-${file}`;
 
 writeFileSync(`${main}.ts`, `import { print } from './benchmark';
-import { newInstance } from './${file}';
-import { clock_time_get, proc_exit } from './wasi_snapshot_preview1';
+${result ? '' : `import { newInstance } from './${file}';
+`}import { clock_time_get, proc_exit } from './wasi_snapshot_preview1';
 
 function now(): i64 {
   const time = memory.data(8);
@@ -26,11 +26,11 @@ export function onAbort(message: string | null, fileName: string | null, line: u
 
 export function _start(): void {
   const loaded = now();
-  const benchmark = newInstance();
+  ${result ? `const right = '${result}';` : `const benchmark = newInstance();
   let right = true;
-  for (let round = 0; round < ${rounds}; round++) right = benchmark.innerBenchmarkLoop(${size}) && right;
+  for (let round = 0; round < ${rounds}; round++) right = benchmark.innerBenchmarkLoop(${size}) && right;`}
   const done = now();
-  print(\`result ${name} \${right}\\ntimes \${started} \${loaded} \${done}\\n\`);
+  print(\`result ${result ? '' : `${name} `}\${right}\\ntimes \${started} \${loaded} \${done}\\n\`);
 }
 `);
 
