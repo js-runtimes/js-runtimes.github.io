@@ -1,5 +1,6 @@
 {
   "every": 40,
+  "perEdition": 40,
   "engines": {
     "assemblyscript": { "npm": "assemblyscript", "ported": true },
     "boa": { "official": true, "parts": 1 },

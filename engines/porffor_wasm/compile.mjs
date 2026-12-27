@@ -12,9 +12,9 @@ const step = (command, args) => {
 };
 step('./porf', [ 'c', ...(kind === 'module' ? [ '--module' ] : []), source, '-o', c ]);
 step('wasi-sdk/bin/clang', [
-  '--target=wasm32-wasip1', '-O2', '-w', '-include', join(import.meta.dirname, 'wasi.h'),
+  '--target=wasm32-wasip1', '-O2', '-w', '-include', join(import.meta.dirname, 'wasi.h'), '-isystem', 'ada',
   '-mllvm', '-wasm-enable-sjlj', '-mllvm', '-wasm-use-legacy-eh=false', // for its setjmp
-  ...[ 'SIGNAL', 'MMAN', 'PROCESS_CLOCKS' ].map(name => `-D_WASI_EMULATED_${name}`),
-  c, '-o', wasm, '-lsetjmp', ...[ 'signal', 'mman', 'process-clocks' ].map(name => `-lwasi-emulated-${name}`), `-Wl,-z,stack-size=${STACK}`,
+  ...[ 'SIGNAL', 'MMAN', 'PROCESS_CLOCKS', 'GETPID' ].map(name => `-D_WASI_EMULATED_${name}`),
+  c, '-o', wasm, '-lsetjmp', ...[ 'signal', 'mman', 'process-clocks', 'getpid' ].map(name => `-lwasi-emulated-${name}`), '-Lada', '-lada', '-lc++', '-lc++abi', `-Wl,-z,stack-size=${STACK}`,
 ]);
 step('wasmtime', [ 'compile', '-W', 'exceptions=y', wasm, '-o', program ]);

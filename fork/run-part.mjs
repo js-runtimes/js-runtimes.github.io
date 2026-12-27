@@ -1,15 +1,15 @@
 // Runs one engine on one part of test262 with the unchanged runner:
-//   node fork/run-part.mjs <engine> <every> [part] [parts]
+//   node fork/run-part.mjs <engine> <every> [part] [parts] [tests of each edition at least]
 // The folder .test262-fyi must hold test262, and the js2 executable to run js2.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { watchMemory } from './memory.mjs';
-import sample, { restoreImported } from './sample.mjs';
+import sample, { restoreImported, sampleEditions } from './sample.mjs';
 import { OUR_LIMIT, addTimes, startTimes } from './times.mjs';
 
-const [ engine, every, part = 0, parts = 1 ] = process.argv.slice(2);
+const [ engine, every, part = 0, parts = 1, perEdition = 0 ] = process.argv.slice(2);
 const root = join(import.meta.dirname, '..');
 process.chdir(join(root, '.test262-fyi'));
 
@@ -33,6 +33,8 @@ const run = async (tests, env = {}) => {
 
 startTimes();
 const stopWatching = watchMemory();
+/** Writes the results of two runs as one. */
+const writeTogether = (first, rest) => writeFileSync(results, JSON.stringify({ ...rest, passes: { ...first.passes, ...rest.passes }, time: first.time + rest.time }));
 let timed;
 if (engine === 'js2' && +every === 1) {
   // The times come from the tests that the other engines run too, each with a fresh start and before all others. The
@@ -41,6 +43,10 @@ if (engine === 'js2' && +every === 1) {
   const first = await run(sample(sampled, +part, +parts));
   const rest = await run(sample(1, +part, +parts, sampled), { FYI_KEEP_WARM: 1 });
   timed = Object.keys(first.passes);
-  writeFileSync(results, JSON.stringify({ ...rest, passes: { ...first.passes, ...rest.passes }, time: first.time + rest.time }));
-} else await run(sample(+every, +part, +parts));
+  writeTogether(first, rest);
+} else {
+  const first = await run(sample(+every, +part, +parts));
+  const more = +perEdition && sampleEditions(+every, +perEdition, +part, +parts);
+  if (more) writeTogether(first, await run(more));
+}
 addTimes(results, stopWatching(), timed);

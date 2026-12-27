@@ -14,7 +14,7 @@ const rows = [
   { id: 'engine', title: 'Engines', values: { jit: 'With a JIT compiler', interpreter: 'Interpreters' }, of: e => (compiles(e) ? [] : [has(e, 'runs', 'jit') ? 'jit' : 'interpreter']) },
   { id: 'target', title: 'Compilers to', values: { native: 'Native', wasm: 'WebAssembly' }, of: e => (compiles(e) ? [isWasm(e) ? 'wasm' : 'native'] : []),
     part: { id: 'memory', of: e => (compiles(e) && isWasm(e) ? [has(e, 'wasm', 'gc') ? 'gc' : 'linear'] : []), title: 'Memory of the WebAssembly', behind: 'wasm', values: { gc: 'GC', linear: 'Linear' } } },
-  { id: 'language', title: 'Language', values: { js: 'JavaScript', ts: 'TypeScript', subset: 'Include subsets', derivative: 'Include derivatives' },
+  { id: 'language', title: 'Language', values: { js: 'JavaScript', ts: 'TypeScript', subset: 'Include subsets', derivative: 'Include incompatible derivatives' },
     of: e => (e.groups.accepts ?? []).map(x => ({ 'js-subset': ['js', 'subset'], 'ts-subset': ['ts', 'subset'], new: ['ts', 'derivative'] })[x] ?? x) },
   { id: 'frees', title: 'Garbage collection', values: { yes: 'Yes', no: 'No', unknown: 'Not measured' }, of: (e, { features }) => { const works = features(e); return [!works ? 'unknown' : works.includes('collection') ? 'yes' : 'no']; } },
 ];

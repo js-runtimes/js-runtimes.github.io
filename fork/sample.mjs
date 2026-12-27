@@ -2,26 +2,52 @@
 import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { $ } from '../util.js';
+import testEdition, { PROPOSAL } from './test-editions.mjs';
 
 const tests = 'test262/test';
+
+/** All tests, in order. Puts back what an earlier call removed. */
+const allTests = () => {
+  $('git -C test262 checkout -q -- test');
+  return readdirSync(tests, { recursive: true })
+    .filter(file => file.endsWith('.js') && !file.includes('_FIXTURE'))
+    .sort();
+};
+
+const keep = wanted => {
+  const files = allTests();
+  const others = files.filter((file, i) => !wanted(file, i));
+  for (const file of others) rmSync(join(tests, file));
+  return files.length - others.length;
+};
 
 /**
  * Keeps every `every`-th test, and of those the ones of part `part` of `parts`, without every `except`-th test if that is
  * given. Returns how many are left.
  */
-export default (every, part = 0, parts = 1, except = null) => {
-  $('git -C test262 checkout -q -- test'); // what an earlier call removed
-  const files = readdirSync(tests, { recursive: true })
-    .filter(file => file.endsWith('.js') && !file.includes('_FIXTURE'))
-    .sort();
+export default (every, part = 0, parts = 1, except = null) =>
+  keep((_, i) => i % every === 0 && (i / every) % parts === part && !(except && i % except === 0));
 
-  let kept = 0;
-  files.forEach((file, i) => {
-    if (i % every === 0 && (i / every) % parts === part && !(except && i % except === 0)) kept++;
-      else rmSync(join(tests, file));
+/**
+ * Keeps part `part` of `parts` of the tests that a sample of every `every`-th test needs besides, to hold `atLeast` tests
+ * of each edition of the language, or all if it has fewer. Returns how many are left.
+ */
+export const sampleEditions = (every, atLeast, part = 0, parts = 1) => {
+  const left = {}, held = {};
+  allTests().forEach((file, i) => {
+    if (/^(intl402|staging)\//.test(file)) return;
+    const edition = testEdition(readFileSync(join(tests, file), 'utf8'));
+    if (edition === PROPOSAL) return;
+    if (i % every === 0) held[edition] = (held[edition] ?? 0) + 1;
+      else (left[edition] ??= []).push(file);
   });
 
-  return kept;
+  const picked = Object.entries(left).flatMap(([ edition, files ]) => {
+    const count = Math.min(files.length, Math.max(0, atLeast - (held[edition] ?? 0)));
+    return Array.from({ length: count }, (_, i) => files[Math.floor(i * files.length / count)]);
+  });
+  const ours = new Set(picked.filter((_, i) => i % parts === part));
+  return keep(file => ours.has(file));
 };
 
 /**

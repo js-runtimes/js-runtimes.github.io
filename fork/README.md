@@ -30,8 +30,9 @@ None of this belongs in a proposal:
 
 ## The other engines
 
-`.github/workflows/engines.yml` runs those in `fork/engines.json`, all on the same sample. It looks once a day and runs
-an engine only if its newest version, test262 or the sample changed since its newest results, which stay stored as the
+`.github/workflows/engines.yml` runs those in `fork/engines.json`, all on the same sample: every 40th test, and as
+many more as it takes for 40 of each edition (`perEdition`). Those only tell which edition an engine supports. The
+workflow looks once a day and runs an engine only if its newest version, test262 or the sample changed since its newest results, which stay stored as the
 artifact `engine-<name>` for 90 days. Every publishing takes the newest ones. "Run workflow" with another `every` is a
 trial: nothing is kept or published. With names of `engines` it runs only those, beside a run that is still going.
 

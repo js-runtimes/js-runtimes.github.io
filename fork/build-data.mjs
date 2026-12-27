@@ -20,7 +20,12 @@ const meta = read('meta.json');
 const rawHistory = read('history.json');
 const OWN = 'js2';
 const runs = ownFolders.map(folder => Object.fromEntries(['index', 'meta', 'history', 'passes', 'uncompiled', 'run'].map(name => [name, json(join(folder, `${name}.json`))])));
-for (const run of runs) run.engines = Object.keys(run.passes);
+for (const [i, run] of runs.entries()) {
+  run.engines = Object.keys(run.passes);
+  // the results of tests beside the sample, which only tell which editions an engine supports
+  const file = join(ownFolders[i], 'editions.json');
+  run.ofEditions = existsSync(file) ? json(file) : {};
+}
 const [own] = runs;
 const ownEngines = runs.flatMap(run => run.engines);
 // one that passes nothing there could not start, then ours counts
@@ -60,15 +65,21 @@ const uncompiled = engines.map((e, i) => new Set(runOf[i] < 0 ? [] : runs[runOf[
 const editionName = n => (n === 99 ? 'ESNext' : n <= 6 ? (n === 5 ? 'ES5' : 'ES2015') : `ES${n + 2009}`);
 /**
  * The counts of the ranking, one entry for each area and edition: `ran` is how many of its tests an engine ran, `v8` how
- * many of these V8 passes and `withV8` how many of those the engine passes too.
+ * many of these V8 passes and `withV8` how many of those the engine passes too. `moreRan` and `morePass` are about the
+ * tests beside a sample.
  */
 const parts = {};
 const count = (area, edition, name, mask) => {
-  const part = parts[`${area} ${edition}`] ??= { area, edition, total: 0, ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8', 'uncompiled'].map(key => [key, engines.map(() => 0)])) };
+  const part = parts[`${area} ${edition}`] ??= { area, edition, total: 0, ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8', 'uncompiled', 'moreRan', 'morePass'].map(key => [key, engines.map(() => 0)])) };
   const v8Passes = !isSet(mask, REFERENCE);
   part.total++;
   engines.forEach((e, i) => {
-    if (runOf[i] >= 0 && isSet(mask, engines.length + runOf[i])) return;
+    if (runOf[i] >= 0 && isSet(mask, engines.length + runOf[i])) {
+      const passes = runs[runOf[i]].ofEditions[e]?.[name];
+      part.moreRan[i] += passes !== undefined;
+      part.morePass[i] += passes === true;
+      return;
+    }
     const passes = !isSet(mask, i);
     part.ran[i]++;
     part.pass[i] += passes;

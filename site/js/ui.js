@@ -23,7 +23,7 @@ export const svg = (tag, attributes = {}, text) => {
 
 /** How many tests of a scope an engine ran: our own runs may hold only a sample. */
 export const ranIn = (scope, engine) => scope.ran[engine.index];
-const COUNTS = ['pass', 'ran', 'v8', 'withV8', 'uncompiled'];
+const COUNTS = ['pass', 'ran', 'v8', 'withV8', 'uncompiled', 'moreRan', 'morePass'];
 /** The counts of several scopes as one. */
 export const sumOf = scopes => ({
   total: scopes.reduce((n, s) => n + s.total, 0),

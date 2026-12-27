@@ -14,3 +14,13 @@ static inline int dup2(int file, int other) { return -1; }
 #define ESHUTDOWN 108
 #define EHOSTDOWN 112
 #define ENODATA 61
+
+// a program in WebAssembly has no terminal with a size, no other processes and no user
+struct winsize { unsigned short ws_row, ws_col; };
+#define TIOCGWINSZ 0x5413
+static inline int getppid(void) { return 0; }
+static inline int kill(int process, int signal) { errno = ENOSYS; return -1; }
+static inline int getuid(void) { return 0; }
+static inline int getgid(void) { return 0; }
+static inline int geteuid(void) { return 0; }
+static inline int getegid(void) { return 0; }

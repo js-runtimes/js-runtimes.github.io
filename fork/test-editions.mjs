@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 /** What test262.fyi's generator takes for a feature that is still a proposal, or a standard of its own. */
-const PROPOSAL = 99;
+export const PROPOSAL = 99;
 /** The last edition before test262 asked for a feature's name in every new test. */
 const BEFORE_FEATURES = 6;
 

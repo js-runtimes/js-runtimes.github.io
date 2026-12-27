@@ -6,7 +6,7 @@ import { shippedBy, speedOf } from './results.js';
 export const inNoEdition = area => area === 'intl402' || area === 'staging';
 /** An engine supports an edition if it passes this part of the tests that need it, and of those of every edition before. */
 export const SUPPORTED = 0.9;
-/** So many tests of an edition say something about it. Our samples hold fewer of some. */
+/** So many tests of an edition say something about it. Samples from before December 2026 hold fewer of some. */
 const ENOUGH = 20;
 
 /** `scope()` holds the counts of the tests that the page counts now. */
@@ -17,7 +17,8 @@ export const measuresOf = ({ summary, programs, packages }, project, scope) => {
   /** The newest `edition` that an engine supports, and what ends it: `next` with its `share`, or `open`, of which too few tests were run to tell. */
   const supports = e => {
     if (!e.runsJavaScript || !e.ran) return undefined;
-    const shareOf = x => x.pass[e.index] / ranIn(x, e), tooFew = x => ranIn(x, e) < Math.min(ENOUGH, x.total);
+    const ran = x => ranIn(x, e) + x.moreRan[e.index];
+    const shareOf = x => (x.pass[e.index] + x.morePass[e.index]) / ran(x), tooFew = x => ran(x) < Math.min(ENOUGH, x.total);
     const end = editions.findIndex(x => tooFew(x) || shareOf(x) < SUPPORTED), next = editions[end], edition = end < 0 ? editions.at(-1) : editions[end - 1];
     return next && tooFew(next) ? { edition, open: next } : { edition, next, share: next && shareOf(next) };
   };

@@ -120,7 +120,13 @@ if (engines.length) {
   const held = sample(everyNth); // the generator counts the tests that are there
   // test262 may have changed since: a test that is new since then has no result, one that is gone is left out
   const there = new Set(readdirSync('test262/test', { recursive: true }));
-  for (const result of Object.values(more)) result.passes = Object.fromEntries(Object.entries(result.passes).filter(([ file ]) => there.has(file)));
+  // the tests that only make the sample hold enough of each edition, by engine
+  const ofEditions = {};
+  for (const [ file, result ] of Object.entries(more)) {
+    const { true: held = [], false: others = [] } = Object.groupBy(Object.entries(result.passes), ([ test ]) => there.has(test));
+    result.passes = Object.fromEntries(held);
+    ofEditions[file.replace('.json', '')] = Object.fromEntries(others);
+  }
 
   // Of the engines that test262.fyi has, only the times are shown. A share far below the official one is a fault of our setup.
   const official = json('official/index.json');
@@ -137,7 +143,10 @@ if (engines.length) {
   }
 
   extra = Object.keys(more).map(file => file.replace('.json', ''));
-  if (extra.length) generate(more, 'sampled', { every: everyNth, files: held, engines: Object.fromEntries(extra.map(engine => [ engine, abouts[engine] ])) });
+  if (extra.length) {
+    generate(more, 'sampled', { every: everyNth, files: held, engines: Object.fromEntries(extra.map(engine => [ engine, abouts[engine] ])) });
+    writeFileSync('sampled/editions.json', JSON.stringify(Object.fromEntries(extra.map(engine => [ engine, ofEditions[engine] ]))));
+  }
   Object.assign(results, more);
 }
 writeFileSync('own/times.json', JSON.stringify(compareTimes(results, times, references)));
