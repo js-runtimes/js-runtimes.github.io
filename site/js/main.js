@@ -40,7 +40,7 @@ const project = liveProjects(known ?? { engines: {} }, () => { drawFilters(); dr
 
 /** The tests that count: up to an edition such as 'ES2026', with 'proposals' too, or 'all' with Intl and staging, which belong to no edition. */
 const editionNames = summary.editions.map(({ name }) => name).filter(name => name !== 'ESNext'), newest = editionNames.at(-1);
-const scopes = [[newest, `ECMAScript ${newest.slice(2)}, the current standard`], ...editionNames.slice(0, -1).reverse().map(name => [name, `ECMAScript ${name.slice(2)}`]), ['proposals', 'With proposals'], ['all', 'All of test262, with Intl and staging']];
+const scopes = [...[...editionNames].reverse().map(name => [name, `ECMAScript ${name.slice(2)}`]), ['proposals', 'With proposals'], ['all', 'All of test262, with Intl and staging']];
 const asked = new URLSearchParams(location.search);
 let upTo = scopes.some(([id]) => id === asked.get('tests')) ? asked.get('tests') : newest;
 /** Whether tests of an edition in an area count. One who picks an `area` gets it also if it belongs to no edition. */
