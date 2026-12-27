@@ -1,4 +1,5 @@
 // The questions at the top of the page. Their answers decide which runtimes the whole page shows.
+import { featureGroups } from './features.js';
 import { categories } from './ui.js';
 
 const has = (engine, group, value) => !!engine.groups[group]?.includes(value);
@@ -9,6 +10,9 @@ const whole = engine => has(engine, 'accepts', 'js') || has(engine, 'accepts', '
 
 const atLeast = (measure, id, label, limit, hint) => [id, label, (e, _, reaches) => reaches(e, measure, x => x >= limit), hint];
 const atMost = (measure, id, label, limit, hint) => [id, label, (e, _, reaches) => reaches(e, measure, x => x <= limit), hint];
+
+/** Runtimes with which our program for a feature works. */
+const works = (id, label, hint) => [id, label, (e, _, reaches) => reaches(e, 'features', x => x.includes(id)), hint];
 
 /**
  * Each answer: [ id, label, which runtimes it leaves, hint ]. The third one also gets the answers so far, and
@@ -29,6 +33,7 @@ export const questions = [
     ['npm', 'npm packages', e => has(e, 'accepts', 'js') || has(e, 'compatible', 'npm'), 'All that take the whole of JavaScript, after a bundler where they don\'t load packages themselves, and the subsets that aim at packages.'],
     ['node', 'Programs for Node.js', e => has(e, 'compatible', 'node') || e.id === 'v8', 'All that aim at offering Node\'s modules, and V8, on which Node.js itself runs.'],
   ] },
+  { id: 'works', text: 'Which features must work?', several: true, answers: Object.values(featureGroups).flat().map(feature => works(...feature)) },
   { id: 'target', text: 'What should come out?', answers: [
     ['source', 'Nothing, run the source', e => has(e, 'runs', 'interpreter') && !has(e, 'runs', 'aot') && !e.groups.output],
     ['native', 'A native program', e => has(e, 'output', 'native')],

@@ -4,6 +4,7 @@ import { $, el, swatch } from './ui.js';
 import { byCategory } from './engines.js';
 import { chosen, fits, questions } from './questions.js';
 import { wordsOf } from './about.js';
+import { quickFilters } from './quick.js';
 
 /** Draws the questions and the switches of `engines()`, and returns which engines are shown. */
 export const filters = (engines, measures, onchange) => {
@@ -24,12 +25,13 @@ export const filters = (engines, measures, onchange) => {
     // a question that no longer comes up takes its answer along
     for (const { id, when } of questions) if (when && !when(given)) delete given[id];
     const url = new URL(window.location.href);
-    for (const [name, values] of [...questions.map(({ id }) => [id, given[id] ?? []]), ['hide', [...hidden]], ['find', [$('find').value.trim()].filter(Boolean)]]) if (values.length) url.searchParams.set(name, values.join(',')); else url.searchParams.delete(name);
+    for (const [name, values] of [...questions.map(({ id }) => [id, given[id] ?? []]), ['hide', [...hidden]], ['without', [...quick.off]], ['find', [$('find').value.trim()].filter(Boolean)]]) if (values.length) url.searchParams.set(name, values.join(',')); else url.searchParams.delete(name);
     window.history.replaceState(null, '', url);
     draw();
     onchange();
   };
-  const fitting = (answers, by = reaches) => engines().filter(e => found(e) && fits(e, answers, by));
+  const quick = quickFilters($('quick'), listed('without'), measures, () => changed());
+  const fitting = (answers, by = reaches) => engines().filter(e => found(e) && quick.keeps(e) && fits(e, answers, by));
   const set = (some, on) => { for (const { id } of some) if (on) hidden.delete(id); else hidden.add(id); changed(); };
 
   /** The questions that decide most are in the search bar too, as menus. Several answers at once are one more choice there. */
@@ -60,6 +62,7 @@ export const filters = (engines, measures, onchange) => {
     const focused = document.activeElement?.dataset?.key;
     const asked = more => questions.filter(x => !!x.more === more && (!x.when || x.when(given)));
     Object.entries(menus).forEach(drawMenu);
+    quick.draw();
     $('names').replaceChildren(...engines().map(({ name }) => el('option', { value: name })));
     $('questions').replaceChildren(...asked(false).map(row));
     $('questions-more').replaceChildren(...asked(true).map(row));
@@ -75,11 +78,11 @@ export const filters = (engines, measures, onchange) => {
     const count = Object.keys(given).length + (hidden.size > 0);
     $('filter-count').hidden = !count;
     $('filter-count').textContent = count;
-    $('reset').hidden = !count && !$('find').value;
+    $('reset').hidden = !count && !quick.off.size && !$('find').value;
     // the buttons are new ones, so the keyboard goes on where it was
     if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   };
-  $('reset').onclick = () => { for (const id in given) delete given[id]; hidden.clear(); $('find').value = ''; changed(); };
+  $('reset').onclick = () => { for (const id in given) delete given[id]; hidden.clear(); quick.off.clear(); $('find').value = ''; changed(); };
   $('find').oninput = changed;
   const buttons = [$('choose'), $('open-filter')];
   const unfold = open => { $('finder').hidden = !open; for (const button of buttons) button.setAttribute('aria-expanded', String(open)); };
@@ -88,5 +91,5 @@ export const filters = (engines, measures, onchange) => {
   unfold(hidden.size > 0 || Object.keys(given).length > 0 || window.location.hash === '#finder');
   if (questions.some(({ id, more }) => more && given[id])) $('questions-more').parentElement.open = true;
   draw();
-  return { draw, shows: engine => !hidden.has(engine.id) && found(engine) && fits(engine, given, reaches) };
+  return { draw, shows: engine => !hidden.has(engine.id) && found(engine) && quick.keeps(engine) && fits(engine, given, reaches) };
 };

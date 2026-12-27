@@ -102,7 +102,15 @@ details.asks summary { padding: 11px 0 }
 #reset { margin-left: 8px; text-decoration: underline; text-underline-offset: 3px; color: var(--ink) }
 .bar-top ~ section { padding-top: 40px }
 .layout { gap: 0 26px; margin-top: 14px; padding: 0 var(--gutter) }
-.layout + section { padding-top: 14px }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 540px), 1fr)); gap: 0 26px; margin-bottom: 6px; padding: 0 var(--gutter); color: var(--soft) }
+.quick > div { display: grid; grid-template-columns: 138px 1fr; align-items: start; line-height: 34px }
+.quick > div > div { display: flex; flex-wrap: wrap; gap: 0 16px }
+.quick .check { min-height: 34px }
+.fold { display: flex; align-items: center; gap: 9px; min-height: 30px; color: inherit; font: inherit; text-align: left }
+.fold::before { content: ''; width: 7px; height: 7px; margin: -4px 3px 0 2px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg) }
+.fold[aria-expanded=false]::before { margin: 0 4px 0 0; transform: rotate(-45deg) }
+.fold small { color: var(--soft); font: 400 12px/1 var(--mono) }
+.quick + section { padding-top: 14px }
 .seg a { flex: none; padding: 8px 14px; border-right: 1px solid var(--line); color: var(--soft); font-size: 14px; text-decoration: none }
 nav.seg { margin-top: 18px }
 .seg a:last-child { border-right: 0 }
@@ -217,7 +225,7 @@ tr > :first-child { text-align: left }
 .matrix thead [aria-sort] button { color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
 .matrix tbody tr:hover > :first-child { background: var(--raise) }
 .matrix .count-col { color: var(--faint) }
-.matrix tbody th button { font-family: var(--mono) }
+.matrix tbody th button:not(.fold) { font-family: var(--mono) }
 .matrix th button:hover, .matrix th a:hover { text-decoration: underline }
 .matrix th a { text-decoration: none }
 .matrix th small { display: block; font-size: 13px; color: var(--faint); overflow: hidden; text-overflow: ellipsis }

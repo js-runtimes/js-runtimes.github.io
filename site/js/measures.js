@@ -28,6 +28,8 @@ export const measuresOf = ({ summary, programs, packages }, project, scope) => {
     edition: e => { const known = supports(e); return known && (known.edition?.year ?? 0); },
     /** Of the packages that the page tries, the share that works. */
     packages: e => (e.runsJavaScript && results(e) ? packages.packages.filter(({ name }) => results(e)[name]?.[0] === 'works').length / packages.packages.length : undefined),
+    /** The names of the features that work, see features.js. */
+    features: e => (e.runsJavaScript && results(e) ? Object.keys(results(e)).filter(name => name.startsWith('feature-') && results(e)[name][0] === 'works').map(name => name.slice('feature-'.length)) : undefined),
     speed: e => speed(e.id),
     size: shippedBy(programs),
     stars: e => project(e.id).stars,

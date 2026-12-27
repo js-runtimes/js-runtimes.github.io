@@ -92,6 +92,7 @@ const drawAll = () => {
   sections.forEach(draw => draw());
 };
 
+document.addEventListener('fold', drawAll);
 $('together').onchange = ({ target }) => { layout.together = target.checked; drawAll(); };
 const drawGrouping = () => {
   const [first, second] = layout.by, menu = (id, none, others, value) => {

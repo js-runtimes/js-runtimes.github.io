@@ -69,11 +69,27 @@ export const engineCells = (engine, place, about = engine.about, more = []) => [
   el('span', { class: place === '↳' ? 'who member' : 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about }, ...more)),
 ];
 
-/** What `arrange` made, on a board: the title of each group and `row(engine, place)` for its engines. */
-export const boardOf = (groups, row) => groups.flatMap(({ heads, places }) => [...heads.map((text, i) => text && el('li', { class: i ? 'group inner' : 'group', text })).filter(Boolean), ...places.map(([e, place]) => row(e, place))]);
-/** The same in a table with so many `columns` beside the names. */
-export const rowsOf = (groups, columns, row) => groups.flatMap(({ heads, places }) => [
-  ...heads.map((text, i) => text && el('tr', { class: i ? 'group inner' : 'group' }, el('th', { scope: 'rowgroup', text }), el('td', { colspan: columns }))).filter(Boolean), ...places.map(([e, place]) => row(e, place))]);
+/** The names of the groups that are folded, everywhere on the page. */
+const folded = new Set();
+/** The title of a group, which folds it: the page draws itself again at the event `fold`. */
+const foldable = (text, name, engines) => el('button', { type: 'button', class: 'fold', 'aria-expanded': String(!folded.has(name)),
+  onclick: () => { if (!folded.delete(name)) folded.add(name); document.dispatchEvent(new Event('fold')); } }, text, el('small', { text: engines }));
+/** The rows of what `arrange` made: `title(button, inner)` for the title of each group and `row(engine, place)` for its engines. */
+const unfolded = (groups, title, row) => {
+  let main;
+  return groups.flatMap(({ heads: [first, second], places }, i) => {
+    if (first) main = first;
+    const next = groups.findIndex((x, k) => k > i && x.heads[0]), inner = `${main} · ${second}`;
+    const rows = first ? [title(foldable(first, first, groups.slice(i, next < 0 ? undefined : next).reduce((n, x) => n + x.places.length, 0)), false)] : [];
+    if (main && folded.has(main)) return rows;
+    if (second) rows.push(title(foldable(second, inner, places.length), true));
+    return second && folded.has(inner) ? rows : [...rows, ...places.map(([e, place]) => row(e, place))];
+  });
+};
+/** On a board. */
+export const boardOf = (groups, row) => unfolded(groups, (button, inner) => el('li', { class: inner ? 'group inner' : 'group' }, button), row);
+/** In a table with so many `columns` beside the names. */
+export const rowsOf = (groups, columns, row) => unfolded(groups, (button, inner) => el('tr', { class: inner ? 'group inner' : 'group' }, el('th', { scope: 'rowgroup' }, button), el('td', { colspan: columns })), row);
 /** The same as columns: the engines and the head of the table. */
 export const columnsOf = (groups, corner) => {
   const some = groups.map(({ title, places }) => ({ title, engines: places.map(([e]) => e) }));

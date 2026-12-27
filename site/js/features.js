@@ -3,7 +3,7 @@ import { $, columnsOf, date, el, shaded } from './ui.js';
 import { describe } from './engines.js';
 
 /** By group: [ program, name, what it means for a program ]. */
-const groups = {
+export const featureGroups = {
   Memory: [
     ['collection', 'Frees memory', 'Objects that are no longer used make room for new ones. Without it a long-running program needs more and more.'],
     ['cycles', 'Frees cycles', 'Also objects that refer to each other, which counting references alone never frees.'],
@@ -39,7 +39,7 @@ const groups = {
 };
 
 export const features = (state, { packages: { engines: results } }) => {
-  const program = id => `feature-${id}`, all = Object.values(groups).flat();
+  const program = id => `feature-${id}`, all = Object.values(featureGroups).flat();
   const has = (engine, [id]) => results[engine].results[program(id)]?.[0] === 'works';
   const measured = Object.keys(results).filter(id => all.some(([feature]) => results[id].results[program(feature)]));
   $('features-note').textContent = `Newest results of ${date(Math.max(...measured.map(id => results[id].measuredAt)))}`;
@@ -48,7 +48,7 @@ export const features = (state, { packages: { engines: results } }) => {
     const { engines, head } = columnsOf(state.arrange(measured.filter(id => state.visible(id)).sort((a, b) => count(b) - count(a)).map(describe)), 'Feature');
     $('features-table').replaceChildren(
       head,
-      el('tbody', {}, ...Object.entries(groups).flatMap(([title, list]) => [
+      el('tbody', {}, ...Object.entries(featureGroups).flatMap(([title, list]) => [
         el('tr', { class: 'group' }, el('th', { scope: 'rowgroup', text: title }), el('td', { colspan: engines.length })),
         ...list.map(feature => el('tr', {}, el('th', { scope: 'row', class: 'explained' }, feature[1], el('small', { text: feature[2] })), ...engines.map(e => {
           const [status, reason] = results[e.id].results[program(feature[0])] ?? [];
