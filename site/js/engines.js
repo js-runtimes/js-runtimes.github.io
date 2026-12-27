@@ -139,6 +139,9 @@ export const projects = {
   ...Object.fromEntries(Object.entries(unscored).map(([id, { github, npm }]) => [projectOf(id), { github, npm }])),
 };
 
+/** Whether an engine says that it runs TypeScript or a part of it. */
+export const takesTypeScript = ({ groups }) => !!groups.accepts?.some(language => language.startsWith('ts'));
+
 /** All that the page compares, without V8's tiers: they make no difference in test262. */
 export const compared = Object.keys(groups).filter(id => !id.startsWith('v8_'));
 

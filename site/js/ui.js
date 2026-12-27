@@ -56,8 +56,8 @@ export const meter = part => {
   return el('span', { class: 'meter', 'aria-hidden': 'true' }, bar);
 };
 
-/** Colours what a cell says about a part of a whole: green above 90%, yellow above 50%, else red. */
-export const rated = part => ({ class: `rated ${part > 0.9 ? 'good' : part > 0.5 ? 'fair' : 'poor'}` });
+/** Colours what a cell says about a part of a whole: green above 90%, yellow above 50%, else red, and none without a part. */
+export const rated = part => ({ class: part === undefined ? 'rated' : `rated ${part > 0.9 ? 'good' : part > 0.5 ? 'fair' : 'poor'}` });
 /** What the colours mean, for a table with such cells. */
 export const drawScale = node => node.replaceChildren(...[[1, 'above 90%'], [0.7, 'above 50%'], [0.4, '50% and less']].map(([part, label]) => el('span', {}, el('i', rated(part)), label)));
 

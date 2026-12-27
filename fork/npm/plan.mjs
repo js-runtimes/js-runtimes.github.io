@@ -5,16 +5,18 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import engines, { ported } from '../bench/engines.mjs';
 import { hash, keyOf } from '../bench/key.mjs';
+import { runsProgram } from './programs.mjs';
 
 const [ folder, versionsFile, newestFile, ...wanted ] = process.argv.slice(2);
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
 
 const versions = json(versionsFile), newest = existsSync(newestFile) ? json(newestFile).engines : {};
-const programs = hash(...readdirSync(folder).filter(file => /\.(js|answer)$/.test(file)).sort().map(file => readFileSync(join(folder, file))));
+const files = readdirSync(folder).filter(file => /\.(js|ts|answer)$/.test(file)).sort();
+const programsOf = engine => hash(...files.filter(file => runsProgram(engine, file)).map(file => readFileSync(join(folder, file))));
 const checking = readFileSync(join(import.meta.dirname, 'check.mjs'));
 
 // the tiers of V8 give the same results, and languages of their own have no npm packages
 const plan = Object.fromEntries((wanted.length ? wanted : Object.keys(engines).filter(name => !name.startsWith('v8_') && !ported.includes(name)))
-  .map(name => [ name, keyOf(name, versions, programs, checking) ]).filter(([ name, key ]) => wanted.length || key !== newest[name]?.key));
+  .map(name => [ name, keyOf(name, versions, programsOf(name), checking) ]).filter(([ name, key ]) => wanted.length || key !== newest[name]?.key));
 writeFileSync(join(folder, 'plan.json'), JSON.stringify(plan));
 console.log(JSON.stringify(Object.keys(plan)));

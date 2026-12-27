@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import engines from '../bench/engines.mjs';
+import { runsProgram } from './programs.mjs';
 
 // Only what never ends should meet these, so that a result says what an engine can do and not how fast it is.
 const COMPILE_SECONDS = 3600, RUN_SECONDS = 120, MEMORY_RUN_SECONDS = 120;
@@ -33,7 +34,7 @@ const reason = ({ timeout, code, signal, output, errors }, seconds) => {
 
 /** Gives [ status, reason or null ], with the seconds that the engine took to compile the program, if it did. */
 const check = async name => {
-  const source = resolve(bundles, `${name}.js`), program = join(folder, name);
+  const source = [ '.ts', '.js' ].map(type => resolve(bundles, `${name}${type}`)).find(existsSync), program = join(folder, name);
   let built = [];
   if (compile) {
     const before = performance.now(), compiled = await run(compile(source, program), COMPILE_SECONDS);
@@ -53,7 +54,7 @@ const check = async name => {
   return answer === right ? [ 'works', allowed ? `needs ${memory} MB` : null, ...built ] : [ 'wrong', `${answer.slice(0, 150)} instead of ${right.slice(0, 150)}`, ...built ];
 };
 
-const names = wanted.length ? wanted : readdirSync(bundles).filter(x => x.endsWith('.answer')).map(x => x.replace('.answer', ''));
+const names = wanted.length ? wanted : readdirSync(bundles).filter(x => x.endsWith('.answer')).map(x => x.replace('.answer', '')).filter(name => runsProgram(engine, name));
 const results = {}, queue = [ ...names ];
 await Promise.all(cpus().slice(1).map(async () => {
   for (let name; (name = queue.shift());) {

@@ -3,11 +3,11 @@
 // the program for Wasmtime.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, parse, resolve } from 'node:path';
 
 const [ target, source, program, ...options ] = process.argv.slice(2);
 const js2 = 'tools/js2/node_modules/@loopdive/js2/dist';
-const folder = dirname(program), name = basename(source, '.js');
+const folder = dirname(program), { name } = parse(source);
 const step = (command, args) => {
   const { status } = spawnSync(command, args, { stdio: 'inherit' });
   if (status !== 0) process.exit(status ?? 1);

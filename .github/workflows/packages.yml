@@ -1,8 +1,8 @@
 name: npm packages
 
 # Runs a small program for each of the most downloaded npm packages (fork/npm) and for each feature that programs may
-# count on (fork/features) with every engine, and publishes the page
-# again with the results. An engine runs them again only if it or the programs changed. See fork/README.md.
+# count on (fork/features) with every engine, and programs in TypeScript (fork/npm/typescript.mjs) with those that take
+# it, and publishes the page again with the results. An engine runs them again only if it or the programs changed. See fork/README.md.
 on:
   schedule:
     - cron: '37 2 * * *'
@@ -52,7 +52,7 @@ jobs:
         env:
           ENGINES: ${{ inputs.engines }}
         run: |
-          (cd fork/npm && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared")
+          (cd fork/npm && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared" && node typescript.mjs "$GITHUB_WORKSPACE/prepared")
           engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => name !== 'js2' && x.installedAs(name) === name).join(' ')))")
           bash fork/engine-versions.sh $engines | jq -c --arg js2 "$(git -C js2 rev-parse HEAD)" \
             --arg wasmtime "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '. + {js2: $js2, wasmtime: $wasmtime}' | tee prepared/versions.json

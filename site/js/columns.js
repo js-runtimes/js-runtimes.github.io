@@ -4,14 +4,8 @@ import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
 import { isPorted, speedOf } from './results.js';
 
-/** What an engine can make of TypeScript, the most first: what it accepts, the word for it and what that means. */
-const TYPESCRIPT = [
-  ['ts', 'yes', 'Aims at the whole of TypeScript'],
-  ['ts-subset', 'subset', 'Runs a part of TypeScript'],
-  ['new', 'new language', 'A language of its own that comes from TypeScript and does not run TypeScript as it is'],
-  [undefined, '0%', 'Runs JavaScript only: TypeScript has to be turned into JavaScript first'],
-];
-const typeScriptOf = e => TYPESCRIPT.find(([language]) => !language || e.groups.accepts?.includes(language));
+/** What an engine says of its TypeScript, for one without a number. */
+const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'new language' : accepts?.includes('ts') ? 'yes' : 'subset');
 
 export const columnsBy = (state, { programs, packages }) => {
   const { ran, parts, time } = speedOf(programs), { measures } = state;
@@ -23,7 +17,7 @@ export const columnsBy = (state, { programs, packages }) => {
    *  whether an engine was tried, what stands there if there is `none`, a `note` below it, a `limit` behind an asterisk, and what makes a part of a whole out of the value, which gets a colour. Other values get a bar.
    *  `logo` stands above the name. `scale` is how a chart shows it: the `ticks` it may have, whether it is a `log`, and the values at the `edges` of the triangle, where further out is better. `fair` is the value where it is only good to show if it can be compared. */
   const columns = {
-    typescript: { name: 'TypeScript', logo: 'typescript', value: e => TYPESCRIPT.indexOf(typeScriptOf(e)), tried: () => true, text: x => TYPESCRIPT[x][1], title: 'How much of TypeScript it runs as it is, after what each project says', plain: true, note: () => undefined, about: e => typeScriptOf(e)[2] },
+    typescript: { name: 'TypeScript', logo: 'typescript', value: measures.typescript, tried: () => true, none: typeScriptOf, text: x => percent(x, 1), title: 'Programs made of the TypeScript compiler’s own tests that run right as they are. This is our own method, there is no official one. Without a number, it is what the project says', more: true, scale: { ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(100 * x)}%` }, part: x => x || undefined, note: e => e.groups.accepts?.includes('ts-subset') && 'subset' },
     conformance: { name: 'Conformance', logo: 'javascript', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass', more: true, scale: { ticks: [0, .1, .2, .3, .4, .5, .6, .7, .8, .9, 1], label: x => `${Math.round(100 * x)}%`, edges: [0, 1] }, part: x => x, limit: e => limitOf(e, state.scope()) },
     edition: { name: 'ECMAScript', ofJavaScript: true, value: measures.edition, tried: e => e.index !== undefined, text: (x, e) => { const { edition, open } = measures.supports(e); return edition ? `${edition.name}${open ? ' or newer' : ''}` : open ? 'not known' : 'below ES5'; }, title: 'The newest edition that it supports: it passes at least 90% of the tests for this edition, and of those for every edition before', more: true, plain: true,
       note: e => { const { next, share } = measures.supports(e) ?? {}; return next && `${next.name}: ${percent(share, 1)}`; },
@@ -56,7 +50,7 @@ export const fairValue = (column, e) => (column.ofJavaScript && !e.runsJavaScrip
 export const bestBy = (columns, engines) => {
   const best = new Map();
   for (const column of columns.filter(x => x.scale)) {
-    const known = engines.filter(e => e.id !== REFERENCE).map(e => [e.id, fairValue(column, e)]).filter(([, x]) => x !== undefined);
+    const known = engines.filter(e => e.id !== REFERENCE).map(e => [e.id, fairValue(column, e)]).filter(([, x]) => x); // 0% is never among the best
     if (known.length < 4) continue;
     const third = known.map(([, x]) => x).sort((a, b) => (column.more ? b - a : a - b))[2];
     for (const [id, x] of known) if (column.more ? x >= third : x <= third) best.set(id, [...best.get(id) ?? [], column]);

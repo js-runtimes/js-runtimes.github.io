@@ -100,7 +100,8 @@ what Node prints for it. `.github/workflows/packages.yml` lets every engine that
 (`fork/npm/check.mjs`): a package works if the engine prints the same. "Run workflow" with names of engines runs those
 again, as a trial if you tick that. The same run tries `fork/features`: small programs that print `result true` if the
 engine has a feature. One that starts with `// memory below 300 MB` shows by its peak memory whether objects are freed.
-Their names and texts are in `site/js/features.js`. To take a newer version of a package, change `fork/npm/package.json`.
+Their names and texts are in `site/js/features.js`. The engines that say they take TypeScript also run programs that
+`fork/npm/typescript.mjs` makes of the TypeScript compiler's own tests, for the column TypeScript. To take a newer version of a package, change `fork/npm/package.json`.
 
 ## Add or correct a runtime
 
