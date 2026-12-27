@@ -1,9 +1,10 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
 import { $, el, hideTip, showTip, setAddress, svg } from './ui.js';
 import { fairValue } from './columns.js';
-import { KINDS, kindOf } from './engines.js';
+import { KINDS, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
 import { space } from './space.js';
+import { onePerCompiler } from './variants.js';
 
 const HEIGHT = 440;
 
@@ -43,7 +44,13 @@ export const dots = (state, columns) => {
     if (!width) return; // another part of the page is open
     const used = ['x', 'y', ...(flat ? [] : ['z'])].map(id => columns[axes[id]]), picked = state.picked();
     const known = state.listed().map(e => ({ e, values: used.map(column => fairValue(column, e)) }));
-    const { true: shown = [], false: left = [] } = Object.groupBy(known, ({ values }) => !values.includes(undefined));
+    const { true: complete = [], false: incomplete = [] } = Object.groupBy(known, ({ values }) => !values.includes(undefined));
+    // the target that is better by more of the measures, and if that is a draw, by the one upwards
+    const lead = (a, b, i) => Math.sign(a.values[i] - b.values[i]) * (used[i].more ? 1 : -1);
+    const beats = (a, b) => (used.reduce((sum, _, i) => sum + lead(a, b, i), 0) || lead(a, b, 1)) > 0;
+    const shown = state.onlyBest() ? onePerCompiler(complete, beats) : complete;
+    const isShown = e => state.onlyBest() && shown.some(other => projectOf(other.e.id) === projectOf(e.id));
+    const left = incomplete.filter(({ e }) => !isShown(e));
     const size = height => { $('dots').setAttribute('viewBox', `0 0 ${width} ${height}`); $('dots').style.height = `${height}px`; };
     size(HEIGHT);
     for (const id of ['dots-deep', 'dots-turn', 'dots-hint']) $(id).hidden = flat;

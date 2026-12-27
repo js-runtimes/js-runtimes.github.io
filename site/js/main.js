@@ -59,7 +59,7 @@ let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
 const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
 
-const layout = { by: ['kind', 'target'], together: asked.has('together'), reference: REFERENCE };
+const layout = { by: ['kind', 'target'], together: asked.has('together'), onlyBest: asked.get('targets') !== 'all', reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
 /** The runtimes to compare side by side, at most three. */
 let picked = (asked.get('compare') ?? '').split(',').filter(id => compared.includes(id) || engines.some(e => e.id === id)).slice(0, 3);
@@ -74,6 +74,8 @@ const state = {
   engine: id => [...engines, ...planned].find(e => e.id === id),
   open: e => openDetails(e, project.about(e.id), figuresOf(columns, e), state.tested(e)),
   report: e => reportOf(e, figuresOf(columns, e), state.tested(e)),
+  /** Whether the lists of the best and the chart show each compiler only once. */
+  onlyBest: () => layout.onlyBest,
   /** Sorted engines in the groups that the switches at the top ask for. */
   arrange: (some, known) => arrange(some, layout, known),
   engines, measures,
@@ -115,6 +117,8 @@ const drawAll = () => {
 };
 
 document.addEventListener('fold', () => moving(drawAll));
+$('only-best').checked = layout.onlyBest;
+$('only-best').onchange = ({ target }) => { layout.onlyBest = target.checked; setAddress('targets', !target.checked && 'all'); drawAll(); };
 $('together').checked = layout.together;
 $('together').onchange = ({ target }) => { layout.together = target.checked; setAddress('together', target.checked && 'yes'); drawAll(); };
 const drawGrouping = () => {

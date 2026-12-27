@@ -4,6 +4,7 @@ import { fairValue } from './columns.js';
 import { KINDS, kindOf } from './engines.js';
 import { gauge } from './gauge.js';
 import { logo } from './logos.js';
+import { onePerCompiler } from './variants.js';
 
 /** The most that the gauge for speed shows, as a multiple of V8's speed. */
 const FASTEST = 1.5;
@@ -23,11 +24,13 @@ export const tops = (state, columns) => {
   const gauges = Object.fromEntries(Object.keys(LISTS).map(id => [id, gauge()]));
   const draw = () => $('tops').replaceChildren(...Object.entries(LISTS).filter(([id]) => columns[id]).map(([id, [title, shows]]) => {
     const column = columns[id], length = long.has(id) ? 10 : 3;
-    const all = state.listed().map(e => ({ e, x: fairValue(column, e) })).filter(({ x }) => x !== undefined)
+    const better = (a, b) => (column.more ? a.x > b.x : a.x < b.x);
+    const entries = state.listed().map(e => ({ e, x: fairValue(column, e) })).filter(({ x }) => x !== undefined);
+    const all = (state.onlyBest() ? onePerCompiler(entries, better) : entries)
       .sort((a, b) => (b.x - a.x) * (column.more ? 1 : -1) || a.e.name.localeCompare(b.e.name));
     const shown = all.slice(0, length), last = shown.at(-1)?.x, equal = all.slice(length).filter(({ x }) => x === last).length;
     const [first] = all, { node, show } = gauges[id];
-    if (first) show({ ...shows(first.x, fairValue(column, state.engine(REFERENCE)), all.at(-1).x), colour: KINDS[kindOf(first.e)][1] });
+    if (first) show({ ...shows(first.x, fairValue(column, state.engine(REFERENCE)), Math.max(...entries.map(({ x }) => x))), colour: KINDS[kindOf(first.e)][1] });
     return el('div', { class: 'top' }, el('div', { class: 'first' }, ...(first ? [node] : []), el('h3', { title: column.title }, title, ...(first ? [el('small', { text: MARKS[id] ?? first.e.name })] : []))),
       el('ol', {}, ...shown.map(({ e, x }) => el('li', { colour: KINDS[kindOf(e)][1] }, el('span', { text: all.findIndex(other => other.x === x) + 1 }), logo(e),
         el('button', { type: 'button', class: 'name', text: e.name, onclick: () => state.open(e) }),
