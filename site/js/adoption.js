@@ -36,6 +36,7 @@ const threads = {
   v8: [true, WORKERS], sm: [true, WORKERS], jsc: [true, WORKERS], bun: [true, WORKERS],
   qjs: [true, 'os.Worker starts a thread, and SharedArrayBuffer is shared between them'],
   xs: [true, 'Workers of the Moddable SDK, each a machine of its own'],
+  porffor: [true, 'Workers run on threads of their own, but each gets a copy of a SharedArrayBuffer'],
   perry: [true, 'parallelMap, parallelFilter and spawn run on threads of the system'],
   assemblyscript: [true, 'With shared memory and atomics. The host has to start the threads'],
   jz: [true, 'With shared memory and Atomics. The host has to start the threads'],

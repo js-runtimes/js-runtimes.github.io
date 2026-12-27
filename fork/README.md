@@ -80,7 +80,9 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - All three compile tests with js2's default build, as people get it. Before 27 December 2026 that was its quick build,
   which leaves out tail calls and some conversions of unused values. `failures.yml` prints what each target says on the tests that js2 fails.
 - **Static Hermes** is built from source, from the branch `static_h` as it was at the start of the week. It has no modules.
-- **Porffor Wasm** is the C that Porffor writes, compiled with the WASI SDK. **scriptc Wasm** is scriptc's own target
+- **Porffor Wasm** has no results any more. Porffor does not offer WebAssembly, `engines/porffor_wasm` was our own trial to
+  compile its C with the WASI SDK. Its garbage collector looks for values in use on the stack, but in WebAssembly many are only in
+  local variables, which no program can look at. So it freed some that were still in use. **scriptc Wasm** is scriptc's own target
   `wasm32-wasi`, for which it needs Zig.
 - NightMonkey's and Javy's programs, and those of js2 with linear memory, run in Wasmtime. Compiling includes `wasmtime compile`.
 

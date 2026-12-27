@@ -21,7 +21,7 @@ const known = {
   boa: ['Boa', 'embeddable, in Rust', 'red'],
   kiesel: ['Kiesel', 'in Zig', 'green'],
   porffor: ['Porffor native', 'compiles to C and machine code', 'violet'],
-  porffor_wasm: ['Porffor Wasm', 'its C, compiled to WebAssembly with linear memory'],
+  porffor_wasm: ['Porffor Wasm', 'not offered by Porffor, our own trial with its C'],
   bun_aot: ['Bun AOT', 'bun compile, machine code'],
   nightmonkey: ['StarlingMonkey AOT', 'compiles to WebAssembly with NightMonkey, now part of it'],
   javy: ['Javy', 'QuickJS in WebAssembly'],
@@ -234,7 +234,10 @@ export const arrange = (engines, { by: [first, second], together, reference }, k
 };
 
 /** Why some that could have a score have none. */
-const reasons = { perry_wasm: 'Not tried yet, it needs the JavaScript of a web page around it' };
+const reasons = {
+  porffor_wasm: 'Porffor does not offer WebAssembly. We compiled its C for it, but its garbage collector can’t see all values there and frees some that are still in use. So its results said more about our build than about Porffor',
+  perry_wasm: 'Not tried yet, it needs the JavaScript of a web page around it',
+};
 
 export const describe = id => {
   const experimental = id.endsWith('_exp');

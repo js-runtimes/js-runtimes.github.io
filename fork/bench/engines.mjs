@@ -43,7 +43,6 @@ export default {
   js2_linear: wasm(js2('linear')),
   js2_native: native(js2('native')),
   porffor: native((source, program) => [ './porf', 'native', source, '-o', program ]),
-  porffor_wasm: wasm((source, program) => [ 'node', adapter('porffor_wasm'), source, 'script', program ], '-W', 'exceptions=y,max-wasm-stack=8388608'),
   bun_aot: native((source, program) => [ bin('bun_aot', 'bun'), 'compile', source, '--outfile', program ]),
   perry: native((source, program) => [ bin('perry', 'perry'), 'compile', source, '-q', '-o', program ]),
   scriptc: native((source, program) => [ bin('scriptc', 'scriptc'), 'build', source, '--no-keep-llvm', '-o', program ]),

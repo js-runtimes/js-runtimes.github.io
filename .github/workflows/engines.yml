@@ -114,7 +114,7 @@ jobs:
         run: sudo apt-get update -qq && sudo apt-get install -qq -y libpcre2-dev
       - if: matrix.engine == 'maligator'
         run: sudo apt-get update -qq && sudo apt-get install -qq -y clang-19
-      - if: contains(fromJSON('["javy", "nightmonkey", "js2_linear", "porffor_wasm", "scriptc_wasm"]'), matrix.engine)
+      - if: contains(fromJSON('["javy", "nightmonkey", "js2_linear", "scriptc_wasm"]'), matrix.engine)
         run: |
           version=$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)
           mkdir "$RUNNER_TEMP/wasmtime"

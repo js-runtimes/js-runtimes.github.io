@@ -86,6 +86,8 @@ jobs:
           path: prepared
       - if: contains(matrix.engines, 'maligator')
         run: sudo apt-get update -qq && sudo apt-get install -qq -y clang-19
+      - if: contains(matrix.engines, 'porffor')
+        run: bash fork/libuv.sh
       - if: contains(matrix.engines, 'njs')
         run: sudo apt-get update -qq && sudo apt-get install -qq -y libpcre2-dev
       - run: |

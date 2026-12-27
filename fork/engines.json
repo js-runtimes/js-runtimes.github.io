@@ -19,7 +19,6 @@
     "nova": { "official": true, "parts": 1 },
     "perry": { "npm": "@perryts/perry", "parts": 1 },
     "porffor": { "official": true, "parts": 1 },
-    "porffor_wasm": { "official": "porffor", "parts": 1 },
     "qjs": { "official": true, "parts": 1 },
     "qjs_ng": { "official": true, "parts": 1 },
     "scriptc": { "npm": "scriptc", "parts": 1 },
