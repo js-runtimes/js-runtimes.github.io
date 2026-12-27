@@ -125,6 +125,8 @@ jobs:
       - env:
           ENGINE_VERSION: ${{ matrix.version }}
           GITHUB_TOKEN: ${{ github.token }}
+          # three at a time, as the others run, need more memory than the machine has
+          FYI_PARALLEL_TESTS: ${{ matrix.engine == 'js2_native' && '2' || '' }}
         run: |
           bash fork/within-memory.sh node fork/run-part.mjs ${{ matrix.engine }} ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }}
           node fork/show-failures.mjs ${{ matrix.engine }}

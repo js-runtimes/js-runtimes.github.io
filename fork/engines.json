@@ -7,7 +7,7 @@
     "chamois": { "npm": "chamois", "parts": 1 },
     "javy": { "github": "bytecodealliance/javy", "parts": 1 },
     "js2_linear": { "commit": "loopdive/js2", "parts": 3 },
-    "js2_native": { "commit": "loopdive/js2", "parts": 4 },
+    "js2_native": { "commit": "loopdive/js2", "parts": 6 },
     "jsc": { "official": true, "parts": 1 },
     "kiesel": { "official": true, "parts": 1 },
     "maligator": { "npm": "@maligator/cli@alpha", "parts": 2 },
