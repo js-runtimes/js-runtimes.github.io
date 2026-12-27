@@ -144,11 +144,11 @@ if (engines.length) {
   // Results of all tests count in place of the sample once all groups are there. Until then they only help to tell which
   // editions an engine supports, because a part of the groups would weigh the areas of test262 wrongly.
   const fullTimes = {}, all = full && existsSync(full) ? joinParts(full, fullTimes) : {};
-  const total = sample(1);
+  const total = sample(1), known = new Set(readdirSync('test262/test', { recursive: true }));
   for (const [ file, result ] of Object.entries(all)) {
     const engine = file.replace('.json', '');
     if (!more[file]) throw new Error(`${engine}: results of all tests, but none of the sample`);
-    result.passes = Object.fromEntries(Object.entries(result.passes).filter(([ test ]) => there.has(test)));
+    result.passes = Object.fromEntries(Object.entries(result.passes).filter(([ test ]) => known.has(test)));
     // a few tests are new since the run
     if (Object.keys(result.passes).length > 0.99 * total) complete.push(engine);
       else Object.assign(ofEditions[engine], Object.fromEntries(Object.entries(result.passes).filter(([ test ]) => !(test in more[file].passes))));
