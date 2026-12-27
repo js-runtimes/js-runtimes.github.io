@@ -151,7 +151,7 @@ const compatible = {
   node: ['bun', 'bun_aot', 'maligator', 'perry', 'scriptc', 'tsn', 'visaljs'],
 };
 
-const lists = { engines: 'JavaScript engines', interpreters: 'Interpreters', compilers: 'AOT compilers', subsets: 'Subsets', languages: 'New languages' };
+const lists = { engines: 'JavaScript engines', interpreters: 'Interpreters', compilers: 'AOT compilers', subsets: 'Subsets', languages: 'TypeScript derivatives' };
 const listOf = ({ runs = [], accepts = [] }) => {
   if (runs.includes('aot')) return accepts.includes('new') ? 'languages' : accepts.some(x => x.endsWith('-subset')) ? 'subsets' : 'compilers';
   return runs.includes('jit') ? 'engines' : 'interpreters';
@@ -178,7 +178,7 @@ export const groupings = {
   language: ['Language', [
     ['Runs JavaScript', e => takes(e, 'js')],
     ['Runs only TypeScript, or a part of it', e => takes(e, 'ts')],
-    ['A language of its own', () => true],
+    ['TypeScript derivatives', () => true],
   ]],
   target: ['Target', [['WebAssembly', isWasm], ['Native', () => true]], ['Native', 'WebAssembly']],
   memory: ['Memory', [

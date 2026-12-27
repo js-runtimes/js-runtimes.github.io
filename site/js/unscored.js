@@ -9,10 +9,10 @@ const HELPERS = 'Does not build the code that every test of test262 starts with'
  */
 const compilers = {
   assemblyscript: { name: 'AssemblyScript', github: 'AssemblyScript/assemblyscript', npm: 'assemblyscript', accepts: 'new', host: 'program', output: ['wasm'], wasm: ['linear', 'simd', 'threads'],
-    reason: 'A language of its own, the tests are not valid programs in it',
+    reason: 'A derivative of TypeScript, the tests are not valid programs in it',
     who: 'The AssemblyScript project', since: 'Public since September 2017', text: 'A language in the style of TypeScript for WebAssembly, with types such as i32 and f64. It makes small modules and gives control over memory.', site: 'https://www.assemblyscript.org' },
   zena: { name: 'Zena', github: 'elematic/zena', accepts: 'new', host: 'zena', output: ['wasm'], wasm: ['gc', 'simd', 'exceptions'],
-    reason: 'A language of its own, the tests are not valid programs in it',
+    reason: 'A derivative of TypeScript, the tests are not valid programs in it',
     who: 'Elematic', since: 'Public since November 2025', text: 'A language that starts from the syntax of TypeScript, with a sound type system, made for compact WebAssembly with garbage collection.', site: 'https://github.com/elematic/zena' },
   typescript_compiler: { name: 'TypeScriptCompiler', github: 'ASDAlexander77/TypeScriptCompiler', runs: ['aot', 'jit'], accepts: 'ts-subset', output: ['native', 'wasm'], wasm: ['linear'],
     reason: 'Not tried yet', who: 'ASDAlexander77', since: 'Public since January 2021', text: 'Compiles TypeScript with LLVM to executables and WebAssembly, or runs it with a JIT compiler. Functions can run on graphics processors.', site: 'https://asdalexander77.github.io/TypeScriptCompiler/' },
@@ -37,7 +37,7 @@ const compilers = {
     reason: 'Not tried yet',
     who: 'nickna', since: 'Public since January 2026', text: 'Interprets TypeScript or compiles it to .NET, and programs can use the classes of .NET.', site: 'https://sharpts.dev' },
   tsonic: { name: 'Tsonic', github: 'tsoniclang/tsonic', accepts: 'new', output: ['native'],
-    reason: 'A language of its own, the tests are not valid programs in it',
+    reason: 'A derivative of TypeScript, the tests are not valid programs in it',
     who: 'The Tsonic project', since: 'Public since November 2025', text: 'A language with the syntax of TypeScript, but with numbers of fixed width and ownership of memory.', site: 'https://github.com/tsoniclang/tsonic' },
   ibex: { name: 'Ibex', github: 'expo/ibex', runs: ['aot', 'engine', 'interpreter'], accepts: ['js', 'ts'], output: ['native'], compatible: ['node'],
     reason: 'Not tried yet, it has to be built from source',

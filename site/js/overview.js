@@ -2,11 +2,9 @@
 import { $, el, meter, ofV8, percent, rowsOf, shaded, size, limitOf, starred, tagsOf } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { limitsOf } from './limits.js';
-import { logo } from './logos.js';
+import { languageLogos, languagesOf, logo } from './logos.js';
 import { isPorted, speedOf } from './results.js';
 
-const languages = { js: 'JavaScript', ts: 'TypeScript', 'js-subset': 'a part of JavaScript', 'ts-subset': 'a part of TypeScript', new: 'its own language' };
-const sources = ({ groups }) => (groups.accepts ?? []).map(x => languages[x]);
 
 export const overview = (state, { programs, packages }) => {
   let sortBy = 'conformance';
@@ -24,7 +22,7 @@ export const overview = (state, { programs, packages }) => {
     ...(packages && { packages: { name: 'npm packages', ofJavaScript: true, value: measures.packages, tried: e => packages.engines[e.id], text: x => `${Math.round(x * packages.packages.length)} of ${packages.packages.length}`, title: 'Of the most downloaded npm packages, those that work', more: true, part: x => x } }),
     ...(packages && { frees: { name: 'Frees memory', ofJavaScript: true, value: e => { const x = measures.features(e); return x && x.includes('collection') + x.includes('cycles'); }, tried: e => packages.engines[e.id], text: x => ['no', 'not cycles', 'yes'][x], title: 'Whether it frees the memory of objects that are no longer used, tried with a program that makes many', more: true, part: x => x / 2 } }),
     ...(programs && {
-      ...(parts('v8') && { speed: { name: 'Speed', value: measures.speed, tried: e => ran(e.id) !== undefined, text: ofV8, title: `Time for the benchmark Octane, compared with V8 on the same machine: the geometric mean of ${parts('v8')} parts. For languages of their own, programs of Are We Fast Yet that were ported to them`, part: x => Math.min(1, 1 / x), note: partial } }),
+      ...(parts('v8') && { speed: { name: 'Speed', value: measures.speed, tried: e => ran(e.id) !== undefined, text: ofV8, title: `Time for the benchmark Octane, compared with V8 on the same machine: the geometric mean of ${parts('v8')} parts. For derivatives of TypeScript, programs of Are We Fast Yet that were ported to them`, part: x => Math.min(1, 1 / x), note: partial } }),
       size: { name: 'Size', value: measures.size, tried: e => hello[e.id], text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host' },
     }),
     stars: { name: 'GitHub stars', value: measures.stars, tried: () => true, text: starred, title: 'Stars of the whole project', more: true },
@@ -42,7 +40,7 @@ export const overview = (state, { programs, packages }) => {
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), el('th', { scope: 'col', text: 'Runs' }), ...Object.entries(columns).map(([id, { name, title }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
         el('button', { type: 'button', title: `${title}. Sort by it.`, text: name, onclick: () => { sortBy = id; draw(); } }))))),
       el('tbody', {}, ...rowsOf(groups, Object.keys(columns).length + 1, (e, place) => el('tr', {}, el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, logo(e), el('span', {}, el('a', { href: state.address(e.id), text: e.name }), el('small', { title: e.about, text: place === 'ref' ? 'the reference' : e.about }), el('span', { class: 'tags' }, ...tagsOf(e)), ...(limitsOf(e) ? [el('small', { class: 'limit', title: limitsOf(e), text: limitsOf(e) })] : [])))),
-        el('td', { class: 'takes' }, ...sources(e).map(text => el('span', { text }))),
+        el('td', { title: languagesOf(e).join(', ') }, el('div', { class: 'takes' }, ...languageLogos(e))),
         ...Object.entries(columns).map(([id, column]) => {
           if (column.ofJavaScript && !e.runsJavaScript) return el('td', { title: `${e.name} does not claim to run JavaScript or npm packages` });
           const x = column.value(e);

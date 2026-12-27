@@ -23,7 +23,7 @@ export const questions = [
   { id: 'language', text: 'Which languages do you write?', several: true, alone: 'new', answers: [
     ['js', 'JavaScript', e => has(e, 'language', 'javascript')],
     ['ts', 'TypeScript', e => has(e, 'language', 'typescript') && !has(e, 'language', 'new')],
-    ['new', 'A new language', e => has(e, 'language', 'new'), 'Languages of their own that come from TypeScript. They run neither JavaScript nor TypeScript as it is.'],
+    ['new', 'A TypeScript derivative', e => has(e, 'language', 'new'), 'Languages of their own that come from TypeScript. They run neither JavaScript nor TypeScript as it is.'],
   ] },
   { id: 'code', text: 'Which existing code must run?', answers: [
     ['own', 'Our own', (e, { language }) => {

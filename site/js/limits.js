@@ -1,5 +1,6 @@
 // What each runtime needs and where it ends, by the same groups as the filters and with our measurements.
 import { $, el, rowsOf, size, swatch } from './ui.js';
+import { languagesOf } from './logos.js';
 import { resultOf } from './results.js';
 
 const features = { linear: 'linear memory', gc: 'GC', exceptions: 'exceptions', simd: 'SIMD', threads: 'threads' };
@@ -11,7 +12,6 @@ const hosts = {
   zena: 'Wasmtime with Zena\'s own runner',
   wamr: 'WAMR, or in part Chrome and Node.js',
 };
-const languages = { js: 'JavaScript', ts: 'TypeScript', 'js-subset': 'A part of JavaScript', 'ts-subset': 'A subset of TypeScript', new: 'Only its own language' };
 
 const target = ({ output }) => (output ? output.map(x => ({ native: 'machine code', wasm: 'WebAssembly', c: 'C', cpp: 'C++', net: '.NET' })[x]).join(', ') : 'none, it runs the source');
 const sandbox = ({ id, groups: { output, runs = [] } }) => {
@@ -24,7 +24,7 @@ const sandbox = ({ id, groups: { output, runs = [] } }) => {
 
 /** [ title, value ], where the value is a text or nothing if it is not known. `measured(id)` is the program of one line. */
 const columns = [
-  ['Language', ({ groups }) => groups.accepts?.map(x => languages[x]).join(', ')],
+  ['Language', e => languagesOf(e).join(', ')],
   ['Target', ({ groups }) => target(groups)],
   ['Host of the WebAssembly', ({ groups, host }) => (groups.output?.includes('wasm') ? hosts[host] : 'needs none')],
   ['WebAssembly', ({ groups, wasmVersion }) => (wasmVersion ? `${wasmVersion}.0, ${groups.wasm.map(x => features[x]).join(', ')}` : 'none')],
@@ -37,7 +37,6 @@ const columns = [
 const onlyWasm = ({ output }) => output?.every(x => x === 'wasm');
 /** The limits that decide most often, in a few words. */
 export const limitsOf = ({ groups, host, wasmVersion, inside }) => [
-  ...(groups.accepts?.some(x => x.endsWith('-subset')) ? ['a subset'] : []),
   ...(onlyWasm(groups) && wasmVersion === 3 ? ['needs WebAssembly 3.0'] : []),
   ...(onlyWasm(groups) && host === 'js' ? ['needs JavaScript in the host'] : []),
   ...(inside ? [`holds ${inside === 'its own' ? 'an engine' : inside}`] : []),

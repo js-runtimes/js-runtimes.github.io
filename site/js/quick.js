@@ -7,7 +7,7 @@ const has = (e, group, value) => !!e.groups[group]?.includes(value);
 const rows = [
   { id: 'runs', title: 'Runs code', values: { aot: 'Compiled ahead (AOT)', jit: 'JIT', interpreter: 'Interpreter' }, of: e => ['aot', 'jit'].find(x => has(e, 'runs', x)) ?? 'interpreter' },
   { id: 'target', title: 'Target', values: { native: 'Native', gc: 'WebAssembly GC', linear: 'WebAssembly linear' }, of: e => (!has(e, 'output', 'wasm') ? 'native' : has(e, 'wasm', 'gc') ? 'gc' : 'linear') },
-  { id: 'language', title: 'Language', values: { js: 'JavaScript', ts: 'Only TypeScript', new: 'Its own' }, of: e => ['js', 'ts'].find(x => e.groups.accepts?.some(y => y.startsWith(x))) ?? 'new' },
+  { id: 'language', title: 'Language', values: { js: 'JavaScript', ts: 'Only TypeScript', new: 'TypeScript derivative' }, of: e => ['js', 'ts'].find(x => e.groups.accepts?.some(y => y.startsWith(x))) ?? 'new' },
   { id: 'frees', title: 'Garbage collection', values: { yes: 'Yes', no: 'No', unknown: 'Not measured' }, of: (e, { features }) => { const works = features(e); return !works ? 'unknown' : works.includes('collection') ? 'yes' : 'no'; } },
 ];
 const known = new Set(rows.flatMap(({ id, values }) => Object.keys(values).map(value => `${id}-${value}`)));

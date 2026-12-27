@@ -245,8 +245,10 @@ p.lead + .headed { margin-top: 16px }
 #overview-table tr > :first-child { min-width: var(--first); max-width: var(--first) }
 #overview-table tbody small { white-space: normal }
 #overview-table td.unknown { font-size: 12px }
-.matrix .takes { font-family: var(--sans); font-size: 13px }
-.matrix .takes span { display: block }
+.takes { display: flex; justify-content: center; gap: 8px }
+.language { display: block; width: 26px; aspect-ratio: 1; margin: auto; background: var(--ink); mask: center / contain no-repeat }
+.javascript { mask-image: url(logos/javascript.svg) }
+.typescript { mask-image: url(logos/typescript.svg) }
 .matrix .groups th { border-left: 1px solid var(--edge); color: var(--ink); font-weight: 500 }
 .shaded { --shade: var(--pass); background: color-mix(in oklab, var(--shade) calc(14% + 44% * var(--part)), var(--panel)) }
 .shaded.fair { --shade: light-dark(#f0c000, #c4a000) }
