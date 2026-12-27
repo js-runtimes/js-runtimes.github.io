@@ -84,8 +84,8 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      # not all at a time: these runners are shared with the merge queue of loopdive/js2
-      max-parallel: 8
+      # the organization may use 20 machines at a time, for all workflows
+      max-parallel: 10
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: js2 ${{ matrix.part }}
