@@ -32,7 +32,7 @@ const columns = [
   ['JavaScript engine', ({ groups, inside }) => (inside ? `${inside} is inside` : groups.runs?.includes('aot') ? 'none' : 'it is one')],
   ['Sandbox', sandbox],
   ['Module of one line', (e, measured) => (measured?.compile ? size(measured.module) : e.groups.output ? undefined : 'the source itself')],
-  ['Engine or runtime', (e, measured) => measured && (measured.runtime ? `${size(measured.runtime)}${e.groups.output?.[0] === 'wasm' ? ', the host Wasmtime' : ''}` : 'in the module')],
+  ['Engine or runtime', (e, measured) => measured && (measured.runtime ? `${size(measured.runtime)}${e.groups.output?.[0] === 'wasm' ? (e.host === 'js' ? ', the host V8' : ', the host Wasmtime') : ''}` : 'in the module')],
 ];
 
 const onlyWasm = ({ output }) => output?.every(x => x === 'wasm');

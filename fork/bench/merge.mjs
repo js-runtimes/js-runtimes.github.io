@@ -3,7 +3,7 @@
 // programs.json is read, if it is there, and written.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import engines from './engines.mjs';
+import engines, { installedAs } from './engines.mjs';
 
 const [ prepared, measured, file, runUrl ] = process.argv.slice(2);
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -23,7 +23,7 @@ const programs = Object.keys(plan).map(program => {
   // V8 runs along with every engine. What each is compared with is V8 on the same machine.
   const { start, load, work, memory } = now.engines.v8;
   const fresh = Object.fromEntries(Object.entries(now.engines).map(([ name, result ]) => [ name, {
-    ...result, version: versions[name.startsWith('v8') ? 'v8' : name], key: plan[program][name] ?? had?.engines[name]?.key,
+    ...result, version: versions[installedAs(name)], key: plan[program][name] ?? had?.engines[name]?.key,
     v8: { start, load, work, memory }, system: now.system, measuredAt, runUrl,
   } ]));
   const all = { ...had?.engines, ...fresh };
