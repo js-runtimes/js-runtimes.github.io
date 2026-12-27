@@ -1,0 +1,111 @@
+name: js2 on all tests
+
+# Runs js2's linear memory and native programs on one group of all tests of test262, which takes much longer than the
+# sample of engines.yml. publish.yml takes the newest results of each group. See fork/README.md.
+on:
+  workflow_dispatch:
+    inputs:
+      group:
+        description: Which tests, a group of fork/sample.mjs
+        type: choice
+        options: [ new, old, rest ]
+      js2:
+        description: Commit or branch of loopdive/js2
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: js2 on all tests ${{ inputs.group }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      js2: ${{ steps.plan.outputs.js2 }}
+      test262: ${{ steps.plan.outputs.test262 }}
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        env:
+          JS2: ${{ inputs.js2 }}
+          GROUP: ${{ inputs.group }}
+        run: |
+          # each part takes two to three hours of the six that a job may take
+          case $GROUP in new) parts=7;; old) parts=10;; rest) parts=12;; esac
+          {
+            bash fork/versions.sh "$JS2" | grep '^test262='
+            echo "js2=$(gh api "repos/loopdive/js2/commits/$JS2" --jq .sha)"
+            echo "parts=$(jq -nc --argjson n "$parts" '[range($n) | {part: ., parts: $n}]')"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  run:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      # the organization may use 20 machines at a time, for all workflows
+      max-parallel: 8
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.parts) }}
+    name: ${{ inputs.group }} ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: tc39/test262
+          ref: ${{ needs.plan.outputs.test262 }}
+          path: .test262-fyi/test262
+      - uses: actions/checkout@v5
+        with:
+          repository: loopdive/js2
+          ref: ${{ needs.plan.outputs.js2 }}
+          path: js2
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: js2/package.json
+      - run: bash fork/build-js2-program.sh js2
+      - run: |
+          version=$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)
+          mkdir "$RUNNER_TEMP/wasmtime"
+          curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
+          echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
+      # native after linear, because it starts from the modules that linear leaves behind
+      - env:
+          ENGINE_VERSION: ${{ needs.plan.outputs.js2 }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          for engine in js2_linear js2_native; do
+            bash fork/within-memory.sh node fork/run-part.mjs $engine ${{ inputs.group }} ${{ matrix.part }} ${{ matrix.parts }}
+            node fork/show-failures.mjs $engine
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: some-${{ matrix.part }}
+          path: .test262-fyi/results
+
+  keep:
+    needs: run # all parts, or the group stays as it was
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: some-*
+          path: results
+      - uses: actions/upload-artifact@v6
+        with:
+          name: full-${{ inputs.group }}
+          path: results

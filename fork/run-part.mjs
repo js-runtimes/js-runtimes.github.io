@@ -1,12 +1,12 @@
 // Runs one engine on one part of test262 with the unchanged runner:
-//   node fork/run-part.mjs <engine> <every> [part] [parts] [tests of each edition at least]
+//   node fork/run-part.mjs <engine> <every, or a group of fork/sample.mjs> [part] [parts] [tests of each edition at least]
 // The folder .test262-fyi must hold test262, and the js2 executable to run js2.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { watchMemory } from './memory.mjs';
-import sample, { restoreImported, sampleEditions } from './sample.mjs';
+import sample, { GROUPS, restoreImported, sampleEditions, sampleGroup } from './sample.mjs';
 import { OUR_LIMIT, addTimes, startTimes } from './times.mjs';
 
 const [ engine, every, part = 0, parts = 1, perEdition = 0 ] = process.argv.slice(2);
@@ -44,6 +44,9 @@ if (engine === 'js2' && +every === 1) {
   const rest = await run(sample(1, +part, +parts, sampled), { FYI_KEEP_WARM: 1 });
   timed = Object.keys(first.passes);
   writeTogether(first, rest);
+} else if (GROUPS[every]) {
+  // only whether they pass: the times come from the sample
+  await run(sampleGroup(every, +part, +parts), { FYI_KEEP_WARM: 1 });
 } else {
   const first = await run(sample(+every, +part, +parts));
   const more = +perEdition && sampleEditions(+every, +perEdition, +part, +parts);

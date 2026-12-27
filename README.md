@@ -1,10 +1,10 @@
 # ECMAScript Runtimes: JavaScript and TypeScript
 
 A comparison of engines, interpreters and compilers for JavaScript and TypeScript by conformance, speed, size and npm
-compatibility: <https://js-runtimes.github.io/js-runtimes/>. GitHub's machines run all measurements, and
-every run is [public](https://github.com/js-runtimes/js-runtimes/actions).
+compatibility: <https://js-runtimes.github.io/>. GitHub's machines run all measurements, and
+every run is [public](https://github.com/js-runtimes/js-runtimes.github.io/actions).
 
-- **Something is wrong or missing?** [Tell us](https://github.com/js-runtimes/js-runtimes/issues/new), or see
+- **Something is wrong or missing?** [Tell us](https://github.com/js-runtimes/js-runtimes.github.io/issues/new), or see
   [how to add or correct a runtime](fork/README.md#add-or-correct-a-runtime). The people who make these runtimes know them
   best, so their corrections are especially welcome.
 - **Run it yourself:** [start a run](fork/README.md#start-a-run) in a fork, or

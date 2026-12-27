@@ -9,7 +9,7 @@ on:
     - cron: '41 5 * * *' # for the downloads and stars of fork/projects.mjs
   # A long run publishes with this file as it was when the run began. This puts the newest page back in place.
   workflow_run:
-    workflows: [ test262 results, other engines, real programs, npm packages ]
+    workflows: [ test262 results, other engines, real programs, npm packages, js2 on all tests ]
     types: [ completed ]
   workflow_dispatch:
     inputs:
@@ -52,10 +52,6 @@ jobs:
           GIVEN: ${{ inputs.about }}
         run: |
           bash fork/newest.sh published "$RUNNER_TEMP/published"
-          # only until the first page has left them behind
-          for name in run history; do
-            [ -e "$RUNNER_TEMP/published/$name.json" ] || curl -fsSL --create-dirs -o "$RUNNER_TEMP/published/$name.json" "https://js-runtimes.github.io/js-runtimes/data/$name.json"
-          done
           about=${GIVEN:-$(cat "$RUNNER_TEMP/published/run.json")}
           {
             jq -r '"revision=\(.test262Revision)", "official=\(.official // "gh-pages")", "every=\(.every // 1)", "id=\(.runUrl | split("/") | last)"' <<< "$about"
@@ -86,8 +82,9 @@ jobs:
         # it opens all tests at once
         run: |
           bash fork/newest-engines.sh sampled
+          for group in new old rest; do bash fork/newest.sh "full-$group" "full/$group"; done
           ulimit -n "$(ulimit -Hn)"
-          node fork/publish.mjs parts ${{ steps.run.outputs.every }} "$ABOUT" "$RUNNER_TEMP/published" sampled
+          node fork/publish.mjs parts ${{ steps.run.outputs.every }} "$ABOUT" "$RUNNER_TEMP/published" sampled full
           bash fork/newest.sh programs .test262-fyi/page/view
           bash fork/newest.sh packages .test262-fyi/page/view
           node fork/projects.mjs .test262-fyi/page/view/projects.json

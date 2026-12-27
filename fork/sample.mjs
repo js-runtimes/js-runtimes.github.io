@@ -14,7 +14,8 @@ const allTests = () => {
     .sort();
 };
 
-const keep = wanted => {
+/** Keeps the tests that `wanted` says, of all. Returns how many are left. */
+export const keep = wanted => {
   const files = allTests();
   const others = files.filter((file, i) => !wanted(file, i));
   for (const file of others) rmSync(join(tests, file));
@@ -28,6 +29,26 @@ const keep = wanted => {
 export default (every, part = 0, parts = 1, except = null) =>
   keep((_, i) => i % every === 0 && (i / every) % parts === part && !(except && i % except === 0));
 
+/** The edition of a test's file, null for one of Intl, a proposal or staging, which belong to no edition. */
+const editionOf = file => {
+  if (/^(intl402|staging)\//.test(file)) return null;
+  const edition = testEdition(readFileSync(join(tests, file), 'utf8'));
+  return edition === PROPOSAL ? null : edition;
+};
+
+/** All tests in three groups, for engines that take days for all of them. What people ask for first comes first. */
+export const GROUPS = {
+  new: edition => edition > 6, // ES2016 and later
+  old: edition => edition !== null && edition <= 6,
+  rest: edition => edition === null
+};
+
+/** Keeps part `part` of `parts` of a group. Returns how many tests are left. */
+export const sampleGroup = (group, part = 0, parts = 1) => {
+  const ours = new Set(allTests().filter(file => GROUPS[group](editionOf(file))).filter((_, i) => i % parts === part));
+  return keep(file => ours.has(file));
+};
+
 /**
  * Keeps part `part` of `parts` of the tests that a sample of every `every`-th test needs besides, to hold `atLeast` tests
  * of each edition of the language, or all if it has fewer. Returns how many are left.
@@ -35,9 +56,8 @@ export default (every, part = 0, parts = 1, except = null) =>
 export const sampleEditions = (every, atLeast, part = 0, parts = 1) => {
   const left = {}, held = {};
   allTests().forEach((file, i) => {
-    if (/^(intl402|staging)\//.test(file)) return;
-    const edition = testEdition(readFileSync(join(tests, file), 'utf8'));
-    if (edition === PROPOSAL) return;
+    const edition = editionOf(file);
+    if (edition === null) return;
     if (i % every === 0) held[edition] = (held[edition] ?? 0) + 1;
       else (left[edition] ??= []).push(file);
   });

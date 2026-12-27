@@ -1,7 +1,7 @@
 # How the page is made
 
 This branch is a fork of [test262.fyi](https://github.com/test262-fyi/data) with more runtimes and measurements, and with workflows that publish
-<https://js-runtimes.github.io/js-runtimes/>. The runner is unchanged. The page shows:
+<https://js-runtimes.github.io/>. The runner is unchanged. The page shows:
 
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
@@ -44,7 +44,7 @@ at test262.fyi, as LibJS since its download changed, the page shows our sample i
 Every job also runs V8 with the same tests (`reference.json`), because engines run on different days and machines. The
 page therefore shows the times of a run relative to V8, and beside them the time itself, the date and the processor.
 
-Our own runs count what passes within 120 seconds and 3 GB, for every engine alike (Thomas, 2026-12-27). The figures of
+Our own runs count what passes within 120 seconds and 3 GB, for every engine alike. The figures of
 test262.fyi have its 10 seconds and 1 GB, and the page marks them “with time limit”. The categories of the switches are in `site/js/engines.js`.
 
 The page can count only the tests up to an edition. A test belongs to the newest edition among its features, by
@@ -72,6 +72,11 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   (`engines.yml`, the newest commit of loopdive/js2, compiled by `fork/js2-program.ts` with
   the settings of the js2 executable and the same host file). It has no `$262.agent`: js2's own CI translates the agents of the
   tests that use it, which a program of a user does not get. So about 120 tests of Atomics fail here and not there.
+- With linear memory and as machine code js2 also runs all tests (`js2-all.yml`), in three groups that are started by hand:
+  `new` (ES2016 and later), `old` (ES5 and ES2015) and `rest` (Intl, staging and proposals). Its compiler stays for the next
+  test (`fork/js2-warm.mjs`), both outputs come from the same module, and machine code is made without the optimizer of LLVM.
+  So these runs only say what passes; the times still come from the sample. Until all groups are there, they only help to
+  tell which editions js2 supports, then they take the place of the sample.
 - All three compile tests with js2's default build, as people get it. Before 27 December 2026 that was its quick build,
   which leaves out tail calls and some conversions of unused values. `failures.yml` prints what each target says on the tests that js2 fails.
 - **Static Hermes** is built from source, from the branch `static_h` as it was at the start of the week. It has no modules.
@@ -119,12 +124,12 @@ The texts are in `site/js/about.js`, compilers without results and the reason in
 published page; when only the official results do, it publishes the page again with them. It does nothing while a run is
 still going, but looks again when a run that somebody started ends during the night. By hand, either of these:
 
-- [Actions, "test262 results", Run workflow](https://github.com/js-runtimes/js-runtimes/actions/workflows/results.yml),
+- [Actions, "test262 results", Run workflow](https://github.com/js-runtimes/js-runtimes.github.io/actions/workflows/results.yml),
   with a commit or branch of loopdive/js2.
 - Change `fork/run.json` on this branch and push.
 
-`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. At most eight jobs run
-at a time, because loopdive/js2 uses the same runners for its merge queue.
+`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. At most ten jobs run
+at a time, of the 20 that the organization has for all workflows.
 
 A run also takes over the newest official results; between runs the figures of the page do not change. A change in
 `site/` is published right away with the same results. A sample replaces the figures

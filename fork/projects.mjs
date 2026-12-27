@@ -24,6 +24,22 @@ const commits = async (url, headers) => {
   return { commitAt: newest.commit.committer.date, ...(Date.parse(firstCommitAt) > 0 && { firstCommitAt }) };
 };
 
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+let lastAsked = Promise.resolve();
+/** The counts of who depends on a package. The site answers 429 to many questions at once, so that they go one by one. */
+const dependents = npm => lastAsked = lastAsked.catch(() => {}).then(async () => {
+  for (let tries = 4; ; tries--) {
+    await wait(1500);
+    try {
+      const { dependent_packages_count: dependentPackages, dependent_repos_count: dependentProjects } = await json(`https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${encodeURIComponent(npm)}`);
+      return { dependentPackages, dependentProjects };
+    } catch (error) {
+      if (tries === 1 || !error.message.endsWith(': 429')) throw error;
+      await wait(15_000);
+    }
+  }
+});
+
 /** Many projects have no releases, only tags or not even these. */
 const latestRelease = repository => github(`${repository}/releases/latest`).then(({ tag_name: version }) => ({ version }), () => ({}));
 
@@ -34,7 +50,7 @@ const about = async ({ github: repository, codeberg, npm }) => {
     codeberg && commits(`https://codeberg.org/api/v1/repos/${codeberg}/commits?limit=1&stat=false&files=false`),
     npm && json(`https://registry.npmjs.org/${encodeURIComponent(npm)}/latest`).then(({ version }) => ({ version })),
     !npm && repository && latestRelease(repository),
-    npm && json(`https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${encodeURIComponent(npm)}`).then(x => ({ dependentPackages: x.dependent_packages_count, dependentProjects: x.dependent_repos_count })),
+    npm && dependents(npm),
     npm && json(`https://api.npmjs.org/downloads/point/last-week/${npm}`).then(({ downloads }) => ({ downloads })),
   ]);
   for (const { reason } of parts) if (reason) console.log(`::warning::${reason.message}`);
