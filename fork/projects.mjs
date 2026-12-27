@@ -25,16 +25,19 @@ const commits = async (url, headers) => {
 };
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-let lastAsked = Promise.resolve();
-/** The counts of who depends on a package. The site answers 429 to many questions at once, so that they go one by one. */
+let lastAsked = Promise.resolve(), refused = false;
+/** The counts of who depends on a package. The site answers 429 to many questions at once, so that they go one by one,
+ * and none more once it keeps refusing. */
 const dependents = npm => lastAsked = lastAsked.catch(() => {}).then(async () => {
-  for (let tries = 4; ; tries--) {
+  for (let tries = 3; !refused; tries--) {
     await wait(1500);
     try {
       const { dependent_packages_count: dependentPackages, dependent_repos_count: dependentProjects } = await json(`https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${encodeURIComponent(npm)}`);
       return { dependentPackages, dependentProjects };
     } catch (error) {
-      if (tries === 1 || !error.message.endsWith(': 429')) throw error;
+      if (!error.message.endsWith(': 429')) throw error;
+      refused = tries === 1;
+      if (refused) throw error;
       await wait(15_000);
     }
   }

@@ -17,7 +17,7 @@ import { speed } from './speed.js';
 import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
-import { feedbackLinks, openDetails } from './details.js';
+import { feedbackLinks, openDetails, reportOf } from './details.js';
 import { columnsBy, figuresOf } from './columns.js';
 import { tops } from './tops.js';
 import { dots } from './dots.js';
@@ -73,6 +73,7 @@ const state = {
   },
   engine: id => [...engines, ...planned].find(e => e.id === id),
   open: e => openDetails(e, project.about(e.id), figuresOf(columns, e), state.tested(e)),
+  report: e => reportOf(e, figuresOf(columns, e), state.tested(e)),
   /** Sorted engines in the groups that the switches at the top ask for. */
   arrange: (some, known) => arrange(some, layout, known),
   engines, measures,

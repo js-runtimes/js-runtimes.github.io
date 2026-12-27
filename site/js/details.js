@@ -11,15 +11,19 @@ export const feedbackLinks = () => {
   for (const node of document.querySelectorAll('a.feedback')) node.href = issue('', 'What looks wrong, or what is missing?', '', '', `Seen on ${location.origin}${location.pathname}`);
 };
 
-/** Opens the window. `figures` are [ name, text ] and `tested` is what `state.tested` answers. */
+const testedText = tested => (tested ? `Version ${tested.version}, tested on ${date(tested.at)}` : 'Not tested with test262');
+
+/** The address of a new issue about a runtime. `figures` are [ name, text ] and `tested` is what `state.tested` answers. */
+export const reportOf = (engine, figures, tested) => issue(`${engine.name}: wrong measurement`, 'What is wrong, and what would be right?', '', '', 'What the page shows:', '', `- ${engine.name}: ${testedText(tested)}`, ...figures.map(([name, text]) => `- ${name}: ${text}`), '', location.href);
+
+/** Opens the window, with the same values. */
 export const openDetails = (engine, project, figures, tested) => {
-  const window = $('details'), measured = tested ? `Version ${tested.version}, tested on ${date(tested.at)}` : 'Not tested with test262';
-  const report = issue(`${engine.name}: wrong measurement`, 'What is wrong, and what would be right?', '', '', 'What the page shows:', '', `- ${engine.name}: ${measured}`, ...figures.map(([name, text]) => `- ${name}: ${text}`), '', location.href);
+  const window = $('details');
   const card = cardOf(project, engine, 'h3');
   card.append(
     el('dl', {}, ...figures.flatMap(([name, text]) => [el('dt', { text: name }), el('dd', { text })])),
-    el('p', { class: 'by', text: measured }),
-    el('p', { class: 'actions' }, el('a', { href: report, text: 'Report a wrong measurement' }), el('button', { type: 'button', text: 'Close', onclick: () => window.close() })));
+    el('p', { class: 'by', text: testedText(tested) }),
+    el('p', { class: 'actions' }, el('a', { href: reportOf(engine, figures, tested), text: 'Report a wrong measurement' }), el('button', { type: 'button', text: 'Close', onclick: () => window.close() })));
   window.replaceChildren(card);
   window.onclick = ({ target }) => { if (target === window || target.closest('.tag')) window.close(); };
   window.showModal();

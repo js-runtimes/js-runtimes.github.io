@@ -2,7 +2,7 @@
 import { $, el, svg } from './ui.js';
 import { fairValue } from './columns.js';
 
-export const COLOURS = ['var(--blue)', 'var(--orange)', 'var(--aqua)'];
+const COLOURS = ['var(--blue)', 'var(--orange)', 'var(--aqua)'];
 /** What to show as long as nobody picked anything: the first three of these that have all figures of the triangle. */
 const KNOWN = ['v8', 'bun', 'qjs', 'sm', 'jsc', 'static_hermes', 'bun_aot', 'porffor'];
 const CORNERS = [['conformance', 0, -1], ['speed', Math.sqrt(3) / 2, 1 / 2], ['size', -Math.sqrt(3) / 2, 1 / 2]];
@@ -17,7 +17,7 @@ const reach = ({ scale: { log, edges } }, x) => {
 const cornersOf = columns => CORNERS.filter(([id]) => columns[id]);
 const isComplete = (columns, e) => cornersOf(columns).every(([id]) => fairValue(columns[id], e) !== undefined);
 /** The runtimes that are side by side: the picked ones, or some to start with, which stay until one is changed. */
-export const comparedBy = (state, columns) => {
+const comparedBy = (state, columns) => {
   const picked = state.picked(), ids = picked.length ? picked : KNOWN.filter(id => state.engine(id) && isComplete(columns, state.engine(id))).slice(0, 3);
   return { ids, change: id => (picked.length ? state.pick(id) : state.pick(...ids, id)) };
 };

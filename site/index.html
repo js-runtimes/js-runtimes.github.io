@@ -65,7 +65,15 @@
 
   <section id="overview">
     <div class="head"><h2>Overview</h2><p class="showing"><span id="fitting" role="status"></span> <button type="button" id="reset" hidden>Start again</button></p><button type="button" class="line" id="copy">Copy link</button></div>
-    <div class="tops" id="tops"></div>
+    <div class="glance">
+      <div class="tops" id="tops"></div>
+      <figure class="dots">
+        <div class="axes"><label>Upwards <select id="dots-y"></select></label><label>To the right <select id="dots-x"></select></label></div>
+        <svg id="dots" role="group" aria-label="The runtimes by two measures"></svg>
+        <div class="kinds" id="dots-kinds"></div>
+        <figcaption class="note"><p>Further up and further right is better. Click up to three runtimes to <a href="#compare">compare them side by side</a>.</p><div id="dots-note"></div></figcaption>
+      </figure>
+    </div>
     <div class="columns"><button type="button" class="line" id="more-columns"></button><details><summary>Choose columns</summary><div id="columns"></div></details></div>
     <div class="scroll panel"><table class="matrix" id="overview-table"></table></div>
     <div class="scale"></div>
@@ -74,12 +82,9 @@
   </section>
 
   <section id="compare">
-    <div class="head"><h2>Side by side</h2><p>Up to three runtimes, picked here, in the overview or in the chart below</p></div>
+    <div class="head"><h2>Side by side</h2><p>Up to three runtimes, picked here, or in the chart and the table of the <a href="#overview">overview</a></p></div>
     <div class="controls" id="picked"></div>
     <div class="sides"><div class="scroll framed"><table id="sides-table"></table></div><figure><svg id="triangle" role="img"></svg><figcaption class="note" id="triangle-note"></figcaption></figure></div>
-    <div class="head sub"><h2>All at a glance</h2><p>Each dot is a runtime. Better is always further right and further up. A click picks one.</p></div>
-    <div class="controls"><label>Upwards <select id="dots-y"></select></label><label>To the right <select id="dots-x"></select></label></div>
-    <figure class="dots"><svg id="dots" role="group" aria-label="The runtimes by two measures"></svg><figcaption class="note" id="dots-note"></figcaption></figure>
   </section>
 
   <section id="ranking">
