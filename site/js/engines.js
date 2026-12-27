@@ -92,7 +92,7 @@ const groups = {
   porffor: compiler(['js', 'ts'], ['native', 'c']),
   porffor_wasm: compiler(['js', 'ts'], ['wasm'], ['linear', 'exceptions']),
   bun_aot: withEngine(compiler(['js', 'ts'], ['native'])),
-  nightmonkey: withEngine(compiler(['js'], ['wasm'], ['linear'])),
+  nightmonkey: withEngine(compiler(['js'], ['wasm'], ['linear', 'component'])),
   perry: compiler(['ts-subset'], ['native']),
   perry_wasm: compiler(['ts-subset'], ['wasm'], ['linear']),
   scriptc: compiler(['ts-subset'], ['native']),

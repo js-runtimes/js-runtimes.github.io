@@ -27,13 +27,12 @@ export const overview = (state, columns) => {
   };
 
   const nameCell = (e, place) => {
-    const tested = state.tested(e), limits = limitsOf(e);
+    const tested = state.tested(e), limits = limitsOf(e), isPicked = state.picked().includes(e.id);
     return el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, logo(e), el('span', {},
       el('button', { type: 'button', class: 'name', title: 'All about it', text: e.name, onclick: () => state.open(e) }),
       el('small', { title: e.about, text: place === 'ref' ? 'Gold standard' : e.about }),
       ...(tested ? [el('small', { class: 'tested', title: `Version ${tested.version}, tested with test262 on ${date(tested.at)}`, text: `${tested.version} · ${date(tested.at)}` })] : []),
-      el('span', { class: 'tags' }, ...tagsOf(e)), ...(limits ? [el('small', { class: 'limit', title: limits, text: limits })] : [])),
-      el('label', { class: 'check compare', title: 'Compare up to three side by side' }, el('input', { type: 'checkbox', checked: state.picked().includes(e.id), onchange: () => state.pick(e.id) }), 'Compare')));
+      el('span', { class: 'tags' }, ...tagsOf(e), el('button', { type: 'button', class: 'tag', 'aria-pressed': String(isPicked), title: 'Compare up to three side by side', text: isPicked ? '✓ Compare' : '+ Compare', onclick: () => state.pick(e.id) })), ...(limits ? [el('small', { class: 'limit', title: limits, text: limits })] : []))));
   };
 
   const draw = () => {
@@ -52,7 +51,7 @@ export const overview = (state, columns) => {
           const x = column.value(e);
           if (x === undefined) {
             const waits = state.isMeasured(e) && !column.tried(e);
-            return el('td', { class: 'unknown', title: waits ? 'The first measurement is under way' : e.reason ?? 'No number', text: column.note?.(e) || (waits ? 'measuring' : '–') });
+            return el('td', { class: 'unknown', title: waits ? 'The first measurement is under way' : e.reason ?? 'No number', text: column.none?.(e) ?? (column.note?.(e) || (waits ? 'measuring' : '–')) });
           }
           if (column.show) return el('td', {}, ...column.show(e));
           if (column.plain) return el('td', { title: column.about(e) }, column.text(x, e), ...(column.note(e) ? [el('small', { text: column.note(e) })] : []));

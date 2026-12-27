@@ -57,7 +57,7 @@ let scope = scopeNow();
 const measures = measuresOf(data, id => project.about(id), () => scope);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, () => moving(drawAll));
+const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
 
 const layout = { by: ['kind', 'target'], together: asked.has('together'), reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);

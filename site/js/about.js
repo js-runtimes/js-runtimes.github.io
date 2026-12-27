@@ -3,6 +3,7 @@ import { $, categories, compact, date, el, number, tagsOf } from './ui.js';
 import { byCategory, projectName, projectOf, projects } from './engines.js';
 import { logo } from './logos.js';
 import { unscored } from './unscored.js';
+import { readiness, usedIn } from './adoption.js';
 
 /** [ who, since when, highlights, address, name of the address ] */
 const texts = {
@@ -51,13 +52,16 @@ const starsOf = (stars, { id, name }) => el('a', { class: 'stars', href: `https:
   el('i', { class: 'github' }), el('i', { class: 'star' }), compact(stars));
 
 /** What is known of a runtime, as a card. */
-export const cardOf = ({ firstCommitAt, stars }, engine, title = 'h4') => {
+export const cardOf = (project, engine, title = 'h4') => {
+  const { firstCommitAt, stars } = project, ready = readiness(engine.id, project), used = usedIn(engine.id);
   const [who, , highlights, address, site] = texts[projectOf(engine.id)];
   return el('article', {},
     el(title, {}, logo(engine), el('span', { text: projectName(engine) }), ...(stars !== undefined && projects[projectOf(engine.id)].github ? [starsOf(stars, engine)] : [])),
     el('p', { class: 'tags' }, ...tagsOf(engine)),
     el('p', { text: highlights }),
     el('p', { class: 'by' }, who, ...originOf(engine.id, firstCommitAt).flatMap(text => [el('br'), text])),
+    ...(used ? [el('p', { class: 'by' }, 'Used in ', el('a', { href: used[1], text: used[0] }))] : []),
+    el('p', { class: 'by', text: ready ? `Counts as ready for production: ${ready[0].toLowerCase()}${ready.slice(1)}` : 'Doesn’t count as ready for production: no version 1.0, and no released product known that runs it' }),
     el('p', {}, el('a', { href: address, text: site })));
 };
 

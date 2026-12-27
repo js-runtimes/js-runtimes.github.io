@@ -7,7 +7,7 @@ import { wordsOf } from './about.js';
 import { quickFilters } from './quick.js';
 
 /** Draws the questions and the switches of `engines()`, and returns which engines are shown. */
-export const filters = (engines, measures, onchange) => {
+export const filters = (engines, measures, project, onchange) => {
   const params = new URLSearchParams(location.search), listed = name => (params.get(name) ?? '').split(',').filter(Boolean);
   const hidden = new Set(listed('hide'));
   const given = {};
@@ -24,13 +24,14 @@ export const filters = (engines, measures, onchange) => {
   const changed = () => {
     // a question that no longer comes up takes its answer along
     for (const { id, when } of questions) if (when && !when(given)) delete given[id];
+    if (quick.off.has('target-wasm')) quick.needed.delete('component');
     const url = new URL(window.location.href);
     for (const [name, values] of [...questions.map(({ id }) => [id, given[id] ?? []]), ['hide', [...hidden]], ['without', [...quick.off]], ['needs', [...quick.needed]], ['find', [$('find').value.trim()].filter(Boolean)]]) if (values.length) url.searchParams.set(name, values.join(',')); else url.searchParams.delete(name);
     window.history.replaceState(null, '', url);
     draw();
     onchange();
   };
-  const quick = quickFilters($('quick'), { without: listed('without'), needs: listed('needs') }, measures, () => changed());
+  const quick = quickFilters($('quick'), { without: listed('without'), needs: listed('needs') }, measures, project, () => changed());
   /** What the others are compared with stays, unless it is searched for something else or switched off. */
   const suits = (e, answers, by = reaches) => e.id === REFERENCE || (quick.keeps(e) && fits(e, answers, by));
   const fitting = (answers, by) => engines().filter(e => found(e) && suits(e, answers, by));

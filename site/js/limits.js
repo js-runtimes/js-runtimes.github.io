@@ -3,7 +3,7 @@ import { $, el, rowsOf, size, swatch } from './ui.js';
 import { languagesOf } from './logos.js';
 import { resultOf } from './results.js';
 
-const features = { linear: 'linear memory', gc: 'GC', exceptions: 'exceptions', simd: 'SIMD', threads: 'threads' };
+const features = { linear: 'linear memory', gc: 'GC', exceptions: 'exceptions', simd: 'SIMD', threads: 'threads', component: 'component model' };
 const hosts = {
   wasi: 'Any with WASI, no JavaScript needed',
   js: 'JavaScript around it: a browser or Node.js',

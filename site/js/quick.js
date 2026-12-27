@@ -2,6 +2,7 @@
 // row `needs` it is the other way round: nothing is on at first, and a runtime must fit to all that is.
 import { el } from './ui.js';
 import { questions } from './questions.js';
+import { abilities, isMaintained, readiness } from './adoption.js';
 
 const has = (e, group, value) => !!e.groups[group]?.includes(value);
 const isWasm = e => has(e, 'output', 'wasm'), compiles = e => has(e, 'runs', 'aot');
@@ -19,34 +20,41 @@ const rows = [
   { id: 'frees', title: 'Garbage collection', values: { yes: 'Yes', no: 'No', unknown: 'Not measured' }, of: (e, { features }) => { const works = features(e); return [!works ? 'unknown' : works.includes('collection') ? 'yes' : 'no']; } },
 ];
 const groups = rows.flatMap(({ part, ...row }) => [row, ...(part ? [part] : [])]);
-const compatible = {
+/** What can be asked for: the label and whether a runtime fits. `project(id)` is what is known of its project. */
+const wants = {
   js: ['JavaScript', e => has(e, 'accepts', 'js')], ts: ['TypeScript', e => has(e, 'accepts', 'ts')],
   npm: ['npm packages', existing.npm], node: ['Node.js', existing.node],
+  production: ['Ready for production', (e, _, project) => !!readiness(e.id, project(e.id)), 'Version 1.0 or later is released, or a released product that we know of runs it. The window of a runtime tells which.'],
+  maintained: ['Actively maintained', (e, _, project) => isMaintained(project(e.id)), 'A commit in the last 90 days'],
+  threads: ['Threads', e => abilities.threads(e.id)?.[0], 'A program can run on several cores at the same time'],
+  simd: ['SIMD', e => abilities.simd(e.id)?.[0], 'It can calculate several numbers with one instruction'],
+  component: ['Components only', e => has(e, 'wasm', 'component'), 'The tool puts out a component of the WebAssembly component model, not only a description of one'],
 };
 const known = new Set(groups.flatMap(({ id, values }) => Object.keys(values).map(value => `${id}-${value}`)));
 
 /** Starts with `without`, the names that are off, such as target-wasm, and with what is needed. `keeps(engine)` tells whether it stays. */
-export const quickFilters = (node, { without, needs }, measures, onchange) => {
-  const off = new Set(without.filter(x => known.has(x))), needed = new Set(needs.filter(x => x in compatible));
+export const quickFilters = (node, { without, needs }, measures, project, onchange) => {
+  const off = new Set(without.filter(x => known.has(x))), needed = new Set(needs.filter(x => x in wants));
   const boxes = [];
   /** A checkbox that puts `name` into the set or takes it out. It is on if `some` has the name, or has not (`whenOff`). */
-  const box = (label, some, name, whenOff) => {
+  const box = (label, some, name, whenOff, title) => {
     const input = el('input', { type: 'checkbox', onchange: () => { if (input.checked === whenOff) some.delete(name); else some.add(name); onchange(); } });
     boxes.push(() => { input.checked = some.has(name) !== whenOff; });
-    return el('label', { class: 'check' }, input, label);
+    return el('label', { class: 'check', title }, input, label);
   };
+  const want = id => box(wants[id][0], needed, id, false, wants[id][2]);
   const boxesOf = ({ id, values, part }) => Object.entries(values).flatMap(([value, label]) => {
     if (part?.behind !== value) return [box(label, off, `${id}-${value}`, true)];
-    const behind = el('div', { class: 'part', role: 'group', 'aria-label': part.title }, ...boxesOf(part));
+    const behind = el('div', { class: 'part', role: 'group', 'aria-label': part.title }, ...boxesOf(part), want('component'));
     boxes.push(() => { behind.hidden = off.has(`${id}-${value}`); });
     return [box(label, off, `${id}-${value}`, true), behind];
   });
   const line = (title, inputs) => el('div', { role: 'group', 'aria-label': title }, el('span', { text: title }), el('div', {}, ...inputs));
   const draw = () => boxes.forEach(update => update());
-  node.replaceChildren(...rows.map(row => line(row.title, boxesOf(row))), line('Compatible with', Object.entries(compatible).map(([id, [label]]) => box(label, needed, id, false))));
+  node.replaceChildren(...rows.map(row => line(row.title, boxesOf(row))), line('Compatible with', ['js', 'ts', 'npm', 'node'].map(want)), line('Show only', ['production', 'maintained', 'threads', 'simd'].map(want)));
   draw();
   return {
     off, needed, draw,
-    keeps: e => [...needed].every(id => compatible[id][1](e, {})) && groups.every(({ id, of }) => { const values = of(e, measures); return !values.length || values.some(x => [x].flat().every(value => !off.has(`${id}-${value}`))); }),
+    keeps: e => [...needed].every(id => wants[id][1](e, {}, project)) && groups.every(({ id, of }) => { const values = of(e, measures); return !values.length || values.some(x => [x].flat().every(value => !off.has(`${id}-${value}`))); }),
   };
 };

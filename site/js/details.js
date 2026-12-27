@@ -2,7 +2,7 @@
 import { $, date, el } from './ui.js';
 import { cardOf } from './about.js';
 
-const REPOSITORY = 'https://github.com/loopdive/js-runtimes';
+const REPOSITORY = 'https://github.com/js-runtimes/js-runtimes';
 /** A new issue on GitHub with a text to start from. Nothing is sent before the visitor does that there. */
 const issue = (title, ...lines) => `${REPOSITORY}/issues/new?${new URLSearchParams({ title, body: lines.join('\n') })}`;
 

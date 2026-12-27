@@ -1,4 +1,4 @@
-// What GitHub, Codeberg and npm know about the projects behind the engines: node fork/projects.mjs <projects.json>
+// What GitHub, Codeberg, npm and ecosyste.ms know about the projects behind the engines: node fork/projects.mjs <projects.json>
 // The page asks GitHub again while it is open (site/js/projects.js). Needs GH_TOKEN. A value that a site does not give
 // is left out, so that the page is published in any case.
 import { writeFileSync } from 'node:fs';
@@ -24,11 +24,17 @@ const commits = async (url, headers) => {
   return { commitAt: newest.commit.committer.date, ...(Date.parse(firstCommitAt) > 0 && { firstCommitAt }) };
 };
 
+/** Many projects have no releases, only tags or not even these. */
+const latestRelease = repository => github(`${repository}/releases/latest`).then(({ tag_name: version }) => ({ version }), () => ({}));
+
 const about = async ({ github: repository, codeberg, npm }) => {
   const parts = await Promise.allSettled([
     repository && github(repository).then(({ stargazers_count: stars, pushed_at: pushedAt }) => ({ stars, pushedAt })),
     repository && commits(`https://api.github.com/repos/${repository}/commits?per_page=1`, authorized),
     codeberg && commits(`https://codeberg.org/api/v1/repos/${codeberg}/commits?limit=1&stat=false&files=false`),
+    npm && json(`https://registry.npmjs.org/${encodeURIComponent(npm)}/latest`).then(({ version }) => ({ version })),
+    !npm && repository && latestRelease(repository),
+    npm && json(`https://packages.ecosyste.ms/api/v1/registries/npmjs.org/packages/${encodeURIComponent(npm)}`).then(x => ({ dependentPackages: x.dependent_packages_count, dependentProjects: x.dependent_repos_count })),
     npm && json(`https://api.npmjs.org/downloads/point/last-week/${npm}`).then(({ downloads }) => ({ downloads })),
   ]);
   for (const { reason } of parts) if (reason) console.log(`::warning::${reason.message}`);
