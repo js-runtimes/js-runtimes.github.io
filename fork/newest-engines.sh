@@ -4,4 +4,4 @@
 set -euo pipefail
 
 mkdir -p "$1"
-for engine in $(jq -r '.engines | keys[]' fork/engines.json); do bash fork/newest.sh "engine-$engine" "$1/$engine"; done
+for engine in $(jq -r '.engines | to_entries[] | select(.value.ported | not).key' fork/engines.json); do bash fork/newest.sh "engine-$engine" "$1/$engine"; done

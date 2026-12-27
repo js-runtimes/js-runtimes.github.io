@@ -48,7 +48,7 @@ jobs:
           test262=$(bash fork/versions.sh main | sed -n 's/^test262=//p')
           bash fork/newest-engines.sh newest
 
-          wanted=${ENGINES:-$(jq -r '.engines | keys[]' fork/engines.json)}
+          wanted=${ENGINES:-$(jq -r '.engines | to_entries[] | select(.value.ported | not).key' fork/engines.json)}
           versions=$(bash fork/engine-versions.sh $wanted)
           engines='[]'
           for engine in $wanted; do
@@ -117,6 +117,11 @@ jobs:
           mkdir "$RUNNER_TEMP/wasmtime"
           curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
+      - if: matrix.engine == 'static_hermes'
+        uses: actions/cache@v5
+        with:
+          path: .test262-fyi/tools/static_hermes
+          key: static_hermes-${{ matrix.version }}
       # V8 with the same tests on the same machine, which the times are compared with
       - if: matrix.engine != 'v8'
         run: |

@@ -90,6 +90,18 @@ jobs:
           mkdir "$RUNNER_TEMP/wasmtime"
           curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
+      - id: versions
+        run: jq -r '"static_hermes=\(.static_hermes)", "zena=\(.zena)"' prepared/versions.json >> "$GITHUB_OUTPUT"
+      - if: contains(matrix.engines, 'static_hermes')
+        uses: actions/cache@v5
+        with:
+          path: .test262-fyi/tools/static_hermes
+          key: static_hermes-${{ steps.versions.outputs.static_hermes }}
+      - if: contains(matrix.engines, 'zena')
+        uses: actions/cache@v5
+        with:
+          path: .test262-fyi/tools/zena
+          key: zena-${{ steps.versions.outputs.zena }}
       - env:
           GITHUB_TOKEN: ${{ github.token }} # for the downloads of Boa and Nova
         run: |

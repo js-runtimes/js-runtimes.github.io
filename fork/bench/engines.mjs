@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 const bin = (engine, name) => `tools/${engine}/node_modules/.bin/${name}`;
-const native = compile => ({ compile, run: program => [ program ] });
+const native = (compile, runtime) => ({ compile, runtime, run: program => [ program ] });
 /** For compilers whose output runs in Wasmtime, which turns it into machine code first, as part of compiling. */
 const wasm = (compile, ...invoke) => ({ compile, module: program => `${program}.wasm`, runtime: [ 'wasmtime' ], run: program => [ 'wasmtime', 'run', '--allow-precompiled', ...invoke, program ] });
 const adapter = engine => join(import.meta.dirname, '../../engines', engine, 'compile.mjs');
@@ -29,6 +29,9 @@ const withLibraries = (folder, isLibrary, engine) => ({
   get runtime() { return [ ...engine.runtime, ...(existsSync(folder) ? readdirSync(folder).filter(isLibrary).map(name => join(folder, name)) : []) ]; },
 });
 
+/** Languages of their own, which run a port of some programs (awfy.mjs). */
+export const ported = [ 'assemblyscript', 'zena' ];
+
 /** The first one is the reference: its results are the right ones. */
 export default {
   v8: v8(),
@@ -50,6 +53,9 @@ export default {
   tsn: native((source, program) => [ 'tools/tsn/bin/tsn', 'build', '--release', '--strip', source, '-o', program ]),
   chamois: native((source, program) => [ bin('chamois', 'chamois'), 'build', source, '--aot', '-o', program ]),
   nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'packages', program ], '--invoke', 'run()'),
+  static_hermes: native((source, program) => [ 'tools/static_hermes/build/bin/shermes', '-O', source, '-o', program ],
+    [ 'tools/static_hermes/build/lib/libhermesvm.so', 'tools/static_hermes/build/tools/shermes/libshermes_console.so' ]),
+  assemblyscript: wasm((source, program) => [ 'node', adapter('assemblyscript'), source, program ]),
   javy: wasm((source, program) => [ 'node', adapter('javy'), source, 'script', program ]),
   bun: { runtime: [ bin('bun', 'bun') ], run: (_, source) => [ bin('bun', 'bun'), source ] },
   sm: withLibraries('sm', name => /\.so$/.test(name), shell('sm/js')),

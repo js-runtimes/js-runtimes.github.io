@@ -3,7 +3,7 @@
 // Writes plan.json into the folder, { "<engine>": key }, and prints the engines as JSON.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import engines from '../bench/engines.mjs';
+import engines, { ported } from '../bench/engines.mjs';
 import { hash, keyOf } from '../bench/key.mjs';
 
 const [ folder, versionsFile, newestFile, ...wanted ] = process.argv.slice(2);
@@ -13,8 +13,8 @@ const versions = json(versionsFile), newest = existsSync(newestFile) ? json(newe
 const programs = hash(...readdirSync(folder).filter(file => /\.(js|answer)$/.test(file)).sort().map(file => readFileSync(join(folder, file))));
 const checking = readFileSync(join(import.meta.dirname, 'check.mjs'));
 
-// the tiers of V8 give the same results
-const plan = Object.fromEntries((wanted.length ? wanted : Object.keys(engines).filter(name => !name.startsWith('v8_')))
+// the tiers of V8 give the same results, and languages of their own have no npm packages
+const plan = Object.fromEntries((wanted.length ? wanted : Object.keys(engines).filter(name => !name.startsWith('v8_') && !ported.includes(name)))
   .map(name => [ name, keyOf(name, versions, programs, checking) ]).filter(([ name, key ]) => wanted.length || key !== newest[name]?.key));
 writeFileSync(join(folder, 'plan.json'), JSON.stringify(plan));
 console.log(JSON.stringify(Object.keys(plan)));

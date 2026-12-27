@@ -4,11 +4,12 @@
 import { build } from 'esbuild';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { awfy, awfyBundle } from './awfy.mjs';
 import { octane, octaneScript } from './octane.mjs';
 
 const [ out, ...wanted ] = process.argv.slice(2);
 const programs = join(import.meta.dirname, 'programs');
-const names = wanted.length ? wanted : [ ...readdirSync(programs).map(file => basename(file, '.js')), ...octane ];
+const names = wanted.length ? wanted : [ ...readdirSync(programs).map(file => basename(file, '.js')), ...octane, ...awfy ];
 mkdirSync(out, { recursive: true });
 
 const main = name => `
@@ -44,4 +45,8 @@ const bundle = name => build({
   outfile: join(out, `${name}.js`),
 });
 
-await Promise.all(names.map(async name => (octane.includes(name) ? writeFileSync(join(out, `${name}.js`), await octaneScript(name)) : bundle(name))));
+await Promise.all(names.map(async name => {
+  const file = join(out, `${name}.js`);
+  if (octane.includes(name)) writeFileSync(file, await octaneScript(name));
+    else await (awfy.includes(name) ? awfyBundle(name, file) : bundle(name));
+}));
