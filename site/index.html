@@ -63,7 +63,6 @@
   <section id="overview">
     <div class="head"><h2>Overview</h2><p>Click a column to sort by it</p></div>
     <div class="scroll panel"><table class="matrix" id="overview-table"></table></div>
-    <button type="button" class="more" id="overview-more" hidden></button>
     <div class="scale"></div>
     <p class="note">The colours show how close a number is to all there is, for speed to V8: 2 × V8 is half as fast as V8. Speed is the geometric mean over eight parts of the benchmark Octane 2, those that began as V8 Benchmark Suite 7, or over fewer where the number of parts is below it. Programs in WebAssembly run in Wasmtime for it. A longer bar is a larger number. What a runtime takes and builds is what its project says, the numbers are measured.</p>
   </section>
@@ -170,7 +169,7 @@
 </main>
 
 <footer>
-  <p>Our own runs give each test 120 seconds and 3 GB of memory, so that slow compilers are not counted as wrong ones. test262.fyi stops a test after 10 seconds or at 1 GB, so its figures, marked “with time limit”, could be a little higher without that. A figure is provisional while we are still looking for faults in our own setup of that runtime. Older points of js2's history were counted within 10 seconds and 1 GB.</p>
+  <p>Our own runs give each test 120 seconds and 3 GB of memory, so that slow compilers are not counted as wrong ones. test262.fyi stops a test after 10 seconds or at 1 GB, so its figures, marked “with time limit”, could be a little higher without that. Older points of js2's history were counted within 10 seconds and 1 GB.</p>
   <details><summary>Versions, dates and machines of the test262 results</summary><div class="scroll"><table id="sources"></table></div></details>
   <p><strong>Credits.</strong> The test262 setup, which builds the engines and runs every test each day, is the work of <a href="https://github.com/CanadaHonk">Oliver Medhurst</a>, Linus Groh and the other contributors of <a href="https://test262.fyi">test262.fyi</a>. This page is made from a fork of it and is not run by or affiliated with it. The look follows <a href="https://wasm.fyi">wasm.fyi</a>.</p>
   <p><span id="source">Results: <a href="https://github.com/test262-fyi/data">test262-fyi/data</a>, MIT licence, © 2025 test262.fyi. </span>Tests: <a href="https://github.com/tc39/test262">tc39/test262</a>, revision <a id="revision"></a>.</p>

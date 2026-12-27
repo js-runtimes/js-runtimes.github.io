@@ -3,7 +3,7 @@ import { arrange, byCategory, compared, describe, projects } from './engines.js'
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
 import { tabs } from './tabs.js';
-import { shippedBy } from './results.js';
+import { measuresOf } from './measures.js';
 import { liveProjects } from './projects.js';
 import { ranking } from './ranking.js';
 import { programs } from './programs.js';
@@ -33,10 +33,11 @@ const engines = summary.engines.map(({ id, version }, index) => ({ ...describe(i
   .sort((a, b) => share(summary, b) - share(summary, a));
 /** Engines that have no results of test262 yet. */
 const planned = compared.filter(id => !engines.some(e => e.id === id)).map(describe);
-const project = liveProjects(known ?? { engines: {} }, () => drawAll());
+const project = liveProjects(known ?? { engines: {} }, () => { drawFilters(); drawAll(); });
+const measures = measuresOf(data, id => project.about(id).stars);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], id => project.about(id).stars, shippedBy(measured), () => drawAll());
+const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, () => drawAll());
 
 /** The editions that count: 'all', the newest one of them such as 'ES2016', or 'ESNext' for only the proposals. */
 let edition = 'all';
@@ -45,14 +46,16 @@ const layout = { apart: true, together: false, reference: REFERENCE };
 const state = {
   /** Sorted engines in the groups that the switches at the top ask for. */
   arrange: (some, known) => arrange(some, layout, known),
-  engines,
+  engines, measures,
+  /** Whether our runs measure an engine, so that a number that is not there is on its way. */
+  isMeasured: e => !!summary.measured?.includes(e.id),
   shown: () => available().filter(e => e.ran && shows(e)),
   missing: () => byCategory([...available().filter(e => !e.ran), ...planned].filter(shows), state.stars).flatMap(([, some]) => some),
   /** All engines that are switched on, without the ones with flags on. */
   listed: () => [...engines.filter(e => !e.experimental), ...planned].filter(shows),
   address: addressOf,
   /** For an engine that has other results than those of test262. */
-  visible: id => shows(describe(id.startsWith(REFERENCE) ? REFERENCE : id)),
+  visible: id => { const of = id.startsWith(REFERENCE) ? REFERENCE : id; return shows([...engines, ...planned].find(e => e.id === of) ?? describe(of)); },
   inEdition: name => edition === 'all' || (edition === 'ESNext' || name === 'ESNext' ? name === edition : editionNames.indexOf(name) <= editionNames.indexOf(edition)),
   stars: id => project.about(id).stars, project: project.about, signal: project.signal, refreshSignals: project.refresh,
 };

@@ -1,0 +1,70 @@
+name: publish one engine of a run
+
+# Publishes an engine whose parts are all there while the run of engines.yml still works on other engines.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of the run of engines.yml
+        required: true
+      engines:
+        description: Names of engines as a JSON list
+        required: true
+      version:
+        description: Version of the engines in that run, see its job `plan`
+        required: true
+      test262:
+        description: Commit of test262 in that run
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ${{ fromJSON(inputs.engines) }}
+    name: keep ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: some-${{ matrix.engine }}-*
+          path: results
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - env:
+          VERSION: ${{ inputs.version }}
+          TEST262: ${{ inputs.test262 }}
+        run: |
+          found=$(find results -name '${{ matrix.engine }}.json' | wc -l) parts=$(jq '.engines.${{ matrix.engine }}.parts' fork/engines.json)
+          [ "$found" = "$parts" ] || { echo "$found of $parts parts"; exit 1; }
+          ABOUT=$(jq -c --arg version "$VERSION" --arg test262 "$TEST262" '{version: $version, test262: $test262, every, reference: true}' fork/engines.json)
+          export ABOUT
+          bash fork/about-engine.sh results
+      - uses: actions/upload-artifact@v6
+        with:
+          name: engine-${{ matrix.engine }}
+          path: results
+
+  publish:
+    needs: keep
+    if: ${{ !cancelled() && needs.keep.result == 'success' }}
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write

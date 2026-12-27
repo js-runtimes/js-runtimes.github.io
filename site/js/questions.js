@@ -7,9 +7,12 @@ const has = (engine, group, value) => !!engine.groups[group]?.includes(value);
 const runsExisting = (engine, language) => has(engine, 'accepts', language) || (has(engine, 'accepts', `${language}-subset`) && engine.groups.compatible.length > 0);
 const whole = engine => has(engine, 'accepts', 'js') || has(engine, 'accepts', 'ts');
 
+const atLeast = (measure, id, label, limit, hint) => [id, label, (e, _, reaches) => reaches(e, measure, x => x >= limit), hint];
+const atMost = (measure, id, label, limit, hint) => [id, label, (e, _, reaches) => reaches(e, measure, x => x <= limit), hint];
+
 /**
- * Each answer: [ id, label, which runtimes it leaves, hint ]. The third one also gets the answers so far, and what tells
- * how much an engine ships. Without an answer a question leaves all of them. Questions with `when` come up only then,
+ * Each answer: [ id, label, which runtimes it leaves, hint ]. The third one also gets the answers so far, and
+ * `reaches(engine, measure, test)`, which tells whether a number of measures.js is good enough. Without an answer a question leaves all of them. Questions with `when` come up only then,
  * those with `several` take more than one answer, but for the one that stands `alone`, and `more` holds those that few need.
  */
 export const questions = [
@@ -45,8 +48,13 @@ export const questions = [
     ['simd', 'SIMD', e => has(e, 'wasm', 'simd')],
     ['threads', 'Threads', e => has(e, 'wasm', 'threads'), 'Threads are not part of any version of WebAssembly, a host has them or not.'],
   ] },
+  { id: 'conformance', text: 'How much of test262 must it pass?', answers: ['50', '80', '90', '98'].map(share => atLeast('conformance', share, `${share}% or more`, share / 100, 'Of the tests for the ECMAScript standard.')) },
+  { id: 'packages', text: 'How many npm packages must work?', answers: ['50', '80', '90'].map(share => atLeast('packages', share, `${share}% or more`, share / 100, 'Of the most downloaded packages, which we try with every runtime.')) },
+  { id: 'speed', text: 'How fast must it be?', answers: [['1', 'As fast as V8', 1.005], ['3', 'Up to 3 × V8\'s time', 3], ['10', 'Up to 10 × V8\'s time', 10], ['100', 'Up to 100 × V8\'s time', 100]].map(([id, label, limit]) =>
+    atMost('speed', id, label, limit, 'The time for the programs of our benchmark, on the same machine.')) },
   { id: 'size', text: 'How small must it be?', answers: [['10', 'Below 10 MB', 1e7], ['1', 'Below 1 MB', 1e6], ['01', 'Below 100 kB', 1e5]].map(([id, label, limit]) =>
-    [id, label, (e, _, shipped) => shipped(e) < limit, 'What you ship for a program of one line: with the runtime it needs, for WebAssembly without the host. Only runtimes that are measured already.']) },
+    atMost('size', id, label, limit, 'What you ship for a program of one line: with the runtime it needs, for WebAssembly without the host.')) },
+  { id: 'stars', text: 'How well known must it be?', answers: [['100', '100 GitHub stars'], ['1000', '1,000 stars'], ['10000', '10,000 stars']].map(([id, label]) => atLeast('stars', id, label, +id)) },
   { id: 'sandbox', text: 'Do you need a sandbox?', more: true, answers: [
     ['yes', 'Yes', e => has(e, 'output', 'wasm') || e.id === 'xs'],
   ] },
@@ -67,4 +75,4 @@ export const questions = [
 /** The answers that count, as they are in the list. */
 export const chosen = ({ id, when, answers }, given) => (!when || when(given) ? answers.filter(([answer]) => given[id]?.includes(answer)) : []);
 /** Whether an engine fits to the answers. */
-export const fits = (engine, given, shipped) => questions.every(question => chosen(question, given).every(([, , leaves]) => leaves(engine, given, shipped)));
+export const fits = (engine, given, reaches) => questions.every(question => chosen(question, given).every(([, , leaves]) => leaves(engine, given, reaches)));

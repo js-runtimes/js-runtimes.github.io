@@ -6,6 +6,7 @@
 // with { files, ... } about the run, for js2 also { js2Commit, runUrl, partial }. The folder of js2 has times.json too.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import programEngines from './bench/engines.mjs';
 import testEdition from './test-editions.mjs';
 
 const [source, out, ...ownFolders] = process.argv.slice(2);
@@ -140,6 +141,7 @@ const summary = {
     name,
     ...counts(index.files[name], run => run.index.files[name]),
   })),
+  measured: Object.keys(programEngines), // by our own runs, some for the first time soon
   parts: Object.values(parts),
   editions: Object.entries(meta.editions).filter(([, node]) => node.total)
     .sort(([a], [b]) => (a === 'undefined') - (b === 'undefined') || a - b)

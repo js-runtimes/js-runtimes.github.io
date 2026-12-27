@@ -6,10 +6,13 @@ import { chosen, fits, questions } from './questions.js';
 import { wordsOf } from './about.js';
 
 /** Draws the questions and the switches of `engines()`, and returns which engines are shown. */
-export const filters = (engines, stars, shipped, onchange) => {
+export const filters = (engines, measures, onchange) => {
   const params = new URLSearchParams(location.search), listed = name => (params.get(name) ?? '').split(',').filter(Boolean);
   const hidden = new Set(listed('hide'));
   const given = {};
+  const reaches = (e, measure, test) => { const x = measures[measure](e); return x !== undefined && test(x); };
+  /** The same, but what was not measured could reach it. */
+  const couldReach = (e, measure, test) => { const x = measures[measure](e); return x === undefined || test(x); };
   $('find').value = params.get('find') ?? '';
   const found = engine => { const words = wordsOf(engine); return $('find').value.toLowerCase().split(/\s+/).every(word => words.includes(word)); };
   for (const { id, answers } of questions) {
@@ -26,7 +29,7 @@ export const filters = (engines, stars, shipped, onchange) => {
     draw();
     onchange();
   };
-  const fitting = answers => engines().filter(e => found(e) && fits(e, answers, shipped));
+  const fitting = (answers, by = reaches) => engines().filter(e => found(e) && fits(e, answers, by));
   const set = (some, on) => { for (const { id } of some) if (on) hidden.delete(id); else hidden.add(id); changed(); };
 
   /** The questions that decide most are in the search bar too, as menus. Several answers at once are one more choice there. */
@@ -63,15 +66,16 @@ export const filters = (engines, stars, shipped, onchange) => {
 
     const some = fitting(given), shown = some.filter(({ id }) => !hidden.has(id));
     $('chips').replaceChildren(
-      ...byCategory(some, stars).map(([title, list]) => el('div', { class: 'ask' }, el('span', { text: title }), el('div', {},
+      ...byCategory(some, id => measures.stars({ id })).map(([title, list]) => el('div', { class: 'ask' }, el('span', { text: title }), el('div', {},
         ...list.map(e => el('button', { type: 'button', 'data-key': e.id, 'aria-pressed': String(!hidden.has(e.id)), onclick: () => set([e], hidden.has(e.id)) }, swatch(e), e.name))))),
       el('div', { class: 'ask' }, el('span', { text: 'All of these' }), el('div', {},
         el('button', { type: 'button', 'data-key': 'all', text: 'Show', onclick: () => set(some, true) }), el('button', { type: 'button', 'data-key': 'none', text: 'Hide', onclick: () => set(some, false) }))));
-    $('fitting').textContent = shown.length === engines().length ? `All ${shown.length} runtimes` : `${shown.length} of ${engines().length} runtimes`;
-    const set = Object.keys(given).length + (hidden.size > 0);
-    $('filter-count').hidden = !set;
-    $('filter-count').textContent = set;
-    $('reset').hidden = !set && !$('find').value;
+    const unknown = fitting(given, couldReach).length - some.length;
+    $('fitting').textContent = shown.length === engines().length ? `All ${shown.length} runtimes` : `${shown.length} of ${engines().length} runtimes${unknown ? `, ${unknown} hidden because not measured` : ''}`;
+    const count = Object.keys(given).length + (hidden.size > 0);
+    $('filter-count').hidden = !count;
+    $('filter-count').textContent = count;
+    $('reset').hidden = !count && !$('find').value;
     // the buttons are new ones, so the keyboard goes on where it was
     if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
   };
@@ -84,5 +88,5 @@ export const filters = (engines, stars, shipped, onchange) => {
   unfold(hidden.size > 0 || Object.keys(given).length > 0 || window.location.hash === '#finder');
   if (questions.some(({ id, more }) => more && given[id])) $('questions-more').parentElement.open = true;
   draw();
-  return { draw, shows: engine => !hidden.has(engine.id) && found(engine) && fits(engine, given, shipped) };
+  return { draw, shows: engine => !hidden.has(engine.id) && found(engine) && fits(engine, given, reaches) };
 };

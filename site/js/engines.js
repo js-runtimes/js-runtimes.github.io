@@ -193,9 +193,6 @@ export const arrange = (engines, { apart, together, reference }, known = () => t
     .map(({ title, places, withReference }) => ({ title, places: [...(withReference && first ? [[first, 'ref']] : []), ...places] }));
 };
 
-/** Engines that may fail tests because of our own setup, which we are still checking. */
-const provisional = ['js2_linear'];
-
 /** Why some that could have a score have none. */
 const reasons = { perry_wasm: 'Not tried yet, it needs the JavaScript of a web page around it' };
 
@@ -210,7 +207,7 @@ export const describe = id => {
   return {
     // results with JavaScript say nothing about a language that does not claim to run it
     runsJavaScript: takes({ groups: own }, 'js') || aims.includes('npm'),
-    provisional: provisional.includes(base), id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
+    id, experimental, name: flagged(name), short: flagged(abbreviations[base] ?? name), about: experimental ? 'experimental features on' : about,
     list: listOf(own), reason: unscored[base]?.reason ?? reasons[base], wasmVersion: unscored[base]?.wasmVersion ?? wasmVersion(own), host: hosts[base], inside: inside[base], groups: { ...own, host: hosts[base] === 'js' ? ['js'] : hosts[base] === 'wasi' ? ['wasi'] : [], standalone: standalone(own), language: own.accepts?.flatMap(x => languages[x]), compatible: aims }, colour: colour ? `var(--${colour})` : other >= 0 ? hue(hues % 360) : 'var(--gray)', quiet: !colour && other < 0,
   };
 };

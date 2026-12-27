@@ -66,11 +66,11 @@ export const ranking = (state, { summary, history, programs }) => {
       if (missing.has(e)) {
         const last = lastResult(e.id);
         return el('li', {}, ...engineCells(e, place),
-          el('span', { class: 'none', text: last ? `No result in this run. ${percent(last.pass, last.total)} on ${date(last.day)}.` : e.reason ?? 'Not measured yet' }));
+          el('span', { class: 'none', text: last ? `No result in this run. ${percent(last.pass, last.total)} on ${date(last.day)}.` : state.isMeasured(e) && e.index === undefined ? 'The first measurement is under way.' : e.reason ?? 'Not measured yet' }));
       }
       const pass = scope.pass[e.index], total = ranIn(scope, e), left = total - pass;
-      const about = [sampled(e) && `${number(total)} of the tests`, e.provisional && 'provisional'].filter(Boolean).join(', ');
-      const cells = engineCells(e, place, about || undefined, state.signal(e.id));
+      const about = sampled(e) ? `${number(total)} of the tests` : undefined;
+      const cells = engineCells(e, place, about, state.signal(e.id));
       // the failures in a sample can't be compared with those in all tests
       if (!total || (sampled(e) && measure === 'fail')) return el('li', {}, ...cells, el('span', { class: 'none', text: total ? `${number(left)} of the ${number(total)} tests in our sample` : scope.total ? 'None of these tests are in our sample.' : 'There are no such tests.' }));
       const bar = el('i', { class: e.experimental && 'exp', colour: e.colour });
