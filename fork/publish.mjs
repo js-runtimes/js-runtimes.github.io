@@ -58,7 +58,17 @@ const generate = (results, folder, run) => {
   results = Object.fromEntries(Object.entries(results).map(([ file, result ]) => [ file, withinLimits(result, times[file.replace('.json', '')]) ]));
   for (const [ file, result ] of Object.entries(results)) writeFileSync(join('results', file), JSON.stringify(result));
   rmSync('deploy', { recursive: true, force: true });
-  node('controller/generate.js', [], { FYI_HISTORY_URL: 'data:application/json,{}' });
+  // it downloads the list of features without checking the answer, which GitHub sometimes refuses
+  for (let tries = 3; ; tries--) {
+    try {
+      node('controller/generate.js', [], { FYI_HISTORY_URL: 'data:application/json,{}' });
+      break;
+    } catch (error) {
+      if (tries === 1) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20_000);
+      rmSync('deploy', { recursive: true, force: true });
+    }
+  }
   writeFileSync('deploy/passes.json', JSON.stringify(Object.fromEntries(Object.entries(results).map(([ file, { passes } ]) => [ file.replace('.json', ''), passes ]))));
   // a test that failed without a time for running was not compiled
   writeFileSync('deploy/uncompiled.json', JSON.stringify(Object.fromEntries(Object.entries(results).map(([ file, { passes } ]) => {
