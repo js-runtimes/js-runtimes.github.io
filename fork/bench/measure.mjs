@@ -87,7 +87,11 @@ const measure = (name, { compile, module = x => x, runtime = [], run: start }) =
 const results = {};
 for (const [ name, engine ] of Object.entries(engines)) {
   if (name !== 'v8' && wanted.length && !wanted.includes(name)) continue;
-  results[name] = measure(name, engine);
+  try { results[name] = measure(name, engine); } catch (error) {
+    if (name === 'v8') throw error;
+    console.log(`::warning::${name} could not be measured, the next run tries it again: ${error.message}`); // the others still count
+    continue;
+  }
   console.log(name, JSON.stringify(results[name]));
   if (name === 'v8' && results.v8.status !== 'right') throw new Error(`V8 can't run ${program}`);
 }
