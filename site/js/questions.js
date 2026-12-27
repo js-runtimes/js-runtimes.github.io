@@ -69,7 +69,7 @@ export const questions = [
     ['program', 'The program from its host', e => has(e, 'output', 'wasm'), 'A WebAssembly module reaches only what its host gives it.'],
     ['modules', 'The modules of the program', e => has(e, 'output', 'wasm') || e.id === 'xs', 'With WebAssembly, build each module as one of its own: they share only what the host links. XS has Compartments for modules inside a program. The library SES brings these to other engines with all of ECMAScript.'],
   ] },
-  { id: 'runs', text: 'How should it run code?', more: true, several: true, answers: ['interpreter', 'jit', 'aot'].map(id => [id, { interpreter: 'Interpreted', jit: 'JIT compiled', aot: 'Compiled ahead of time' }[id], e => has(e, 'runs', id), `${categories[id][1]}.`]) },
+  { id: 'runs', text: 'How should it run code?', more: true, several: true, answers: ['interpreter', 'jit', 'aot', 'engine'].map(id => [id, { interpreter: 'Interpreted', jit: 'JIT compiled', aot: 'Compiled ahead of time', engine: 'By a JavaScript engine' }[id], e => has(e, 'runs', id), `${categories[id][1]}.`]) },
   { id: 'engine', text: 'May it contain an engine?', more: true, answers: [
     ['no', 'No, only compiled code', e => has(e, 'standalone', 'yes'), 'What it compiles runs without a JavaScript engine, neither beside it nor inside it.'],
   ] },

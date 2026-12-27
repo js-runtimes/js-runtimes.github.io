@@ -1,4 +1,4 @@
-import { $, boardOf, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, sumOf, limitOf } from './ui.js';
+import { $, boardOf, compact, date, el, engineCells, hideTip, number, percent, ofReference, REFERENCE, ranIn, segmented, share, showTip, size, starred, sumOf, limitOf } from './ui.js';
 import { resultOf } from './results.js';
 
 const areaNames = { language: 'Language', 'built-ins': 'Built-ins', intl402: 'Intl', annexB: 'Annex B', staging: 'Staging' };
@@ -19,7 +19,7 @@ export const ranking = (state, { summary, history, programs }) => {
   const others = {
     module: { title: 'Module size', note: needsBeside, value: e => sizeOf(e)?.module, text: size, second: e => (sizeOf(e).runtime ? `+ ${size(sizeOf(e).runtime)} runtime` : 'no runtime'), about: e => (sizeOf(e)?.compile ? undefined : 'runs the source itself'), missing: 'Not measured yet' },
     runtime: { title: 'Runtime size', note: needsBeside, value: e => sizeOf(e)?.runtime, text: value => (value ? size(value) : 'none'), second: e => `+ ${size(sizeOf(e).module)} module`, missing: 'Not measured yet' },
-    stars: { title: 'GitHub stars', note: 'Stars of the whole project, also where the engine is only a part of it, such as Firefox or Bun', mostFirst: true, value: e => about(e).stars, text: compact, missing: 'Not on GitHub' },
+    stars: { title: 'GitHub stars', note: 'Stars of the whole project, also where the engine is only a part of it, such as Firefox or Bun', mostFirst: true, value: e => about(e).stars, text: starred, missing: 'Not on GitHub' },
     downloads: { title: 'npm downloads', note: 'Downloads in a week from npm, which only some of the engines use', mostFirst: true, value: e => about(e).downloads, text: compact, missing: 'Not installed from npm' },
     commit: { title: 'Last commit', note: 'Time since the last commit on the main branch, live from GitHub', value: e => about(e).commitAt && Date.now() - Date.parse(about(e).commitAt), text: () => '', live: true, missing: 'Not known' },
   };

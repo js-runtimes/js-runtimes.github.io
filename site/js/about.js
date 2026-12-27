@@ -1,5 +1,5 @@
 // Who is behind each runtime, since when, and what it is known for, after what the projects say about themselves.
-import { $, categories, compact, date, el, number } from './ui.js';
+import { $, categories, compact, date, el, number, tagsOf } from './ui.js';
 import { byCategory, projectName, projectOf, projects } from './engines.js';
 import { logo } from './logos.js';
 import { unscored } from './unscored.js';
@@ -41,7 +41,7 @@ const card = ({ firstCommitAt, stars }, engine) => {
   const [who, since, highlights, address, site] = texts[projectOf(engine.id)];
   return el('article', {},
     el('h4', {}, logo(engine), el('span', { text: projectName(engine) }), ...(stars !== undefined && projects[projectOf(engine.id)].github ? [starsOf(stars, engine)] : [])),
-    el('p', { class: 'tags' }, ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] }))),
+    el('p', { class: 'tags' }, ...tagsOf(engine)),
     el('p', { text: highlights }),
     el('p', { class: 'by' }, who, el('br'), since, ...(firstCommitAt ? [el('br'), `First commit in the repository: ${date(firstCommitAt)}`] : [])),
     el('p', {}, el('a', { href: address, text: site })));

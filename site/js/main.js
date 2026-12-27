@@ -2,6 +2,7 @@ import { $, date, drawScale, el, number, REFERENCE, segmented, share, sumOf } fr
 import { arrange, byCategory, groupings, compared, describe, projects } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
+import { moving } from './motion.js';
 import { tabs } from './tabs.js';
 import { inNoEdition, measuresOf } from './measures.js';
 import { liveProjects } from './projects.js';
@@ -51,7 +52,7 @@ let scope = scopeNow();
 const measures = measuresOf(data, id => project.about(id), () => scope);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, () => drawAll());
+const { draw: drawFilters, shows } = filters(() => [...available(), ...planned], measures, () => moving(drawAll));
 
 const layout = { by: ['language', 'target'], together: false, reference: REFERENCE };
 if (asked.has('group')) layout.by = [...new Set(asked.get('group').split(','))].filter(x => Object.hasOwn(groupings, x)).slice(0, 2);
@@ -92,7 +93,7 @@ const drawAll = () => {
   sections.forEach(draw => draw());
 };
 
-document.addEventListener('fold', drawAll);
+document.addEventListener('fold', () => moving(drawAll));
 $('together').onchange = ({ target }) => { layout.together = target.checked; drawAll(); };
 const drawGrouping = () => {
   const [first, second] = layout.by, menu = (id, none, others, value) => {

@@ -63,10 +63,19 @@ export const categories = {
   engine: ['JS engine', 'Takes JavaScript source and runs it, also when it is part of what a compiler builds'],
 };
 
+/** The categories that the page shows alone, filled by filters.js, which listens to the event `tag`. */
+export const pickedTags = new Set();
+/** What an engine is, as buttons that show only engines of this kind. */
+export const tagsOf = engine => (engine.groups.runs ?? []).map(id => el('button', { type: 'button', class: 'tag', 'aria-pressed': String(pickedTags.has(id)),
+  title: `${categories[id][1]}. ${pickedTags.has(id) ? 'Show the others again' : 'Show only these'}.`, text: categories[id][0], onclick: () => document.dispatchEvent(new CustomEvent('tag', { detail: id })) }));
+
+/** A number of GitHub stars with a star behind it. */
+export const starred = stars => el('span', { class: 'starred' }, compact(stars), el('i', { class: 'star' }));
+
 /** The first two cells of an engine's row on a board. */
 export const engineCells = (engine, place, about = engine.about, more = []) => [
   el('span', { class: 'n', text: place }),
-  el('span', { class: place === '↳' ? 'who member' : 'who' }, swatch(engine), el('b', { text: engine.name }), ...(engine.groups.runs ?? []).map(id => el('em', { class: 'tag', title: categories[id][1], text: categories[id][0] })), el('span', { title: about, text: about }, ...more)),
+  el('span', { class: place === '↳' ? 'who member' : 'who' }, swatch(engine), el('b', { text: engine.name }), ...tagsOf(engine), el('span', { title: about, text: about }, ...more)),
 ];
 
 /** The names of the groups that are folded, everywhere on the page. */
@@ -74,16 +83,18 @@ const folded = new Set();
 /** The title of a group, which folds it: the page draws itself again at the event `fold`. */
 const foldable = (text, name, engines) => el('button', { type: 'button', class: 'fold', 'aria-expanded': String(!folded.has(name)),
   onclick: () => { if (!folded.delete(name)) folded.add(name); document.dispatchEvent(new Event('fold')); } }, text, el('small', { text: engines }));
+/** A row with a name, by which motion.js knows it again. */
+const named = (row, name) => { row.dataset.row = name; return row; };
 /** The rows of what `arrange` made: `title(button, inner)` for the title of each group and `row(engine, place)` for its engines. */
 const unfolded = (groups, title, row) => {
   let main;
   return groups.flatMap(({ heads: [first, second], places }, i) => {
     if (first) main = first;
     const next = groups.findIndex((x, k) => k > i && x.heads[0]), inner = `${main} · ${second}`;
-    const rows = first ? [title(foldable(first, first, groups.slice(i, next < 0 ? undefined : next).reduce((n, x) => n + x.places.length, 0)), false)] : [];
+    const rows = first ? [named(title(foldable(first, first, groups.slice(i, next < 0 ? undefined : next).reduce((n, x) => n + x.places.length, 0)), false), first)] : [];
     if (main && folded.has(main)) return rows;
-    if (second) rows.push(title(foldable(second, inner, places.length), true));
-    return second && folded.has(inner) ? rows : [...rows, ...places.map(([e, place]) => row(e, place))];
+    if (second) rows.push(named(title(foldable(second, inner, places.length), true), inner));
+    return second && folded.has(inner) ? rows : [...rows, ...places.map(([e, place]) => named(row(e, place), e.id))];
   });
 };
 /** On a board. */

@@ -1,6 +1,6 @@
 // Which runtimes the whole page shows: the ones that fit to the answers, and to the search, without those that are switched off one
 // by one. The address keeps all three, such as ?target=wasm&find=rust&hide=jz.
-import { $, el, swatch } from './ui.js';
+import { $, el, pickedTags, REFERENCE, swatch } from './ui.js';
 import { byCategory } from './engines.js';
 import { chosen, fits, questions } from './questions.js';
 import { wordsOf } from './about.js';
@@ -31,7 +31,9 @@ export const filters = (engines, measures, onchange) => {
     onchange();
   };
   const quick = quickFilters($('quick'), listed('without'), measures, () => changed());
-  const fitting = (answers, by = reaches) => engines().filter(e => found(e) && quick.keeps(e) && fits(e, answers, by));
+  /** What the others are compared with stays, unless it is searched for something else or switched off. */
+  const suits = (e, answers, by = reaches) => e.id === REFERENCE || (quick.keeps(e) && fits(e, answers, by));
+  const fitting = (answers, by) => engines().filter(e => found(e) && suits(e, answers, by));
   const set = (some, on) => { for (const { id } of some) if (on) hidden.delete(id); else hidden.add(id); changed(); };
 
   /** The questions that decide most are in the search bar too, as menus. Several answers at once are one more choice there. */
@@ -52,13 +54,15 @@ export const filters = (engines, measures, onchange) => {
       ...answers.map(([answer, label, , hint]) => {
         const on = had.includes(answer);
         const next = on ? had.filter(x => x !== answer) : several && answer !== alone && !had.includes(alone) ? [...had, answer] : [answer];
-        const left = on ? 1 : fitting({ ...given, [id]: next }).length;
+        const left = on ? 1 : fitting({ ...given, [id]: next }).filter(e => e.id !== REFERENCE || fits(e, { [id]: next }, reaches)).length;
         return el('button', { type: 'button', 'data-key': `${id}-${answer}`, 'aria-pressed': String(on), disabled: !left, title: left ? hint : 'Nothing fits to this and the rest', text: label,
           onclick: () => { if (next.length) given[id] = next; else delete given[id]; changed(); } });
       }), ...(hints.length ? [el('small', { text: hints.join(' ') })] : [])));
   };
 
   const draw = () => {
+    pickedTags.clear();
+    for (const id of given.runs ?? []) pickedTags.add(id);
     const focused = document.activeElement?.dataset?.key;
     const asked = more => questions.filter(x => !!x.more === more && (!x.when || x.when(given)));
     Object.entries(menus).forEach(drawMenu);
@@ -84,6 +88,12 @@ export const filters = (engines, measures, onchange) => {
   };
   $('reset').onclick = () => { for (const id in given) delete given[id]; hidden.clear(); quick.off.clear(); $('find').value = ''; changed(); };
   $('find').oninput = changed;
+  document.addEventListener('tag', ({ detail }) => {
+    const tags = new Set(given.runs);
+    if (!tags.delete(detail)) tags.add(detail);
+    if (tags.size) given.runs = [...tags]; else delete given.runs;
+    changed();
+  });
   const buttons = [$('choose'), $('open-filter')];
   const unfold = open => { $('finder').hidden = !open; for (const button of buttons) button.setAttribute('aria-expanded', String(open)); };
   for (const button of buttons) button.onclick = () => unfold($('finder').hidden);
@@ -91,5 +101,5 @@ export const filters = (engines, measures, onchange) => {
   unfold(hidden.size > 0 || Object.keys(given).length > 0 || window.location.hash === '#finder');
   if (questions.some(({ id, more }) => more && given[id])) $('questions-more').parentElement.open = true;
   draw();
-  return { draw, shows: engine => !hidden.has(engine.id) && found(engine) && quick.keeps(engine) && fits(engine, given, reaches) };
+  return { draw, shows: engine => !hidden.has(engine.id) && found(engine) && suits(engine, given) };
 };

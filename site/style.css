@@ -20,6 +20,7 @@
   --violet: light-dark(#6a4ce2, #9887ef);
   --red: light-dark(#ec4647, #eb6263);
   --gray: light-dark(#8d929a, #747b84);
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
   --gutter: max(20px, calc((100% - 1240px) / 2));
 }
@@ -27,7 +28,7 @@
 :root[data-theme=dark] { color-scheme: dark }
 * { box-sizing: border-box; min-width: 0 }
 html { scroll-padding-top: 90px; -webkit-text-size-adjust: 100% }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 'IBM Plex Sans', system-ui, sans-serif; overflow-x: clip }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); overflow-x: clip }
 h1, h2, h3, h4, p, ol { margin: 0; padding: 0 }
 a { color: inherit; text-decoration-color: var(--edge); text-underline-offset: 3px }
 a:hover { text-decoration-color: currentColor }
@@ -75,7 +76,10 @@ h1 > span { min-width: 0 }
 .find button[aria-expanded=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink) }
 .find b { min-width: 20px; padding: 0 5px; background: var(--ink); color: var(--bg); font: 500 12px/20px var(--mono); text-align: center }
 caption { padding: 24px; color: var(--soft) }
-.tag { flex: none; padding: 0 5px; border: 1px solid var(--edge); color: var(--soft); font-size: 11px; font-style: normal }
+.tag { flex: none; padding: 0 5px; border: 1px solid var(--edge); color: var(--soft); font: 400 11px/17px var(--sans) }
+.tag:hover { border-color: var(--ink); color: var(--ink) }
+.tag[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg) }
+.pick .tags { margin-top: 4px }
 .asks > .ask, .asks > div > .ask { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 6px 24px; align-items: baseline; padding: 11px 0; border-top: 1px solid var(--line) }
 .ask > span { font-weight: 500 }
 .ask > div { display: flex; flex-wrap: wrap; gap: 8px }
@@ -134,14 +138,15 @@ h3 { font-size: 22px; font-weight: 600 }
 .logo { flex: none; width: 40px; height: 40px; padding: 8px; background: #17171a; color: #fff; font: 500 15px/24px 'IBM Plex Mono', monospace; text-align: center }
 .stars { flex: none; display: flex; align-items: center; gap: 5px; margin-left: auto; color: var(--soft); font: 13px var(--mono); text-decoration: none }
 .stars:hover { color: var(--ink) }
-.stars i { width: 14px; height: 14px; background: currentColor }
-.stars .github { margin-right: 2px; mask: url(logos/github.svg) center / contain no-repeat }
-.stars .star { background: var(--yellow); clip-path: polygon(50% 3%, 62% 37%, 98% 38%, 69% 60%, 79% 95%, 50% 74%, 21% 95%, 31% 60%, 2% 38%, 38% 37%) }
+.stars .github { width: 14px; height: 14px; margin-right: 2px; background: currentColor; mask: url(logos/github.svg) center / contain no-repeat }
+.starred { white-space: nowrap }
+.starred .star { display: inline-block; color: var(--soft); margin-left: 5px; vertical-align: -1px }
+.star { width: 14px; height: 14px; background: currentColor; clip-path: polygon(50% 3%, 62% 37%, 98% 38%, 69% 60%, 79% 95%, 50% 74%, 21% 95%, 31% 60%, 2% 38%, 38% 37%) }
 #about-list h3 { margin: 28px 0 12px }
 #packages .lead, #ranking .lead, #limits .lead { margin: -8px 0 16px }
 #packages-board { margin-bottom: 20px }
 #about-list h3:first-child { margin-top: 0 }
-.cards .tags { display: flex; gap: 5px }
+.tags { display: flex; flex-wrap: wrap; gap: 4px 5px }
 .cards .by { margin-top: auto; color: var(--soft); font-size: 13px }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; color: var(--soft) }
 .controls select { margin-left: 6px }
@@ -197,7 +202,7 @@ i.run { --c: var(--aqua) }
 
 #chart { display: block; width: 100%; height: 460px; touch-action: pan-y }
 #chart text { font: 13px var(--mono); fill: var(--faint) }
-#chart .name { font: 13px 'IBM Plex Sans', system-ui, sans-serif; fill: var(--ink) }
+#chart .name { font: 13px var(--sans); fill: var(--ink) }
 #chart .grid { stroke: var(--line) }
 #chart .cross { stroke: var(--faint) }
 #chart path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round }
@@ -225,7 +230,7 @@ tr > :first-child { text-align: left }
 .matrix thead [aria-sort] button { color: var(--ink); text-decoration: underline; text-underline-offset: 4px }
 .matrix tbody tr:hover > :first-child { background: var(--raise) }
 .matrix .count-col { color: var(--faint) }
-.matrix tbody th button:not(.fold) { font-family: var(--mono) }
+.matrix tbody th button:not(.fold, .tag) { font-family: var(--mono) }
 .matrix th button:hover, .matrix th a:hover { text-decoration: underline }
 .matrix th a { text-decoration: none }
 .matrix th small { display: block; font-size: 13px; color: var(--faint); overflow: hidden; text-overflow: ellipsis }
