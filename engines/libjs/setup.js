@@ -14,12 +14,14 @@ export default async () => {
   const { body } = await fetch(artifact.archive_download_url, { headers });
   await finished(Readable.fromWeb(body).pipe(fs.createWriteStream('libjs.zip')));
 
+  fs.rmSync('_libjs', { recursive: true, force: true });
   $(`unzip -oq libjs.zip -d _libjs`);
   fs.rmSync('libjs.zip', { force: true });
   $(`tar -xf _libjs/${platform.libjs}.tar.gz -C _libjs`);
-  $(`cp -rf _libjs/bin/js libjs`);
-  $(`cp -f _libjs/share/Lagom/icu/icudt*.dat .`);
-  fs.rmSync('_libjs', { recursive: true, force: true });
+  $(`rm _libjs/${platform.libjs}.tar.gz`);
+  // Only on this branch: its ICU data is no longer where test262.fyi's setup looks for it, so everything stays together
+  console.log($('find _libjs -not -name "*.h" | head -100'));
+  $('ln -sfn _libjs/bin/js libjs');
 
   return { version };
 };

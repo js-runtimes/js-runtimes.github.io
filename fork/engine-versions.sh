@@ -14,6 +14,6 @@ for engine in "$@"; do
   if [ -n "$npm" ]; then version=$(npm view "$npm" version)
     elif [ -n "$github" ]; then version=$(gh api "repos/$github/releases/latest" --jq '.tag_name | ltrimstr("v")')
     elif [ -n "$commit" ]; then version=$(gh api "repos/$commit/commits/main" --jq .sha)
-    else version=$(jq -r --arg engine "$engine" '.[$engine]' <<< "$official"); fi
+    else version=$(jq -r --arg engine "$(jq -r --arg engine "$engine" '.official | strings // $engine' <<< "$entry")" '.[$engine]' <<< "$official"); fi
   jq -nc --arg engine "$engine" --arg version "$version" '{($engine): $version}'
 done | jq -sc 'add // {}'
