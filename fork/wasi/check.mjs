@@ -110,12 +110,14 @@ const check = async name => {
 };
 
 const found = {}, queue = [ ...names ];
-await Promise.all(cpus().slice(1).map(async () => {
-  for (let name; (name = queue.shift());) {
-    found[name] = await check(name);
-    for (const [ host, result ] of Object.entries(found[name].results)) console.log(engine, host, name, ...result);
-  }
-}));
+const checkNext = async () => {
+  const name = queue.shift();
+  found[name] = await check(name);
+  for (const [ host, result ] of Object.entries(found[name].results)) console.log(engine, host, name, ...result);
+};
+// the first one alone: scriptc unpacks itself when it is first started, and others at the same time would find it half done
+await checkNext();
+await Promise.all(cpus().slice(1).map(async () => { while (queue.length) await checkNext(); }));
 // alone on the machine, and Node.js in turn with the engine
 for (const name of names.filter(name => name in timed)) {
   const { results, reference, commands } = found[name];
