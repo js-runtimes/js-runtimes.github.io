@@ -8,20 +8,19 @@ import { onePerCompiler } from './variants.js';
 
 const HEIGHT = 440;
 
-/** From the smallest to the largest of some shares, both rounded outwards to a tick: `low`, `high` and the `ticks`, about five. */
-const sharesAround = values => {
-  // in thousandths, which add up without an error
-  const least = 1000 * Math.min(...values), most = 1000 * Math.max(...values);
-  const step = [1, 2, 5, 10, 20, 50, 100, 200].find(x => (most - least) / x <= 5) ?? 200;
-  const low = Math.min(Math.floor(least / step) * step, 1000 - step), high = Math.max(Math.ceil(most / step) * step, low + step);
-  return { low: low / 1000, high: high / 1000, ticks: Array.from({ length: (high - low) / step + 1 }, (_, i) => (low + i * step) / 1000) };
+/** From the smallest to the largest value, both rounded outwards to a tick, but not beyond the `limit`: `low`, `high` and the `ticks`, about five. */
+const rangeAround = (values, limit = Infinity) => {
+  const least = Math.min(...values), most = Math.max(...values), atLeast = (most - least || most || 1) / 5, power = 10 ** Math.floor(Math.log10(atLeast));
+  const step = [1, 2, 5, 10].map(x => x * power).find(x => x >= atLeast);
+  const to = Math.min(Math.max(Math.ceil(most / step), Math.floor(least / step) + 1), Math.round(limit / step)), from = Math.min(Math.floor(least / step), to - 1);
+  return { low: from * step, high: to * step, ticks: Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step) };
 };
 
-/** From a value to a place between 0 and 1, where 1 is best: from the smallest to the largest value that is there, with labels at both ends for a `share`, or for a `whole` from 0 to 1. */
+/** From a value to a place between 0 and 1, where 1 is best. `scale` says from which value to which, see columns.js. */
 const axisOf = ({ scale, more, ...column }, values) => {
   const f = scale.log ? Math.log10 : Number;
   let low = 0, high = 1, { ticks } = scale;
-  if (scale.share) ({ low, high, ticks } = sharesAround(values));
+  if (!ticks) ({ low, high, ticks } = rangeAround(values, scale.limit));
   else if (!scale.whole) {
     low = Math.min(...values.map(f));
     high = Math.max(...values.map(f));
@@ -30,7 +29,7 @@ const axisOf = ({ scale, more, ...column }, values) => {
     high += room;
   }
   const place = x => { const at = (f(x) - low) / (high - low); return more ? at : 1 - at; };
-  return { name: nameWithRuns(column), short: column.name, place, ticks: ticks.filter(x => x > 0 || !scale.log).map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
+  return { name: nameWithRuns(column), short: column.name, place, ticks: ticks.map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
 };
 
 /** V8 is no competitor here, so it has none of the colours of the kinds. */

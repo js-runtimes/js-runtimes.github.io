@@ -9,8 +9,8 @@ const CORNERS = [['conformance', 0, -1], ['speed', Math.sqrt(3) / 2, 1 / 2], ['s
 const RADIUS = 130;
 
 /** Where a value is between the middle of the triangle (0) and its edge (1). */
-const reach = ({ scale: { log, edges } }, x) => {
-  const f = log ? Math.log : Number, [worst, best] = edges.map(f);
+const reach = ({ scale: { logEdges, edges } }, x) => {
+  const f = logEdges ? Math.log : Number, [worst, best] = edges.map(f);
   return Math.min(1, Math.max(0, (f(x) - worst) / (best - worst)));
 };
 
