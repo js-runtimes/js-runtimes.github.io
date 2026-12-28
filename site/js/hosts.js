@@ -2,13 +2,13 @@
 import { setAddress } from './ui.js';
 import { describe, isWasm } from './engines.js';
 
-export const HOSTS = { wasmtime: 'Wasmtime', v8: 'V8' };
+export const HOSTS = { v8: 'V8', wasmtime: 'Wasmtime' };
 /** The end of the name under which a compiler's results in V8 stand in view/programs.json. */
 const IN_V8 = '_v8';
 
 /** Keeps in `programs` only the results of the host that is chosen, by the address at first. */
 export const hostsOf = programs => {
-  let host = new URLSearchParams(location.search).get('host') === 'v8' ? 'v8' : 'wasmtime';
+  let host = new URLSearchParams(location.search).get('host') === 'wasmtime' ? 'wasmtime' : 'v8';
   const all = (programs?.programs ?? []).map(program => ({ program, results: Object.entries(program.engines) }));
   const apply = () => {
     for (const { program, results } of all) {
@@ -21,6 +21,6 @@ export const hostsOf = programs => {
   apply();
   return {
     host: () => host,
-    choose: chosen => { host = chosen; setAddress('host', host === 'v8' && host); apply(); },
+    choose: chosen => { host = chosen; setAddress('host', host !== 'v8' && host); apply(); },
   };
 };
