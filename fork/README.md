@@ -130,8 +130,10 @@ and the REPL.
 - JS² compiles Node's own JavaScript library, which its package brings along, with its own replacement for the parts in C++.
 
 The workflow `Node's own tests` runs each night the engines that changed. Its log has a line for every test with the reason why it does not work.
+JS² needs about 18 hours for them and runs on six machines at once. A job that hits its limit of 6 hours keeps what it has: "Re-run failed
+jobs" goes on from there.
 
-    cd .test262-fyi && node ../fork/node/check.mjs <folder of bundle.mjs> results.json bun parallel/test-path-join.js
+    cd .test262-fyi && TESTS=parallel/test-path-join.js node ../fork/node/check.mjs <folder of bundle.mjs> results.json bun
 
 ## WASI
 

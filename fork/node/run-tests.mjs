@@ -37,7 +37,8 @@ const reason = ({ code, output, outOfMemory }, seconds) => {
   if (outOfMemory) return 'needs too much memory';
   if (code === 124 || code === 137) return `not done after ${seconds} seconds`;
   const lines = output.split('\n').map(line => line.trim()).filter(line => /\w/.test(line) && !/^\d+ \|/.test(line)); // the source, as some show it, says nothing
-  const line = lines.find(x => /\w*Error\b.*: ./.test(x)) ?? lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1);
+  // Wasmtime says this about every program that fails, and the reason in the lines after it
+  const line = lines.find(x => /\w*Error\b.*: ./.test(x) && !x.includes('failed to run main module')) ?? lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1);
   return line?.replaceAll(/(\/[\w.@-]+)+\//g, '').slice(0, 160) || `ended with ${code}`;
 };
 
@@ -51,10 +52,11 @@ const ALARMS = [
 
 /**
  * Gives { "<test>": [ status, reason ] } for `tests`, which are files in `folder`. An engine without `compile` runs them directly.
+ * `before` holds results of an earlier try, and `keep` gets all results after each test: a job may end before it is done.
  * A test that the engine skips does not work: Node runs all of these.
  */
-export const runTests = async (folder, tests, { compile, run: start }, log = () => {}) => {
-  const results = {}, queue = [ ...tests ], again = [], root = dirname(folder);
+export const runTests = async (folder, tests, before, { compile, run: start }, keep, log) => {
+  const results = { ...before }, queue = tests.filter(test => !(test in before)), again = [], root = dirname(folder);
   mkdirSync(join(root, 'tmp'), { recursive: true });
   const check = async (test, worker, alone) => {
     const source = join(folder, test), program = compile ? source.replace(/\.[cm]?js$/, '.program') : source;
@@ -81,19 +83,22 @@ export const runTests = async (folder, tests, { compile, run: start }, log = () 
     const [ status ] = await check(file, 0, true);
     log(file, status);
     if (status === 'works') silent.push({ name, concerns });
-    if (silent[0]?.name === 'throw') return Object.fromEntries(tests.map(test => [ test, [ 'unknown', 'no error can be told from success here' ] ]));
+    if (silent[0]?.name === 'throw') {
+      const unknown = Object.fromEntries(tests.map(test => [ test, [ 'unknown', 'no error can be told from success here' ] ]));
+      keep(unknown);
+      return unknown;
+    }
   }
+  const add = (test, result) => {
+    log(test, ...result);
+    if (result[0] === 'again') return;
+    const hidden = result[0] === 'works' && silent.find(({ concerns }) => concerns.test(ownPart(test)));
+    results[test] = hidden ? [ 'unknown', `an error goes unnoticed here (${hidden.name})` ] : result;
+    keep(results);
+  };
   await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }, async (_, worker) => {
-    for (let test; (test = queue.shift());) {
-      results[test] = await check(test, worker);
-      log(test, ...results[test]);
-    }
+    for (let test; (test = queue.shift());) add(test, await check(test, worker));
   }));
-  for (const test of again) log(test, ...results[test] = await check(test, 0, true));
-  for (const { name, concerns } of silent) {
-    for (const [ test, [ status ] ] of Object.entries(results)) {
-      if (status === 'works' && concerns.test(ownPart(test))) results[test] = [ 'unknown', `an error goes unnoticed here (${name})` ];
-    }
-  }
+  for (const test of again) add(test, await check(test, 0, true));
   return results;
 };

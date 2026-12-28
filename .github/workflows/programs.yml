@@ -61,6 +61,8 @@ jobs:
           bash fork/newest.sh programs newest
           echo "jobs=$(node fork/bench/plan.mjs prepared prepared/versions.json newest/programs.json ${PROGRAMS:+all})" | tee -a "$GITHUB_OUTPUT"
       - if: contains(steps.plan.outputs.jobs, 'js2')
+        # a js2 that can't be built keeps its older results and does not hold up the others
+        continue-on-error: true
         run: bash fork/build-js2.sh js2 prepared/js2.tgz
       - uses: actions/upload-artifact@v6
         with:

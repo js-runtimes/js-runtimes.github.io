@@ -24,11 +24,17 @@ const areasOf = results => {
 };
 
 const engines = existsSync(file) ? json(file).engines : {};
-for (const name of readdirSync(checked)) {
+/** Engines that ran on several machines have a folder for each of them, `js2.0`. */
+const foldersOf = Object.groupBy(readdirSync(checked), folder => folder.split('.')[0]);
+for (const [ name, parts ] of Object.entries(foldersOf)) {
   if (wanted.length && !wanted.includes(name)) continue;
-  const folder = join(checked, name);
-  if (!existsSync(join(folder, 'results.json'))) continue; // the engine can't be installed now, its older results stay
-  const results = Object.entries(json(join(folder, 'results.json')));
+  const done = parts.map(part => join(checked, part)).filter(folder => existsSync(join(folder, 'results.json')));
+  if (!done.length) continue; // the engine can't be installed now, its older results stay
+  const [ folder ] = done, results = done.flatMap(part => Object.entries(json(join(part, 'results.json'))));
+  if (results.length < tests.length) {
+    console.log(`${name} has only ${results.length} of ${tests.length} tests, its older results stay: re-run the failed jobs of the run`);
+    continue;
+  }
   engines[name] = { version: json(join(folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt, runUrl, areas: areasOf(results) };
 }
 writeFileSync(file, JSON.stringify({ ...about, areas: areasOf(tests.map(test => [ test, [ 'works' ] ])), generatedAt: measuredAt, engines }));

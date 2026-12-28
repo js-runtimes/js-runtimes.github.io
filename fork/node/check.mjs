@@ -1,11 +1,12 @@
 // Runs Node's own tests, as bundle.mjs made them, with one engine. In .test262-fyi:
-//   node ../fork/node/check.mjs <folder with the tests> <results.json> <engine> [test ...]
+//   node ../fork/node/check.mjs <folder with the tests> <results.json> <engine> [<part> <parts>]
+// Tests that results.json already has are not run again. TESTS names the tests to take, or says how many, spread evenly (none takes all).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import engines from '../bench/engines.mjs';
 import { runTests } from './run-tests.mjs';
 
-const [ folder, resultsFile, engine, ...wanted ] = process.argv.slice(2);
+const [ folder, resultsFile, engine, part = 0, parts = 1 ] = process.argv.slice(2);
 const { compile, run } = engines[engine];
 
 /** A native program may use files, the network and the variables of its environment. A program in Wasmtime gets the same. */
@@ -18,7 +19,9 @@ const command = (program, source) => {
   return first === 'wasmtime' ? [ first, rest[0], ...ALLOWED, ...rest.slice(1) ] : [ first, ...rest ];
 };
 
-const tests = wanted.length ? wanted : JSON.parse(readFileSync(join(folder, 'tests.json'), 'utf8')).tests;
-const results = await runTests(resolve(folder, 'test'), tests, { compile, run: command }, (...line) => console.log(engine, ...line));
-writeFileSync(resultsFile, JSON.stringify(results));
+const all = JSON.parse(readFileSync(join(folder, 'tests.json'), 'utf8')).tests, count = Number(process.env.TESTS || all.length);
+const isWanted = (test, i) => (Number.isNaN(count) ? process.env.TESTS.split(' ').includes(test) : Math.floor((i + 1) * count / all.length) > Math.floor(i * count / all.length));
+const tests = all.filter(isWanted).filter((_, i) => i % parts === Number(part));
+const before = existsSync(resultsFile) ? JSON.parse(readFileSync(resultsFile, 'utf8')) : {};
+const results = await runTests(resolve(folder, 'test'), tests, before, { compile, run: command }, results => writeFileSync(resultsFile, JSON.stringify(results)), (...line) => console.log(engine, ...line));
 console.log(engine, Object.values(results).filter(([ status ]) => status === 'works').length, 'of', tests.length, 'work');

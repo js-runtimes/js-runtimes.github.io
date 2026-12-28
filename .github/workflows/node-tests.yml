@@ -9,6 +9,10 @@ on:
     inputs:
       engines:
         description: Names of engines of fork/bench/engines.mjs, separated by spaces (empty takes all that changed). With names they run in any case.
+      js2:
+        description: Commit of js2, for when its newest one can't be built (empty takes that)
+      tests:
+        description: Names of tests, or how many to run, spread evenly (empty takes all). With these it is a trial.
       trial:
         description: Neither keep nor publish the results
         type: boolean
@@ -40,6 +44,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: loopdive/js2
+          ref: ${{ inputs.js2 }}
           path: js2
       - uses: pnpm/action-setup@v4
         with:
@@ -65,6 +70,8 @@ jobs:
           bash fork/newest.sh node-tests newest
           echo "jobs=$(node fork/node/plan.mjs prepared prepared/versions.json newest/node.json $ENGINES)" | tee -a "$GITHUB_OUTPUT"
       - if: contains(steps.plan.outputs.jobs, 'js2')
+        # a js2 that can't be built keeps its older results and does not hold up the others
+        continue-on-error: true
         run: bash fork/build-js2.sh js2 prepared/js2.tgz
       - uses: actions/upload-artifact@v6
         with:
@@ -80,8 +87,8 @@ jobs:
       fail-fast: false
       max-parallel: 7
       matrix:
-        engine: ${{ fromJSON(needs.prepare.outputs.jobs) }}
-    name: ${{ matrix.engine }}
+        include: ${{ fromJSON(needs.prepare.outputs.jobs) }}
+    name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -111,22 +118,28 @@ jobs:
           key: static_hermes-${{ steps.versions.outputs.static_hermes }}
       - env:
           GITHUB_TOKEN: ${{ github.token }} # for the downloads of Boa and Nova
+          TESTS: ${{ inputs.tests }}
         run: |
           mkdir results
+          # a job that runs again goes on where it stopped
+          if [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then gh run download "$GITHUB_RUN_ID" -n 'checked-${{ matrix.name }}' -D results || true; fi
           tar -xzf prepared/test.tar.gz -C prepared
           node fork/bench/setup.mjs prepared results/versions.json ${{ matrix.engine }}
           . fork/group.sh
           cd .test262-fyi
-          if jq -e 'has("${{ startsWith(matrix.engine, 'js2') && 'js2' || matrix.engine }}")' ../results/versions.json; then node ../fork/node/check.mjs ../prepared ../results/results.json ${{ matrix.engine }}; fi
-      - uses: actions/upload-artifact@v6
+          if jq -e 'has("${{ startsWith(matrix.engine, 'js2') && 'js2' || matrix.engine }}")' ../results/versions.json; then node ../fork/node/check.mjs ../prepared ../results/results.json ${{ matrix.engine }} ${{ matrix.part }} ${{ matrix.parts }}; fi
+      # also when the job ran out of time: what is done is kept
+      - if: always()
+        uses: actions/upload-artifact@v6
         with:
-          name: checked-${{ matrix.engine }}
+          name: checked-${{ matrix.name }}
           path: results
+          overwrite: true
 
   keep:
     needs: [ prepare, check ]
     # an engine whose job failed does not hold up the others, the next run tries it again
-    if: ${{ !cancelled() && !inputs.trial && needs.prepare.outputs.jobs != '[]' && needs.prepare.result == 'success' }}
+    if: ${{ !cancelled() && !inputs.trial && !inputs.tests && needs.prepare.outputs.jobs != '[]' && needs.prepare.result == 'success' }}
     uses: ./.github/workflows/keep-node-tests.yml
     with:
       run: ${{ github.run_id }}

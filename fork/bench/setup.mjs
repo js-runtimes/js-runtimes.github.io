@@ -16,19 +16,17 @@ process.chdir(join(import.meta.dirname, '../../.test262-fyi'));
 const BUILT_HERE = [ 'njs', 'xs' ];
 const versions = {};
 for (const engine of new Set([ 'v8', ...wanted.map(installedAs) ])) {
-  if (engine === 'js2') {
-    $(`npm install --no-fund --no-audit --prefix tools/js2 "${folder}/js2.tgz"`);
-    versions.js2 = newest.js2;
-  } else {
-    process.env.ENGINE_VERSION = newest[engine];
-    try {
-      ({ version: versions[engine] } = await (await import(`../../engines/${engine}/setup.js`)).default());
-      if (BUILT_HERE.includes(engine)) $(`strip ./${engine}`);
-    } catch (error) {
-      if (engine === 'v8') throw error;
-      console.log(`::warning::${engine} can't be installed: ${error.message.split('\n')[0]}`);
-      continue;
-    }
+  process.env.ENGINE_VERSION = newest[engine];
+  try {
+    if (engine === 'js2') {
+      $(`npm install --no-fund --no-audit --prefix tools/js2 "${folder}/js2.tgz"`);
+      versions.js2 = newest.js2;
+    } else ({ version: versions[engine] } = await (await import(`../../engines/${engine}/setup.js`)).default());
+    if (BUILT_HERE.includes(engine)) $(`strip ./${engine}`);
+  } catch (error) {
+    if (engine === 'v8') throw error;
+    console.log(`::warning::${engine} can't be installed: ${error.message.split('\n')[0]}`);
+    continue;
   }
   console.log(engine, versions[engine]);
 }

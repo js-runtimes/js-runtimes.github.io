@@ -1,6 +1,6 @@
 // Finds out which engines have to run Node's tests again: node fork/node/plan.mjs <folder with the tests> <versions.json> <newest node.json> [engine ...]
 // versions.json holds the newest version of each engine and of Wasmtime. With names, only those run, in any case.
-// Writes plan.json into the folder, { "<engine>": key }, and prints the engines as JSON.
+// Writes plan.json into the folder, { "<engine>": key }, and prints the jobs as JSON.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import engines, { ported, runsInV8 } from '../bench/engines.mjs';
@@ -17,4 +17,10 @@ const measuring = [ 'bundle.mjs', 'check.mjs', 'run-tests.mjs' ].map(file => rea
 const plan = Object.fromEntries((wanted.length ? wanted : Object.keys(engines).filter(name => !name.startsWith('v8_') && !runsInV8(name) && !ported.includes(name)))
   .map(name => [ name, keyOf(name, versions, `${node} ${every}`, hash(...measuring)) ]).filter(([ name, key ]) => wanted.length || key !== newest[name]?.key));
 writeFileSync(join(folder, 'plan.json'), JSON.stringify(plan));
-console.log(JSON.stringify(Object.keys(plan)));
+
+/** Machines for an engine that takes longer than the 6 hours that a job may have. */
+const machinesFor = name => (name.startsWith('js2') ? 6 : 1);
+console.log(JSON.stringify(Object.keys(plan).flatMap(engine => {
+  const parts = machinesFor(engine);
+  return Array.from({ length: parts }, (_, part) => ({ engine, part, parts, name: parts === 1 ? engine : `${engine}.${part}` }));
+})));
