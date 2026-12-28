@@ -20,7 +20,7 @@ import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
 import { feedbackLinks, openDetails, reportOf } from './details.js';
-import { columnsBy, figuresOf } from './columns.js';
+import { columnsBy, figuresOf, tableColumns } from './columns.js';
 import { drawChoices } from './benchmarks.js';
 import { isPorted } from './results.js';
 import { tops } from './tops.js';
@@ -108,8 +108,8 @@ const state = {
   showOnlyTicked: (on, e) => { onlyTicked = on; setAddress('rows', on && 'ticked'); drawWith(e); },
   untick: () => { ticked.clear(); setAddress('only', ''); state.showOnlyTicked(false); },
   engine: id => [...engines, ...planned].find(e => e.id === id),
-  open: e => openDetails(e, project.about(e.id), figuresOf(columns, e), state.tested(e)),
-  report: e => reportOf(e, figuresOf(columns, e), state.tested(e)),
+  open: e => openDetails(e, project.about(e.id), figuresOf(inTable, e), state.tested(e)),
+  report: e => reportOf(e, figuresOf(inTable, e), state.tested(e)),
   /** Whether the lists of the best and the ranking show each compiler only once. */
   onlyBest: () => layout.onlyBest,
   /** Sorted engines in the groups that the switches at the top ask for. */
@@ -151,10 +151,10 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 const hasHistory = history.days.length > 1;
 for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, node: tested, wasi, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
-const columns = columnsBy(state, data);
+const columns = columnsBy(state, data), inTable = tableColumns(columns);
 state.focus = focusing({ engine: state.engine, columns, hosts, side: { now: sideNow, show: turnTo }, changed: () => { drawFilters(); moving(drawAll); } });
 if (measured) state.focus.start(asked.get('focus'));
-const sections = [overview(state, columns), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns, data), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(wasi ? [wasiTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
+const sections = [overview(state, inTable), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns, data), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(wasi ? [wasiTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => {
   $('conformance-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
   for (const node of document.querySelectorAll('.side')) segmented(node, [['native', 'Native'], ['wasm', 'WebAssembly']], sideNow(), showSide);

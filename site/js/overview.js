@@ -1,19 +1,19 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
-import { $, asterisk, date, drawNotes, el, figure, meter, rowsOf, setAddress, rated, tagsOf } from './ui.js';
+import { $, asterisk, date, drawNotes, el, figure, hideTip, meter, showTip, rowsOf, setAddress, rated, tagsOf } from './ui.js';
 import { byName, isWasm } from './engines.js';
 import { bestBy } from './columns.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 
 /** The columns that are there even if the window is too narrow for more, the width of the names, at least and at best, and the edge of the window. */
-const FIRST = ['typescript', 'conformance', 'node', 'packages', 'speed', 'size', 'stars'];
+const FIRST = ['typescript', 'conformance', 'node', 'packages', 'speed_real', 'speed_micro', 'size', 'stars'];
 
 const NAMES = [410, 430], EDGE = 24;
 
 export const overview = (state, columns) => {
   const asked = new URLSearchParams(location.search);
   /** Older links name a column that is part of another one now. */
-  const known = names => (names ?? '').split(',').map(id => (id === 'edition' ? 'conformance' : id)).filter(id => Object.hasOwn(columns, id));
+  const known = names => (names ?? '').split(',').flatMap(id => ({ edition: ['conformance'], speed: ['speed_real', 'speed_micro'] })[id] ?? [id]).filter(id => Object.hasOwn(columns, id));
   let [sortBy = 'conformance'] = known(asked.get('sort'));
   const all = Object.keys(columns), first = FIRST.filter(id => columns[id]);
   /** Until the visitor chooses columns, there are as many as fit into the window. */
@@ -39,6 +39,13 @@ export const overview = (state, columns) => {
     $('more-columns').onclick = () => show(hidden ? all : first);
     $('columns').replaceChildren(...all.map(id => el('label', { class: 'check', title: columns[id].title }, el('input', { type: 'checkbox', checked: visible.has(id), onchange: ({ target }) => show(all.filter(x => (x === id ? target.checked : visible.has(x)))) }), columns[id].name)));
   };
+
+  /** Shows what a cell has to say when somebody points at it or taps on it. */
+  const tipOf = (column, e) => {
+    const lines = column.tip?.(e), show = event => showTip(event, el('strong', { text: e.name }), ...lines.map(text => el('p', { text })));
+    return lines ? { onpointermove: show, onclick: show, onpointerleave: event => { if (event.pointerType === 'mouse') hideTip(); } } : {};
+  };
+  document.addEventListener('pointerdown', hideTip);
 
   /** The box that chooses whether the chart shows a runtime. V8 is always there. */
   const tickOf = (e, place) => [place === 'ref' ? el('span', { class: 'tick' }) : el('label', { class: 'tick', title: 'Show only the runtimes with a tick' }, el('input', { type: 'checkbox', checked: state.ticked.has(e.id), 'aria-label': `Show ${e.name}`, onchange: () => state.tick(e) }))];
@@ -82,14 +89,14 @@ export const overview = (state, columns) => {
           const x = column.value(e);
           if (x === undefined) {
             const waits = state.isMeasured(e) && !column.tried(e);
-            return el('td', { class: waits ? 'unknown waits' : 'unknown', title: waits ? 'The first measurement is under way' : e.reason ?? 'No number', text: column.none?.(e) ?? (column.note?.(e) || (waits ? 'measuring' : '–')) });
+            return el('td', { class: waits ? 'unknown waits' : 'unknown', ...tipOf(column, e), title: waits ? 'The first measurement is under way' : e.reason ?? 'No number', text: column.none?.(e) ?? (column.note?.(e) || (waits ? 'measuring' : '–')) });
           }
           if (column.show) return el('td', {}, ...column.show(e));
           if (column.plain) return el('td', { title: column.about(e) }, column.text(x, e), ...(column.note(e) ? [el('small', { text: column.note(e) })] : []));
           const note = column.note?.(e), limit = column.limit?.(e);
           const shownText = column.text(x), text = typeof shownText === 'string' ? figure(shownText) : shownText;
           if (best.get(e.id)?.includes(column)) text.classList.add('best');
-          return column.part ? el('td', { ...rated(column.part(x)), title: column.about?.(e) }, text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]), ...(note ? [el('small', { text: note })] : []));
+          return column.part ? el('td', { ...rated(column.part(x)), title: column.about?.(e), ...tipOf(column, e) }, text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]), ...(note ? [el('small', { text: note })] : []));
         })))));
     drawNotes($('overview-notes'), shown.map(([e]) => e), e => (!visible.has('conformance') || columns.conformance.value(e) === undefined ? undefined : columns.conformance.limit(e)));
     $('overview').style.setProperty('--table', `${Math.min(room(), needed([...visible], NAMES[1]))}px`);

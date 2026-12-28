@@ -2,7 +2,7 @@
 import { compact, duration, el, limitOf, percent, REFERENCE, shareOfV8, size, starred } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
-import { comparesPorted, countsHost, countsRuntime, isInLanguages, sizedPrograms, speedPrograms } from './benchmarks.js';
+import { comparesPorted, countsHost, countsRuntime, isInLanguages, KINDS_OF_CODE, sizedPrograms, speedPrograms, withPrograms } from './benchmarks.js';
 import { isWasm } from './engines.js';
 import { HOSTS } from './hosts.js';
 import { wasiShare } from './wasi.js';
@@ -12,7 +12,7 @@ import { isPorted, sizedBy, speedOf } from './results.js';
 const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'new language' : 'not measured');
 
 export const columnsBy = (state, { programs, packages, node, wasi }) => {
-  const { ran, parts, time } = speedOf(programs), { measures } = state;
+  const { ran, parts, time, shares } = speedOf(programs), { measures } = state;
   /** Whether a program does not exist in the language of an engine that we measure. */
   const isNotFor = e => program => isPorted(e.id) && state.isMeasured(e) && !isInLanguages(program);
   const hasNoneOf = programsFor => e => programsFor(isPorted(e.id)).ids.every(isNotFor(e));
@@ -41,15 +41,15 @@ export const columnsBy = (state, { programs, packages, node, wasi }) => {
     ...(packages && { frees: { name: 'Frees memory', ofJavaScript: true, value: e => { const x = measures.features(e); return x && x.includes('collection') + x.includes('cycles'); }, tried: e => packages.engines[e.id], text: x => ['no', 'not cycles', 'yes'][x], title: 'Whether it frees the memory of objects that are no longer used, tried with a program that makes many', more: true, part: x => x / 2 } }),
     ...(programs && {
       ...(parts('v8') && { speed: {
-        name: 'Speed', results: '#programs', value: measures.speed, text: shareOfV8, more: true, part: x => Math.min(1, x), note: partial,
+        name: 'Speed', results: '#programs', value: measures.speed, shares: e => shares(e.id), parts: e => parts(e.id), text: shareOfV8, more: true, part: x => Math.min(1, x), note: partial,
         get runs() { const { name, one } = speedPrograms(); return one ? name : `${name}, ${parts('v8')} programs`; },
-        get title() { return `Speed at ${speedPrograms().name} as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast${speedPrograms().one ? '' : `: the geometric mean of ${parts('v8')} programs`}. Derivatives of TypeScript run ported programs, and only those of Are We Fast Yet`; },
+        get title() { return `Speed at ${speedPrograms().name} as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast${speedPrograms().one ? '' : `: the median of ${parts('v8')} programs`}. Derivatives of TypeScript run ported programs, and only those of Are We Fast Yet`; },
         tried: e => ran(e.id) !== undefined, none: e => (hasNoneOf(speedPrograms)(e) ? 'not ported' : undefined),
         fair: e => ((isPorted(e.id) && !comparesPorted()) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.0001, .001, .003, .01, .03, .1, .3, 1, 3, 10], label: x => `${+(100 * x).toFixed(2)}%`, edges: [.01, 1] } } }),
       size: {
         name: 'Size', value: measures.size, text: size, note: sizeNote,
         get runs() { const { name, one } = sizedPrograms(); return `${one ? name : `${name}, ${sized(state.engine(REFERENCE)).are} programs`}${countsHost() ? ', with the host' : countsRuntime(state.engine(REFERENCE)) ? '' : ', without the runtime'}`; },
-        get title() { const { name, one } = sizedPrograms(); return `${one ? `The size of: ${name}` : `The geometric mean of the sizes of ${sized(state.engine(REFERENCE)).are} programs, ${name}`}, ${countsRuntime(state.engine(REFERENCE)) ? `with the runtime that each needs, for WebAssembly ${countsHost() ? 'with' : 'without'} the host` : 'without the runtime beside it. Where the runtime is inside the program, it can’t be left out'}`; },
+        get title() { const { name, one } = sizedPrograms(); return `${one ? `The size of: ${name}` : `The median of the sizes of ${sized(state.engine(REFERENCE)).are} programs, ${name}`}, ${countsRuntime(state.engine(REFERENCE)) ? `with the runtime that each needs, for WebAssembly ${countsHost() ? 'with' : 'without'} the host` : 'without the runtime beside it. Where the runtime is inside the program, it can’t be left out'}`; },
         tried: e => sized(e).tried || hasNoneOf(sizedPrograms)(e), none: e => (hasNoneOf(sizedPrograms)(e) ? 'not ported' : undefined),
         fair: e => (isSource(e) || lacksSize(e) || (isPorted(e.id) && !sizedPrograms().one && !comparesPorted()) ? undefined : measures.size(e)), scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
     }),
@@ -66,6 +66,23 @@ export const columnsBy = (state, { programs, packages, node, wasi }) => {
   return columns;
 };
 
+const deviation = values => { const mean = values.reduce((a, b) => a + b) / values.length; return Math.sqrt(values.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (values.length - 1)); };
+const asShare = x => `${100 * x < 9.95 ? +(100 * x).toPrecision(2) : Math.round(100 * x)}%`;
+/** The columns of the table: in place of the speed at the chosen programs one for each kind of code. Below it stands how much the programs differ, and `tip` says it in words. */
+export const tableColumns = ({ speed, ...columns }) => {
+  if (!speed) return columns;
+  const kinds = Object.entries(KINDS_OF_CODE).map(([kind, { all, title }]) => {
+    const within = f => withPrograms(all, f), asked = f => (...args) => within(() => f(...args));
+    const spread = asked(e => { const known = speed.shares(e); return known.length > 2 ? deviation(known) : 0; });
+    return [`speed_${kind}`, { ...within(() => ({ ...speed })), name: `Speed, ${title.toLowerCase()}`, runs: within(() => `median of ${speed.parts({ id: REFERENCE })} programs`), ...Object.fromEntries(['value', 'fair', 'tried', 'none'].map(name => [name, asked(speed[name])])),
+      note: asked(e => { const known = speed.shares(e).length, all = speed.parts(e); return [known >= all / 2 && spread(e) > 0 && `± ${asShare(spread(e))}`, known < all && speed.tried(e) && `${known} of ${all} programs`].filter(Boolean).join(', ') || undefined; }),
+      tip: asked(e => {
+        const known = speed.shares(e), all = speed.parts(e);
+        return known.length ? [`Slowest ${asShare(Math.min(...known))}, fastest ${asShare(Math.max(...known))} of V8’s speed`, `${all} programs${known.length < all ? `, ${all - known.length} failed` : ''}`, ...(speed.note(e)?.includes('ported') ? ['Its own versions of the programs'] : [])] : undefined;
+      }) }];
+  });
+  return Object.fromEntries(Object.entries(columns).flatMap(entry => (entry[0] === 'size' ? [...kinds, entry] : [entry])));
+};
 /** The name of a column with the programs that its numbers come from. */
 export const nameWithRuns = ({ name, runs }) => (runs ? `${name} (${runs})` : name);
 

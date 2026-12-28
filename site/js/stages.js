@@ -1,5 +1,5 @@
 // What the chart of the overview can play: the programs one by one, and what the page showed at earlier times (timeline.js).
-import { programNames, programsNow, withProgram } from './benchmarks.js';
+import { programNames, programsNow, withPrograms } from './benchmarks.js';
 import { anyValue } from './columns.js';
 import { resultOf } from './results.js';
 import { timeStages } from './timeline.js';
@@ -11,7 +11,7 @@ import { timeStages } from './timeline.js';
 export const showsOf = (state, columns, data) => {
   const programs = () => {
     const there = programsNow().filter(program => state.ofSide(state.listed()).filter(e => resultOf(data.programs, program, e.id)).length > 1);
-    return there.map((program, i) => ({ name: `${programNames[program]} (${i + 1} of ${there.length})`, columns, within: f => withProgram(program, f),
+    return there.map((program, i) => ({ name: `${programNames[program]} (${i + 1} of ${there.length})`, columns, within: f => withPrograms(program, f),
       note: shown => `Speed and size are those of ${programNames[program]} alone, which ${shown.size} of these runtimes run right. The other measures stay as they are.` }));
   };
   return [

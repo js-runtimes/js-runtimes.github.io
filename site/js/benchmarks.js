@@ -21,11 +21,13 @@ const categories = [
   { all: 'npm', title: 'Real-world code', suites: ['npm'] },
   { all: 'micro', title: 'Microbenchmarks', suites: ['octane', 'awfy'] },
 ].map(category => ({ ...category, programs: benchmarks.filter(({ id }) => category.suites.includes(id)).flatMap(({ programs }) => programs) }));
-const [REAL] = categories;
+const [REAL, MICRO] = categories;
+/** The kinds of benchmarks by name: what stands for all of their programs. */
+export const KINDS_OF_CODE = { real: REAL, micro: MICRO };
 
 const asked = new URLSearchParams(location.search);
 const known = (name, values, usual) => (values.includes(asked.get(name)) ? asked.get(name) : usual);
-/** What stands for a group of programs, with their mean. */
+/** What stands for a group of programs, with their median. */
 const groups = Object.fromEntries([...benchmarks, ...categories.map(({ all, ...x }) => ({ ...x, id: all }))].map(x => [x.id, x]));
 const choice = {
   benchmark: known('benchmark', [...Object.keys(groups), ...Object.keys(programNames).filter(x => x !== ONE_LINE)], REAL.all),
@@ -52,10 +54,10 @@ export const speedPrograms = ported => {
 };
 /** The same for the size. */
 export const sizedPrograms = ported => (choice.sized ? { ids: [choice.sized], name: choice.sized === ONE_LINE ? 'one-line program' : programNames[choice.sized], one: true } : speedPrograms(ported));
-/** Answers what `f` does while speed and size stand for one `program`, whatever is chosen. */
-export const withProgram = (program, f) => {
+/** Answers what `f` does while the speed stands for a `benchmark` or a program, and the size for the same or for `sized`, whatever is chosen. */
+export const withPrograms = (benchmark, f, sized = '') => {
   const before = chosen();
-  choose({ benchmark: program, sized: program });
+  choose({ benchmark, sized });
   try { return f(); } finally { choose(before); }
 };
 /** Whether ported programs stand beside the same ones in JavaScript. */
@@ -75,7 +77,7 @@ export const drawChoices = (measured, { wasm, host, ported }, onchange) => {
   const category = categoryNow(), own = suites.filter(({ id }) => category.suites.includes(id)), count = some => some.reduce((sum, { programs }) => sum + programs.length, 0);
   const singles = some => some.map(({ title, programs }) => el('optgroup', { label: title }, ...programs.map(({ program, full }) => option(program, full))));
   segmented($('category'), categories.map(({ all, title }) => [all, title]), category.all, all => set('benchmark', all, REAL.all));
-  menu('benchmark', 'benchmark', REAL.all, [option(category.all, `the average of all ${count(own)}`), ...(own.length > 1 ? own.map(suite => option(suite.id, `the average of ${suite.title}, ${suite.programs.length}`)) : []), ...singles(own)]);
+  menu('benchmark', 'benchmark', REAL.all, [option(category.all, `the median of all ${count(own)}`), ...(own.length > 1 ? own.map(suite => option(suite.id, `the median of ${suite.title}, ${suite.programs.length}`)) : []), ...singles(own)]);
   menu('sized', 'sized', '', [option('', 'the same'), option(ONE_LINE, 'a one-line program'), ...singles(suites)]);
   const usual = wasm() ? 'without' : 'with', box = $('with-runtime');
   box.checked = (choice.runtime || usual) === 'with';
