@@ -62,16 +62,17 @@ export const space = (root, turned) => {
       title.textContent = i === 1 ? `↑ ${axes[i].name}` : from.x < to.x ? `${axes[i].name} →` : `← ${axes[i].name}`;
     });
 
-    const nearest = points.map(point => ({ point, p: project(point.at), foot: project([point.at[0], 0, point.at[2]]) })).sort((a, b) => a.p.k - b.p.k);
+    for (const { seen, stem, shadow, dot } of points) for (const node of [stem, shadow, dot]) { node.style.display = seen ? '' : 'none'; node.style.opacity = seen < 1 ? seen : ''; }
+    const nearest = points.filter(({ seen }) => seen).map(point => ({ point, p: project(point.at), foot: project([point.at[0], 0, point.at[2]]) })).sort((a, b) => a.p.k - b.p.k);
     const isMarked = points.some(({ on }) => on);
-    for (const { point: { ball, ring, area, stem, shadow, dot, on }, p, foot } of nearest) {
+    for (const { point: { ball, ring, area, stem, shadow, dot, on, seen }, p, foot } of nearest) {
       const r = RADIUS * p.k * (on ? 1.4 : 1);
       place(ball, { cx: p.x, cy: p.y, r });
       place(ring, { cx: p.x, cy: p.y, r: r + 5 });
       place(area, { cx: p.x, cy: p.y, r: 15 });
       place(stem, { x1: p.x, y1: Math.min(p.y + r, foot.y), x2: foot.x, y2: foot.y });
       place(shadow, { cx: foot.x, cy: foot.y, rx: r * .9, ry: r * .9 * Math.sin(TILT) });
-      dot.style.opacity = on ? 1 : Math.min(1, .62 + (p.k - .82) * 1.1) * (isMarked ? .4 : 1);
+      dot.style.opacity = on ? 1 : Math.min(1, .62 + (p.k - .82) * 1.1) * (isMarked ? .4 : 1) * seen;
     }
     // names of what is picked or near come first, and one that has its place keeps it against others
     const taken = nearest.map(({ p }) => [p.x - 9, p.y - 9, p.x + 9, p.y + 9]), title = project([sides[0][0], 1, sides[0][1]]);
@@ -142,7 +143,7 @@ export const space = (root, turned) => {
   };
 
   return {
-    /** Draws `points` of { e, at: [ x, y, z ], dot, colour }, on `axes` as in flat.js. Answers how high the picture is. */
+    /** Draws `points` of { e, at: [ x, y, z ], seen, dot, colour }, where `seen` is 1 or less for one that comes or goes, on `axes` as in flat.js. Answers how high the picture is. */
     draw: (points, axes, colours, width) => {
       const size = Math.min(width * .55, 400);
       const floor = plane('floor'), walls = [plane('wall'), plane('wall')], layer = svg('g'), stems = svg('g');
@@ -155,18 +156,23 @@ export const space = (root, turned) => {
       scene = { width, size, floor, walls, layer,
         // a narrow window has no room for more, and the menus above say the rest
         axes: axes.map(({ name, short, ticks }) => ({ name: width < 640 ? short : name, title: svg('text', { class: 'axis' }), ticks: ticks.map(([at, text]) => ({ at, node: svg('text', { class: 'tick' }, text) })) })),
-        points: points.map(({ at, on, dot, partial, colour, label, ring: beyond }) => {
+        points: points.map(({ at, seen = 1, on, dot, partial, colour, label, ring: beyond }) => {
           const ball = svg('circle', { class: 'seen', ...(!partial && { style: `fill: url(#ball-${colours.indexOf(colour)})` }) }), area = svg('circle', { fill: 'transparent' }), name = svg('text', {}, label), leader = svg('line', { class: 'leader away' });
           const marks = `${on ? ' on' : ''}${dot.classList.contains('faded') ? ' faded' : ''}`;
           const stem = svg('line', { class: `stem${marks}`, style: `--c: ${colour}` }), shadow = svg('ellipse', { class: `shadow${marks}`, style: `--c: ${colour}` });
           const ring = svg('circle', { class: 'ring' });
           dot.append(leader, ring, ball, area, name);
           stems.append(shadow, stem);
-          return { at, on, dot, ball, ring, beyond, area, name, leader, stem, shadow, width: label.length * 7.2 + 4 };
+          return { at, seen, on, dot, ball, ring, beyond, area, name, leader, stem, shadow, width: label.length * 7.2 + 4 };
         }) };
       root.replaceChildren(defs, ...floor.nodes, ...walls.flatMap(({ nodes }) => nodes), ...scene.axes.flatMap(({ title, ticks }) => [title, ...ticks.map(({ node }) => node)]), stems, layer);
       update();
       return size * 1.27 + 68;
+    },
+    /** Takes the same points to other places. */
+    move: points => {
+      scene.points.forEach((point, i) => { [point.at, point.seen] = [points[i].at, points[i].seen]; });
+      update();
     },
     stop: () => { scene = undefined; running = false; },
     run: on => { running = on; wake(); },

@@ -36,6 +36,12 @@ export const speedPrograms = ported => {
   const suite = benchmarks.find(({ id }) => id === (ported && choice.benchmark === OCTANE ? PORTED : choice.benchmark));
   return suite ? { ids: suite.programs.map(({ program }) => program), name: suite.title } : { ids: [choice.benchmark], name: programNames[choice.benchmark], one: true };
 };
+/** Answers what `f` does while speed and size stand for one `program`, whatever is chosen. */
+export const withProgram = (program, f) => {
+  const { benchmark, sized } = choice;
+  Object.assign(choice, { benchmark: program, sized: program });
+  try { return f(); } finally { Object.assign(choice, { benchmark, sized }); }
+};
 /** Whether ported programs stand beside the same ones in JavaScript. */
 export const comparesPorted = () => choice.benchmark !== OCTANE;
 
