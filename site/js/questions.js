@@ -60,9 +60,9 @@ export const questions = [
   { id: 'edition', text: 'Which ECMAScript must it support?', answers: [[2015, 'ES2015'], [2020, 'ES2020'], [2023, 'ES2023'], [2026, 'ES2026']].map(([year, name]) => atLeast('edition', `${year}`, `${name} or newer`, year, 'At least 90% of the tests pass, for this edition and for every one before.')) },
   { id: 'packages', text: 'How many npm packages must work?', answers: ['50', '80', '90'].map(share => atLeast('packages', share, `${share}% or more`, share / 100, 'Of the most downloaded packages, which we try with every runtime.')) },
   { id: 'speed', text: 'How fast must it be?', answers: [['1', 'As fast as V8', .995], ['3', 'A third of V8\'s speed or more', 1 / 3], ['10', '10% of V8\'s speed or more', .1], ['100', '1% of V8\'s speed or more', .01]].map(([id, label, limit]) =>
-    atLeast('speed', id, label, limit, 'At the programs of our benchmark, on the same machine.')) },
+    atLeast('speed', id, label, limit, 'At the programs that are chosen above the chart, on the same machine.')) },
   { id: 'size', text: 'How small must it be?', answers: [['10', 'Below 10 MB', 1e7], ['1', 'Below 1 MB', 1e6], ['01', 'Below 100 kB', 1e5]].map(([id, label, limit]) =>
-    atMost('size', id, label, limit, 'What you ship for a program of one line: with the runtime it needs, for WebAssembly without the host.')) },
+    atMost('size', id, label, limit, 'Of the program that is chosen above the chart, with or without its runtime as chosen there.')) },
   { id: 'stars', text: 'How well known must it be?', answers: [['100', '100 GitHub stars'], ['1000', '1,000 stars'], ['10000', '10,000 stars']].map(([id, label]) => atLeast('stars', id, label, +id)) },
   { id: 'active', text: 'How active must it be?', answers: [['30', 'Commits within 30 days', 30], ['365', 'Within a year', 365]].map(([id, label, days]) => [id, label, (e, _, reaches) => reaches(e, 'commit', x => Date.now() - x < days * 864e5)]) },
   { id: 'sandbox', text: 'Do you need a sandbox?', more: true, answers: [

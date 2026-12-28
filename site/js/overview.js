@@ -89,7 +89,7 @@ export const overview = (state, columns) => {
           const note = column.note?.(e), limit = column.limit?.(e);
           const shownText = column.text(x), text = typeof shownText === 'string' ? figure(shownText) : shownText;
           if (best.get(e.id)?.includes(column)) text.classList.add('best');
-          return column.part ? el('td', { ...rated(column.part(x)), title: column.about?.(e) }, text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]));
+          return column.part ? el('td', { ...rated(column.part(x)), title: column.about?.(e) }, text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]), ...(note ? [el('small', { text: note })] : []));
         })))));
     drawNotes($('overview-notes'), shown.map(([e]) => e), e => (!visible.has('conformance') || columns.conformance.value(e) === undefined ? undefined : columns.conformance.limit(e)));
     $('overview').style.setProperty('--table', `${Math.min(room(), needed([...visible], NAMES[1]))}px`);

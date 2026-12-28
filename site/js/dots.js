@@ -60,7 +60,15 @@ export const dots = (state, columns) => {
     return dot;
   };
 
+  /** The names tell the chosen programs, so they change with them. */
+  const drawMenus = () => {
+    for (const [id, value] of Object.entries(axes)) {
+      $(`dots-${id}`).replaceChildren(...measures.map(measure => el('option', { value: measure, text: nameWithRuns(columns[measure]) })));
+      $(`dots-${id}`).value = value;
+    }
+  };
   const draw = () => {
+    drawMenus();
     const width = $('dots').clientWidth;
     if (!width) return; // another part of the page is open
     const used = ['x', 'y', ...(flat ? [] : ['z'])].map(id => columns[axes[id]]), picked = state.picked();
@@ -96,8 +104,6 @@ export const dots = (state, columns) => {
 
   $('dots-kinds').replaceChildren(...Object.values(KINDS).map(([name, colour]) => el('span', {}, el('i', { class: 'key', colour }), name)), el('span', {}, el('i', { class: 'key reference', colour: REFERENCE_COLOUR }), 'V8, the reference'));
   for (const id of ['x', 'y', 'z']) {
-    $(`dots-${id}`).replaceChildren(...measures.map(value => el('option', { value, text: nameWithRuns(columns[value]) })));
-    $(`dots-${id}`).value = axes[id];
     $(`dots-${id}`).onchange = ({ target }) => { axes[id] = target.value; setAddress(id, target.value); draw(); };
   }
   const start = () => { const on = !flat && solid.startsRunning(); turns(on); solid.run(on); };

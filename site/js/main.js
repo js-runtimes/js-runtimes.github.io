@@ -20,6 +20,7 @@ import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
 import { feedbackLinks, openDetails, reportOf } from './details.js';
 import { columnsBy, figuresOf } from './columns.js';
+import { drawChoices } from './benchmarks.js';
 import { tops } from './tops.js';
 import { dots } from './dots.js';
 import { sides } from './sides.js';
@@ -156,6 +157,8 @@ const drawAll = () => {
     segmented(node, Object.entries(HOSTS), hosts.host(), host => { hosts.choose(host); drawAll(); });
     node.parentElement.hidden = !measured || (node.dataset.with === 'side' && sideNow() !== 'wasm');
   }
+  $('choices').hidden = !measured;
+  if (measured) drawChoices(data.programs.programs, { wasm: () => sideNow() === 'wasm', host: () => HOSTS[hosts.host()] }, () => { drawFilters(); drawAll(); });
   sections.forEach(draw => draw());
 };
 

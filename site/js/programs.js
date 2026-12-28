@@ -2,15 +2,8 @@
 import { $, categories, date, duration, el, fadeColumns, figure, meter, ofV8, processor, REFERENCE, rowsOf, segmented, rated, size, speedFigure, shareOfV8, swatch, when } from './ui.js';
 import { isPorted, meanOf, running, speedAt, timeOf } from './results.js';
 import { byName, describe } from './engines.js';
+import { benchmarks, programNames as names } from './benchmarks.js';
 
-/** The benchmarks and their programs, in the order of the page. */
-const benchmarks = [
-  { title: 'Octane', prefix: 'octane-', names: { richards: 'Richards', deltablue: 'DeltaBlue', crypto: 'Crypto', raytrace: 'RayTrace', 'earley-boyer': 'EarleyBoyer', regexp: 'RegExp', splay: 'Splay', 'navier-stokes': 'NavierStokes' } },
-  { title: 'Are We Fast Yet', prefix: 'awfy-', names: { richards: 'Richards', deltablue: 'DeltaBlue', json: 'Json', havlak: 'Havlak', cd: 'CD', nbody: 'NBody', mandelbrot: 'Mandelbrot', storage: 'Storage' } },
-  { title: 'npm packages', prefix: '', names: { acorn: 'Acorn', eslint: 'ESLint', lodash: 'lodash', marked: 'marked', prettier: 'Prettier', react: 'React', typescript: 'TypeScript', zod: 'zod' } },
-].map(({ title, prefix, names }) => ({ title, programs: Object.entries(names).map(([id, name]) => ({ program: prefix + id, name, full: prefix ? `${title}: ${name}` : name })) }));
-/** The names of the programs one by one. The one of one line belongs to no benchmark, its size and start say more than its speed. */
-const names = Object.fromEntries([...benchmarks.flatMap(({ programs }) => programs.map(({ program, full }) => [program, full])), ['hello', 'One line']]);
 const order = Object.keys(names);
 
 const times = (value, reference) => (reference ? ofV8(value / reference) : null);

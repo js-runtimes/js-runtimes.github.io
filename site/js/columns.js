@@ -2,15 +2,24 @@
 import { compact, duration, el, limitOf, percent, REFERENCE, shareOfV8, size, starred } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
-import { isPorted, speedOf } from './results.js';
+import { comparesPorted, countsHost, countsRuntime, isInLanguages, ONE_LINE, programNames, sizedProgram, speedPrograms } from './benchmarks.js';
+import { isWasm } from './engines.js';
+import { HOSTS } from './hosts.js';
+import { isPorted, resultOf, speedOf } from './results.js';
 
 /** What stands for TypeScript at one without a number. */
 const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'new language' : 'not measured');
 
 export const columnsBy = (state, { programs, packages, node }) => {
   const { ran, parts, time } = speedOf(programs), { measures } = state;
-  const hello = programs?.programs.find(x => x.program === 'hello');
-  const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && `${ran(e.id)} of ${parts(e.id)} programs`, ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
+  /** Whether a program does not exist in the language of an engine that we measure. */
+  const isNotFor = e => program => isPorted(e.id) && state.isMeasured(e) && !isInLanguages(program);
+  const sized = e => resultOf(programs, sizedProgram(), e.id);
+  /** Whether only the source is left of a program, as its engine does not count. */
+  const isSource = e => !countsRuntime(e) && !!sized(e) && !sized(e).compile;
+  const triedSize = e => programs.programs.find(x => x.program === sizedProgram())?.engines[e.id];
+  const sizeNote = e => (!sized(e) ? triedSize(e) && 'fails' : isSource(e) ? 'its source' : !isWasm(e) && !countsRuntime(e) ? 'runtime inside' : isWasm(e) && countsRuntime(e) ? `with ${HOSTS[state.host()]}` : undefined);
+  const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && (parts(e.id) === 1 ? 'fails' : `${ran(e.id)} of ${parts(e.id)} programs`), ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
   const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   const notOnNpm = e => ({ v8: 'inside Node.js' })[e.id] ?? 'not on npm';
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better,
@@ -25,9 +34,18 @@ export const columnsBy = (state, { programs, packages, node }) => {
     ...(packages && { packages: { name: 'npm packages', ofJavaScript: true, value: measures.packages, tried: e => packages.engines[e.id], text: x => `${Math.round(x * packages.packages.length)} of ${packages.packages.length}`, title: 'Of the most downloaded npm packages, those that work', more: true, scale: { whole: true, ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(x * packages.packages.length)}` }, part: x => x } }),
     ...(packages && { frees: { name: 'Frees memory', ofJavaScript: true, value: e => { const x = measures.features(e); return x && x.includes('collection') + x.includes('cycles'); }, tried: e => packages.engines[e.id], text: x => ['no', 'not cycles', 'yes'][x], title: 'Whether it frees the memory of objects that are no longer used, tried with a program that makes many', more: true, part: x => x / 2 } }),
     ...(programs && {
-      ...(parts('v8') && { speed: { name: 'Speed', runs: `Octane, ${parts('v8')} programs`, results: '#programs', value: measures.speed, tried: e => ran(e.id) !== undefined, text: shareOfV8, more: true, title: `Speed at the benchmark Octane as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast: the geometric mean of ${parts('v8')} programs. For derivatives of TypeScript, programs of Are We Fast Yet that were ported to them`, part: x => Math.min(1, x), note: partial,
-        fair: e => (isPorted(e.id) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.001, .003, .01, .03, .1, .3, 1, 3], label: x => `${100 * x}%`, edges: [.01, 1] } } }),
-      size: { name: 'Size', runs: 'one-line program', value: measures.size, tried: e => hello?.engines[e.id], text: size, title: 'A program of one line with the runtime it needs, for WebAssembly without the host', scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
+      ...(parts('v8') && { speed: {
+        name: 'Speed', results: '#programs', value: measures.speed, text: shareOfV8, more: true, part: x => Math.min(1, x), note: partial,
+        get runs() { const { name, one } = speedPrograms(); return one ? name : `${name}, ${parts('v8')} programs`; },
+        get title() { return `Speed at ${speedPrograms().name} as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast${speedPrograms().one ? '' : `: the geometric mean of ${parts('v8')} programs`}. Derivatives of TypeScript run ported programs, and only those of Are We Fast Yet`; },
+        tried: e => ran(e.id) !== undefined, none: e => (speedPrograms(isPorted(e.id)).ids.every(isNotFor(e)) ? 'not ported' : undefined),
+        fair: e => ((isPorted(e.id) && !comparesPorted()) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.0001, .001, .003, .01, .03, .1, .3, 1, 3, 10], label: x => `${+(100 * x).toFixed(2)}%`, edges: [.01, 1] } } }),
+      size: {
+        name: 'Size', value: measures.size, text: size, note: sizeNote,
+        get runs() { return `${sizedProgram() === ONE_LINE ? 'one-line program' : programNames[sizedProgram()]}${countsHost() ? ', with the host' : countsRuntime(state.engine(REFERENCE)) ? '' : ', without the runtime'}`; },
+        get title() { return `${sizedProgram() === ONE_LINE ? 'A program of one line' : `The program ${programNames[sizedProgram()]}`}, ${countsRuntime(state.engine(REFERENCE)) ? `with the runtime it needs, for WebAssembly ${countsHost() ? 'with' : 'without'} the host` : 'without the runtime beside it. Where the runtime is inside the program, it can’t be left out'}`; },
+        tried: e => triedSize(e) || isNotFor(e)(sizedProgram()), none: e => (isNotFor(e)(sizedProgram()) ? 'not ported' : undefined),
+        fair: e => (isSource(e) ? undefined : measures.size(e)), scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
     }),
     stars: { name: 'GitHub stars', value: measures.stars, tried: () => true, text: starred, title: 'Stars of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6], label: compact } },
     downloads: { name: 'npm downloads', value: e => state.project(e.id).downloads, tried: () => true, none: notOnNpm, text: x => compact(x), title: 'Downloads from npm in the last week, of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7], label: compact } },
@@ -64,9 +82,10 @@ export const bestBy = (columns, engines) => {
 };
 
 /** The figures of a runtime as [ name, text ]. */
-export const figuresOf = (columns, e) => Object.values(columns).filter(x => !x.show && x.inWindow !== false && (!x.ofJavaScript || e.runsJavaScript)).flatMap(({ name, value, text, note }) => {
+export const figuresOf = (columns, e) => Object.values(columns).filter(x => !x.show && x.inWindow !== false && (!x.ofJavaScript || e.runsJavaScript)).flatMap(column => {
+  const { value, text, note } = column;
   const x = value(e);
   if (x === undefined) return [];
   const shown = text(x, e);
-  return [[name, [shown.textContent ?? shown, note?.(e)].filter(Boolean).join(', ')]];
+  return [[nameWithRuns(column), [shown.textContent ?? shown, note?.(e)].filter(Boolean).join(', ')]];
 });
