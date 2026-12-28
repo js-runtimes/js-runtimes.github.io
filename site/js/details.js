@@ -3,6 +3,7 @@ import { $, date, el } from './ui.js';
 import { cardOf } from './about.js';
 import { builds } from './builds.js';
 import { HOSTS } from './hosts.js';
+import { drawTrends } from './trends.js';
 
 const REPOSITORY = 'https://github.com/js-runtimes/js-runtimes.github.io';
 /** A new issue on GitHub with a text to start from. Nothing is sent before the visitor does that there. */
@@ -24,12 +25,13 @@ const buildsOf = id => {
   return typeof command === 'string' ? [`How we build its programs: ${command}`] : Object.entries(command).map(([host, text]) => `How we build its programs for ${HOSTS[host]}: ${text}`);
 };
 
-/** Opens the window, with the same values. */
-export const openDetails = (engine, project, figures, tested) => {
+/** Opens the window, with the same values. `moments` are the earlier times of timeline.js. */
+export const openDetails = (engine, project, figures, tested, moments) => {
   const window = $('details');
   const card = cardOf(project, engine, 'h3');
   card.append(
     el('dl', {}, ...figures.flatMap(([name, text]) => [el('dt', { text: name }), el('dd', { text })])),
+    ...drawTrends(engine, moments),
     el('p', { class: 'by', text: testedText(tested) }),
     ...buildsOf(engine.id).map(text => el('p', { class: 'by', text })),
     el('p', { class: 'actions' }, el('a', { href: reportOf(engine, figures, tested), text: 'Report a wrong measurement' }), el('button', { type: 'button', text: 'Close', onclick: () => window.close() })));

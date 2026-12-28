@@ -5,7 +5,7 @@ import { ofHost } from './hosts.js';
 import { shippedBy, speedOf } from './results.js';
 
 /** The figures of a column by the names that they have in the file. */
-const figuresOf = { conformance: ['test262'], speed: ['program'], size: ['program'], stars: ['project'], downloads: ['project'] };
+const figuresOf = { conformance: ['test262'], speed: ['program'], speed_real: ['program'], speed_micro: ['program'], size: ['program'], stars: ['project'], downloads: ['project'] };
 
 /** The columns as they were with the figures of a time. */
 const columnsAt = (state, data, figures) => {
@@ -28,25 +28,28 @@ const columnsAt = (state, data, figures) => {
   return columns.wasi ? { ...columns, wasi: { ...columns.wasi, value: e => figures[`wasi ${e.id} ${state.host()}`]?.share } } : columns;
 };
 
+/** Each time as { at, columns, isNewVersion }: the columns as they were then, and what tells why a value changed. */
+export const momentsOf = (state, data) => {
+  let before = {};
+  return data.timeline.map(({ at, changes }) => {
+    const earlier = before, figures = before = { ...before, ...changes };
+    /** Whether a new version of a runtime can be why its values are others. */
+    const isNewVersion = (id, columns) => columns.some(column => Object.entries(changes).some(([name, figure]) => {
+      const [kind, first, last] = name.split(' '), own = kind === 'program' ? ofHost(last, state.host()) : first;
+      return own === id && (figuresOf[column] ?? [column]).includes(kind) && figure?.version !== earlier[name]?.version;
+    }));
+    return { at, columns: columnsAt(state, data, figures), isNewVersion };
+  });
+};
+
 export const timeStages = (state, data) => {
   const { timeline } = data;
-  const stages = () => {
-    let before = {};
-    return timeline.map(({ at, changes }) => {
-      const earlier = before, figures = before = { ...before, ...changes };
-      /** Whether a new version of a runtime can be why its values are others. */
-      const isNewVersion = (id, columns) => columns.some(column => Object.entries(changes).some(([name, figure]) => {
-        const [kind, first, last] = name.split(' '), own = kind === 'program' ? ofHost(last, state.host()) : first;
-        return own === id && (figuresOf[column] ?? [column]).includes(kind) && figure?.version !== earlier[name]?.version;
-      }));
-      return { name: when(at), columns: columnsAt(state, data, figures), within: f => f(),
-        note: (shown, last, { moved, columns }) => {
-          if (!last) return `The page's first results are from ${date(timeline[0].at)}.`;
-          const named = some => some.map(id => state.engine(id).name).join(', ');
-          const { true: newer = [], false: same = [] } = Object.groupBy(moved, id => isNewVersion(id, columns)), first = [...shown.keys()].filter(id => !last.has(id)), gone = [...last.keys()].filter(id => !shown.has(id));
-          return [[newer, 'New version'], [same, 'Same version, so our measuring made the difference'], [first, 'First here'], [gone, 'Not here for now']].filter(([some]) => some.length).map(([some, text]) => `${text}: ${named(some)}.`).join(' ') || 'Nothing that shows in this chart.';
-        } };
-    });
-  };
+  const stages = () => momentsOf(state, data).map(({ at, columns: columnsThen, isNewVersion }) => ({ name: when(at), columns: columnsThen, within: f => f(),
+    note: (shown, last, { moved, columns }) => {
+      if (!last) return `The page's first results are from ${date(timeline[0].at)}.`;
+      const named = some => some.map(id => state.engine(id).name).join(', ');
+      const { true: newer = [], false: same = [] } = Object.groupBy(moved, id => isNewVersion(id, columns)), first = [...shown.keys()].filter(id => !last.has(id)), gone = [...last.keys()].filter(id => !shown.has(id));
+      return [[newer, 'New version'], [same, 'Same version, so our measuring made the difference'], [first, 'First here'], [gone, 'Not here for now']].filter(([some]) => some.length).map(([some, text]) => `${text}: ${named(some)}.`).join(' ') || 'Nothing that shows in this chart.';
+    } }));
   return { id: 'time', name: `Play since ${new Date(timeline[0].at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })}`, title: 'Shows how the runtimes moved from one published result to the next, on axes that stay', stages, refresh: stages, glide: 900, rest: 900, fixed: true };
 };

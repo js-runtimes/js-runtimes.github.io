@@ -21,6 +21,7 @@ import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
 import { feedbackLinks, openDetails, reportOf } from './details.js';
 import { columnsBy, figuresOf, tableColumns } from './columns.js';
+import { momentsOf } from './timeline.js';
 import { drawChoices } from './benchmarks.js';
 import { isPorted } from './results.js';
 import { tops } from './tops.js';
@@ -108,7 +109,7 @@ const state = {
   showOnlyTicked: (on, e) => { onlyTicked = on; setAddress('rows', on && 'ticked'); drawWith(e); },
   untick: () => { ticked.clear(); setAddress('only', ''); state.showOnlyTicked(false); },
   engine: id => [...engines, ...planned].find(e => e.id === id),
-  open: e => openDetails(e, project.about(e.id), figuresOf(inTable, e), state.tested(e)),
+  open: e => openDetails(e, project.about(e.id), figuresOf(inTable, e), state.tested(e), timeline ? momentsOf(state, data) : []),
   report: e => reportOf(e, figuresOf(inTable, e), state.tested(e)),
   /** Whether the lists of the best and the ranking show each compiler only once. */
   onlyBest: () => layout.onlyBest,
