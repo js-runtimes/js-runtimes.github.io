@@ -5,6 +5,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { cpus, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import engines from '../bench/engines.mjs';
+import { makeGroup } from '../group.mjs';
 import { runsProgram } from './programs.mjs';
 
 // Only what never ends should meet these, so that a result says what an engine can do and not how fast it is.
@@ -18,20 +19,17 @@ if (spawnSync('cc', [ '-O2', '-o', peak, join(import.meta.dirname, '../bench/pea
 
 /** Under `timeout`, which also ends what the program has started. */
 const run = (command, seconds) => new Promise(done => {
-  const before = performance.now();
-  const child = spawn('timeout', [ '--kill-after=1', seconds, ...command ], { stdio: [ 'ignore', 'pipe', 'pipe' ] });
+  const group = makeGroup();
+  const child = spawn('timeout', [ '--kill-after=1', seconds, ...group.command, ...command ], { stdio: [ 'ignore', 'pipe', 'pipe' ] });
   let output = '', errors = '';
   child.stdout.on('data', data => { output += data; });
   child.stderr.on('data', data => { errors += data; });
-  child.on('close', (code, signal) => done({
-    code, signal, output, errors, timeout: code === 124 || code === 137 && performance.now() - before > seconds * 1000,
-    ended: code === 137, // by Linux, see memory-limit.sh
-  }));
+  child.on('close', (code, signal) => done({ code, signal, output, errors, timeout: code === 124 || code === 137, outOfMemory: group.end() }));
 });
 /** The line that says what went wrong, without the paths of this machine. */
-const reason = ({ timeout, ended, code, signal, output, errors }, seconds) => {
+const reason = ({ timeout, outOfMemory, code, signal, output, errors }, seconds) => {
+  if (outOfMemory) return 'needs too much memory';
   if (timeout) return `not done after ${seconds} seconds`;
-  if (ended) return 'needs more than 14 GB of memory';
   const lines = `${errors}\n${output}`.split('\n').map(line => line.trim()).filter(Boolean);
   const line = lines.find(x => /\w*Error: ./.test(x)) ?? lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1);
   return line?.replaceAll(/(\/[\w.@-]+)+\//g, '').slice(0, 200) || `ended with ${signal ?? `code ${code}`}`;

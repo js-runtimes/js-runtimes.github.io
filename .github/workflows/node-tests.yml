@@ -116,7 +116,7 @@ jobs:
           mkdir results
           tar -xzf prepared/test.tar.gz -C prepared
           node fork/bench/setup.mjs prepared results/versions.json ${{ matrix.engine }}
-          . fork/node/guard.sh
+          . fork/group.sh
           cd .test262-fyi
           if jq -e 'has("${{ startsWith(matrix.engine, 'js2') && 'js2' || matrix.engine }}")' ../results/versions.json; then node ../fork/node/check.mjs ../prepared ../results/results.json ${{ matrix.engine }}; fi
       - uses: actions/upload-artifact@v6

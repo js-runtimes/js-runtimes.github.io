@@ -109,7 +109,7 @@ jobs:
         run: |
           mkdir results
           node fork/bench/setup.mjs prepared results/versions.json ${{ matrix.engine }}
-          . fork/memory-limit.sh
+          . fork/group.sh
           cd .test262-fyi
           if [ "$(jq length ../results/versions.json)" -gt ${{ matrix.engine == 'v8' && '0' || '1' }} ]; then node ../fork/npm/check.mjs ../prepared ../results/results.json ${{ matrix.engine }}; fi
       - uses: actions/upload-artifact@v6

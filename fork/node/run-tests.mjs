@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { dirname, join } from 'node:path';
+import { makeGroup } from '../group.mjs';
 
 export const SUITES = [ 'parallel', 'es-module' ];
 
@@ -12,28 +13,10 @@ const MOST_PROCESSES = 1000, MOST_MEMORY = 5e9; // threads count as processes
 /** How much of the output is looked at. Some tests write without an end. */
 const ENOUGH = 100_000;
 
-// A compiled program that starts `process.execPath` again starts itself, and that without an end. So each command gets a
-// control group of Linux below this folder, which guard.sh makes. Without the folder nothing holds such programs back.
-const GROUPS = process.env.FYI_CGROUP;
-const makeGroup = (id, limits) => {
-  if (!GROUPS) return { command: [], end: () => false };
-  const group = join(GROUPS, id), write = (file, value) => writeFileSync(join(group, file), String(value));
-  mkdirSync(group);
-  for (const [ file, value ] of Object.entries(limits)) write(file, value);
-  return {
-    command: [ 'sh', '-c', 'echo $$ > "$0/cgroup.procs" && exec "$@"', group ],
-    /** Ends all that still runs in it, and says whether something was ended for want of memory. */
-    end: () => {
-      write('cgroup.kill', 1);
-      return /^oom_kill [1-9]/m.test(readFileSync(join(group, 'memory.events'), 'utf8'));
-    },
-  };
-};
-let started = 0;
 
 /** Runs a command under `timeout`. `worker` is a number that no other test has now, for its ports and folders. */
 const run = (command, seconds, folder, worker, limits = {}) => new Promise(done => {
-  const group = makeGroup(`${process.pid}-${started++}`, limits);
+  const group = makeGroup(limits);
   // the tests would otherwise read their own source for options, which a compiled program does not have
   const env = { ...process.env, NODE_SKIP_FLAG_CHECK: '1', NO_COLOR: '1', TEST_THREAD_ID: String(worker), TEST_SERIAL_ID: String(worker), NODE_TEST_DIR: join(folder, 'tmp') };
   const child = spawn('timeout', [ '--kill-after=1', seconds, ...group.command, ...command ], { cwd: folder, env, stdio: [ 'ignore', 'pipe', 'pipe' ] });
