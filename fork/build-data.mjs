@@ -7,7 +7,7 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import programEngines from './bench/engines.mjs';
-import testEdition from './test-editions.mjs';
+import testEdition, { dependsOnHost, featuresOf, PROPOSAL } from './test-editions.mjs';
 
 const [source, out, ...ownFolders] = process.argv.slice(2);
 if (!out) throw new Error('usage: build-data.mjs <official results> <output folder> [our results]');
@@ -90,7 +90,20 @@ const count = (area, edition, name, mask) => {
 };
 /** For tests.json: the letter of an edition, a for ES5 and z for proposals. */
 const letter = edition => (edition === 99 ? 'z' : String.fromCharCode(92 + edition));
-let ownCount = 0;
+/**
+ * Takes a test out of the counts of some results. test262 asks for a few tests only in hosts that can block their main
+ * thread, or only in those that can't. test262.fyi runs them everywhere, so no runtime could pass all of them.
+ */
+const leaveOut = (name, text, { index, meta }, passes) => {
+  const nodes = [index, index.files[name.split('/')[0]]];
+  // as in controller/generate.js, a test counts once for each of its features
+  for (const [feature, edition] of featuresOf(text)) nodes.push(meta.features[feature], meta.editions[edition === PROPOSAL ? 'undefined' : edition]);
+  for (const node of nodes) {
+    node.total--;
+    for (const e in node.engines) if (passes(e)) node.engines[e]--;
+  }
+};
+let ownCount = 0, leftOut = 0;
 const folders = [];
 let testCount = 0;
 const walk = path => {
@@ -99,21 +112,32 @@ const walk = path => {
   for (const [name, node] of Object.entries(read(`${path}.json`).files)) {
     if (!name.endsWith('.js')) { walk(name); continue; }
     if (node.total !== 1) throw new Error(`${name}: expected a single test, got ${node.total}`);
+    testCount++;
     let mask = ownMask(name);
     if (own && !isSet(mask, engines.length)) ownCount++;
+    const text = readFileSync(join('test262/test', name), 'utf8');
+    if (dependsOnHost(text)) {
+      leftOut++;
+      leaveOut(name, text, { index, meta }, e => node.engines[e]);
+      for (const run of runs) if (name in run.passes[run.engines[0]]) {
+        leaveOut(name, text, run, e => run.passes[e][name]);
+        run.run.files--;
+      }
+      continue;
+    }
     official.forEach((e, i) => { if (!node.engines[e]) mask += 2 ** i; });
-    const edition = testEdition(readFileSync(join('test262/test', name), 'utf8'));
+    const edition = testEdition(text);
     count(path.split('/')[0], editionName(edition), name, mask);
     letters += letter(edition);
     tests[name.slice(path.length + 1, -3)] = mask;
-    testCount++;
   }
   if (Object.keys(tests).length) folders.push([path, tests, letters]);
 };
 const areas = Object.keys(index.files);
+const officialTotal = index.total, ownTotal = own?.index.total;
 for (const area of areas) if (existsSync(join(source, `${area}.json`))) walk(area);
-if (testCount !== index.total) throw new Error(`found ${testCount} tests, index.json says ${index.total}`);
-if (own && ownCount !== own.index.total) throw new Error(`only ${ownCount} of our ${own.index.total} tests are in the official results`);
+if (testCount !== officialTotal) throw new Error(`found ${testCount} tests, index.json says ${officialTotal}`);
+if (own && ownCount !== ownTotal) throw new Error(`only ${ownCount} of our ${ownTotal} tests are in the official results`);
 
 // history.json: pass counts per engine and day. A day on which an engine passes almost nothing, or
 // far less than it did both before and after, is a run that broke, not a score. It becomes null.
@@ -167,4 +191,4 @@ const summary = {
 writeFileSync(join(out, 'summary.json'), JSON.stringify(summary));
 writeFileSync(join(out, 'history.json'), JSON.stringify(history));
 writeFileSync(join(out, 'tests.json'), '[\n' + folders.map(f => JSON.stringify(f)).join(',\n') + '\n]\n');
-console.log(`${testCount} tests in ${folders.length} folders, ${days.length} days, ${dropped} broken results left out, ${summary.features.length} features`);
+console.log(`${testCount} tests, ${leftOut} of them left out as they depend on the host, in ${folders.length} folders, ${days.length} days, ${dropped} broken results left out, ${summary.features.length} features`);

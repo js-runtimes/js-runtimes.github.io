@@ -19,10 +19,17 @@ const featuresIn = header => {
   return (inline?.split(',') ?? lines?.split('\n').map(line => line.replace(/^\s*-/, '')) ?? []).map(name => name.split('#')[0].trim()).filter(Boolean);
 };
 
+const headerOf = text => /\/\*---([\s\S]*?)---\*\//.exec(text)?.[1] ?? '';
+
+/** The features of a test, each with the edition under which test262.fyi counts it. */
+export const featuresOf = text => featuresIn(headerOf(text)).map(name => [name, editionOf.get(name) ?? PROPOSAL]);
+
+/** Whether test262 asks for a test only in some hosts: those whose main thread can wait for another one, or those where it can't. */
+export const dependsOnHost = text => /^flags:.*\bCanBlockIs(?:True|False)\b/m.test(headerOf(text));
+
 /** The number of the edition, such as 5 or 16 for ES2025, or 99 for a proposal. */
 export default text => {
-  const header = /\/\*---([\s\S]*?)---\*\//.exec(text)?.[1] ?? '';
-  const features = featuresIn(header);
-  if (features.length) return Math.max(...features.map(name => editionOf.get(name) ?? PROPOSAL));
-  return /^\s*es5id:/m.test(header) ? 5 : BEFORE_FEATURES;
+  const features = featuresOf(text);
+  if (features.length) return Math.max(...features.map(([, edition]) => edition));
+  return /^\s*es5id:/m.test(headerOf(text)) ? 5 : BEFORE_FEATURES;
 };

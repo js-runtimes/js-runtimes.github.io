@@ -18,6 +18,9 @@ None of this belongs in a proposal:
 
 - **Limits:** each step of a test may take 120 seconds and 3 GB, not 10 seconds and 1 GB (`fork/times.mjs`,
   `fork/memory.mjs`, one line in `util.js`). The page also says what would pass within the limits of test262.fyi.
+- **Tests that depend on the host** count for no runtime. test262 asks for nine tests only in hosts that can block their
+  main thread, or only in those that can't (`CanBlockIsTrue`, `CanBlockIsFalse`). test262.fyi runs all of them in every
+  engine, so none can pass them all. `fork/build-data.mjs` takes them out of the official results and ours alike.
 - **Times:** `engines/*/run.js` record how long compiling and running took. Porffor therefore compiles and runs in two
   steps, js2 reports both itself (`--times`; the rest is the start of its executable), and V8 compiles while it runs, so it has only one time.
 - **A full run of js2 keeps its compiler for the next test** (`--keep-warm`), which takes about a fifth less time. The
