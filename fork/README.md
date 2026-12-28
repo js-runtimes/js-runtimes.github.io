@@ -111,6 +111,24 @@ engine has a feature. One that starts with `// memory below 300 MB` shows by its
 Their names and texts are in `site/js/features.js`. The engines that say they take TypeScript also run programs that
 `fork/npm/typescript.mjs` makes of the TypeScript compiler's own tests, for the column TypeScript. To take a newer version of a package, change `fork/npm/package.json`.
 
+## Node's own tests
+
+`fork/node` runs tests of Node.js itself, `test/parallel` and `test/es-module` of version 24.24.0. `bundle.mjs` packs each into
+one file, as most compilers take only one, and takes every fifth. The rule for which of them count is the same for all: Node
+itself has to pass the file twice, started without options, because a test that asks for an option is about the program
+`node` or its internals. That leaves about 700 of 5,024 tests, among them those of `cluster`, `worker_threads`, the debugger
+and the REPL.
+
+- A test works if the program ends by itself with exit code 0 within 60 seconds. One that the runtime skips does not work.
+- One check of Node's is off for everyone: at its end, each test fails if there are global names that Node does not have.
+- Bun runs tests that use `node:test` with `bun test`, because it runs them no other way.
+- Programs in Wasmtime get the files, the network and the environment of the machine, as native programs have them.
+- JS² compiles Node's own JavaScript library, which its package brings along, with its own replacement for the parts in C++.
+
+The workflow `Node's own tests` runs each night the engines that changed. Its log has a line for every test with the reason why it does not work.
+
+    cd .test262-fyi && node ../fork/node/check.mjs <folder of bundle.mjs> results.json bun parallel/test-path-join.js
+
 ## Add or correct a runtime
 
 - **Something about a runtime is wrong:** change its text in `site/js/about.js` or its groups in `site/js/engines.js`.

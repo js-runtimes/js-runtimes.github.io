@@ -307,8 +307,8 @@ h3 { font-size: 22px; font-weight: 600 }
 .starred .star { display: inline-block; color: var(--soft); margin-left: 5px; vertical-align: -1px }
 .star { width: 14px; height: 14px; background: currentColor; clip-path: polygon(50% 3%, 62% 37%, 98% 38%, 69% 60%, 79% 95%, 50% 74%, 21% 95%, 31% 60%, 2% 38%, 38% 37%) }
 #about-list h3 { margin: 28px 0 12px }
-#packages .lead, #ranking .lead, #limits .lead { margin: -8px 0 16px }
-#packages-board { margin-bottom: 20px }
+#packages .lead, #node .lead, #ranking .lead, #limits .lead { margin: -8px 0 16px }
+#packages-board, #node-board { margin-bottom: 20px }
 #about-list h3:first-child { margin-top: 0 }
 .tags { display: flex; flex-wrap: wrap; gap: 4px 5px }
 .cards .by { margin-top: auto; color: var(--soft); font-size: 13px }

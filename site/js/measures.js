@@ -1,6 +1,7 @@
 // What the overview compares and the filter can ask for, each as a function of an engine: undefined if it was not measured.
 import { ranIn, sumOf } from './ui.js';
 import { takesTypeScript } from './engines.js';
+import { nodeShare } from './node.js';
 import { shippedBy, speedOf } from './results.js';
 
 /** Tests that belong to no edition of the language. */
@@ -11,7 +12,7 @@ export const SUPPORTED = 0.9;
 const ENOUGH = 20;
 
 /** `scope()` holds the counts of the tests that the page counts now. */
-export const measuresOf = ({ summary, programs, packages }, project, scope) => {
+export const measuresOf = ({ summary, programs, packages, node }, project, scope) => {
   const { speed } = speedOf(programs);
   const editions = Object.entries(Object.groupBy(summary.parts.filter(({ area }) => !inNoEdition(area)), x => x.edition)).filter(([name]) => name !== 'ESNext')
     .map(([name, parts]) => ({ name, year: name === 'ES5' ? 2009 : +name.slice(2), ...sumOf(parts) })).sort((a, b) => a.year - b.year);
@@ -30,6 +31,8 @@ export const measuresOf = ({ summary, programs, packages }, project, scope) => {
     edition: e => { const known = supports(e); return known && (known.edition?.year ?? 0); },
     /** Of the packages that the page tries, the share that works. */
     packages: e => (e.runsJavaScript && results(e) ? packages.packages.filter(({ name }) => results(e)[name]?.[0] === 'works').length / packages.packages.length : undefined),
+    /** Of the tests of Node.js that the page takes, the share that works. */
+    node: e => (e.runsJavaScript ? nodeShare(node)(e) : undefined),
     /** The names of the features that work, see features.js. */
     features: e => (e.runsJavaScript && results(e) ? Object.keys(results(e)).filter(name => name.startsWith('feature-') && results(e)[name][0] === 'works').map(name => name.slice('feature-'.length)) : undefined),
     /** Of the programs made of the TypeScript compiler's tests, the share that runs right. Nothing for what takes only JavaScript. */

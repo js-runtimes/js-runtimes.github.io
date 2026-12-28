@@ -48,7 +48,7 @@
 
   <div class="bar-top">
     <nav class="tabs" aria-label="Parts of the comparison">
-      <a href="#overview">Overview</a><a href="#compare">Compare</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a><a href="#how">How we measure</a>
+      <a href="#overview">Overview</a><a href="#compare">Compare</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#node" hidden>Node.js</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a><a href="#how">How we measure</a>
     </nav>
   </div>
 
@@ -104,6 +104,14 @@
     <ul class="notes" id="ranking-notes"></ul>
   </section>
 
+  <section id="node" hidden>
+    <div class="head"><h2>Node.js compatibility</h2><p id="node-note"></p></div>
+    <p class="lead">How many of the tests that Node.js has for itself work with each runtime.</p>
+    <ol class="board" id="node-board"></ol>
+    <div class="scroll panel"><table class="matrix" id="node-table"></table></div>
+    <p class="note">Every runtime gets the same files. They need modules of Node.js such as <code>fs</code> and <code>http</code>, and almost all need <code>assert</code>, so a runtime without them gets 0%: many don’t aim at Node.js at all.</p>
+  </section>
+
   <section id="features" hidden>
     <div class="head"><h2>Features</h2><p id="features-note"></p></div>
     <p class="lead">What a program can count on, and what it has to do without.</p>
@@ -132,6 +140,7 @@
       <dt>Speed</dt><dd>Eight programs of Octane with the same work for everyone, on the same machine as V8, up to five times, of which the median counts. JIT compilers get no warm-up before the clock starts. What an ahead-of-time compiler takes to build is shown apart and does not count as speed. <a href="https://github.com/js-runtimes/js-runtimes.github.io/blob/fork-pages/fork/README.md#real-programs">More about the programs</a></dd>
       <dt>Size</dt><dd>A finished program of one line and the runtime that it needs, as the files are on the disk: not compressed, and stripped only where the tool does that. For WebAssembly the host is not counted.</dd>
       <dt>TypeScript</dt><dd>There is no official score. The tests of the TypeScript compiler check what it reports, not what a program does. So we take those of its tests that are whole programs in TypeScript without a type error, print the values that they leave behind, and compare them with what Node.js prints after the TypeScript compiler has turned the program into JavaScript. Until a runtime has been measured, the column says what its project says. <a href="https://github.com/js-runtimes/js-runtimes.github.io/blob/fork-pages/fork/npm/typescript.mjs">How the programs are made</a></dd>
+      <dt>Node.js</dt><dd>Node.js has about 5,000 tests of its own. Those count that Node.js itself passes when each is packed into one file and started without options, and of these we take every fifth, the same for every runtime. A test works if the program ends without an error. One that a runtime skips does not work. Programs in WebAssembly run in Wasmtime here and may use files and the network. JS² brings Node.js’s own JavaScript library, on top of its own replacement for the parts in C++. <a href="https://github.com/js-runtimes/js-runtimes.github.io/blob/fork-pages/fork/README.md#nodes-own-tests">More about these tests</a></dd>
       <dt>npm packages</dt><dd>A short program for each of 50 much used packages must print the same as with Node.js. <a href="https://github.com/js-runtimes/js-runtimes.github.io/blob/fork-pages/fork/README.md#npm-packages">More about the packages</a></dd>
     </dl>
     <div class="head sub"><h3>Help us get it right</h3></div>

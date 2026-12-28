@@ -6,7 +6,7 @@ import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 
 /** The columns that are there even if the window is too narrow for more, the width of the names, at least and at best, and the edge of the window. */
-const FIRST = ['typescript', 'conformance', 'packages', 'speed', 'size', 'stars'];
+const FIRST = ['typescript', 'conformance', 'node', 'packages', 'speed', 'size', 'stars'];
 
 const NAMES = [410, 430], EDGE = 24;
 

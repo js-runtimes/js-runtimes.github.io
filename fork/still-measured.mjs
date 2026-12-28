@@ -10,3 +10,4 @@ const change = (name, edit) => {
 };
 change('packages.json', all => ({ ...all, engines: measured(all.engines) }));
 change('programs.json', all => ({ ...all, programs: all.programs.map(program => ({ ...program, engines: measured(program.engines) })) }));
+change('node.json', all => ({ ...all, engines: measured(all.engines) }));

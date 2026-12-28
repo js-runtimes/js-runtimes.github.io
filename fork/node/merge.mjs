@@ -1,0 +1,34 @@
+// Joins new results with the newest ones of the engines that did not change:
+//   node fork/node/merge.mjs <folder with tests.json and plan.json> <folder with the results> <node.json> <address of the run>
+// node.json is read, if it is there, and written: of each area how many tests work, and were run, with each engine. The log
+// of the run says why the others don't work.
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { installedAs } from '../bench/engines.mjs';
+
+const [ prepared, checked, file, runUrl ] = process.argv.slice(2);
+const json = path => JSON.parse(readFileSync(path, 'utf8'));
+const plan = json(join(prepared, 'plan.json')), { tests, ...about } = json(join(prepared, 'tests.json')), measuredAt = Date.now();
+
+/** Names of tests begin with what they are about, as in parallel/test-http-agent.js. */
+const areaOf = test => /\/test-([a-z0-9]+)/i.exec(test)[1].replace(/^stream2$|^stream3$/, 'stream').replace(/^whatwg$/, 'web').replace(/^webstreams$|^webcrypto$/, 'web');
+/** { "<area>": [ works, tried ] } */
+const areasOf = results => {
+  const areas = {};
+  for (const [ test, [ status ] ] of results) {
+    const counts = areas[areaOf(test)] ??= [ 0, 0 ];
+    counts[0] += status === 'works';
+    counts[1]++;
+  }
+  return areas;
+};
+
+const engines = existsSync(file) ? json(file).engines : {};
+// the action that downloads the results of a single engine gives them no folder of their own
+const folders = existsSync(join(checked, 'versions.json')) ? [ [ Object.keys(plan)[0], checked ] ] : readdirSync(checked).map(folder => [ folder.replace('checked-', ''), join(checked, folder) ]);
+for (const [ name, folder ] of folders) {
+  if (!existsSync(join(folder, 'results.json'))) continue; // the engine can't be installed now, its older results stay
+  const results = Object.entries(json(join(folder, 'results.json')));
+  engines[name] = { version: json(join(folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt, runUrl, areas: areasOf(results) };
+}
+writeFileSync(file, JSON.stringify({ ...about, areas: areasOf(tests.map(test => [ test, [ 'works' ] ])), generatedAt: measuredAt, engines }));
