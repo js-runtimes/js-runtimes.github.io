@@ -75,10 +75,10 @@
         <div class="setting"><div class="axes"><label>Upwards <select id="dots-y"></select></label><label>To the right <select id="dots-x"></select></label><label id="dots-deep">To the back <select id="dots-z"></select></label></div>
         <div class="kinds"><span id="dots-kinds"></span></div>
         <label class="check" title="Shows each compiler once, with the target that is better by more of the chosen measures, and if that is a draw, by the one upwards"><input type="checkbox" id="dots-best"> Best target per compiler</label>
-        <div class="kinds"><button type="button" class="line" id="dots-turn"></button><button type="button" class="line" id="dots-flat"></button></div></div>
+        <div class="kinds"><button type="button" class="line" id="dots-turn"></button><button type="button" class="line" id="dots-flat"></button><button type="button" class="line" id="dots-close"></button></div></div>
         <svg id="dots" role="group" aria-label="The runtimes by the chosen measures"></svg>
         <div class="note" id="dots-note"></div>
-        <figcaption class="note"><p>Further along each axis is better. <span id="dots-hint">Drag to turn it.</span> Click up to three, here or in the table, to mark them and <a href="#compare">compare them</a>.</p><p id="dots-partial" hidden><i class="key hollow"></i> A ring instead of a dot: its speed is from fewer programs than the others’ or from its own version of them, or its size is that of the source alone.</p></figcaption>
+        <figcaption class="note"><p>Further along each axis is better. <span id="dots-hint">Drag to turn it.</span> Click up to three, here or in the table, to mark them and <a href="#compare">compare them</a>.</p><p id="dots-outside" hidden></p><p id="dots-partial" hidden><i class="key hollow"></i> A ring instead of a dot: its speed is from fewer programs than the others’ or from its own version of them, or its size is that of the source alone.</p></figcaption>
       </figure>
     </div>
     <div class="columns"><h3>All runtimes</h3><span id="ticked" role="status" hidden></span><button type="button" class="line" id="more-columns"></button><details><summary>Choose columns</summary><div id="columns"></div></details></div>

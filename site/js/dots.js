@@ -32,6 +32,13 @@ const axisOf = ({ scale, more, ...column }, values) => {
   return { name: nameWithRuns(column), short: column.name, place, ticks: ticks.map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
 };
 
+/** The points in the first quarter of every axis that is crowded there. */
+const crowdedCorner = (points, used) => used.reduce((left, { scale }, i) => {
+  if (!scale.crowded) return left;
+  const { low, high } = rangeAround(points.map(({ values }) => values[i]));
+  return left.filter(({ values }) => values[i] <= low + (high - low) / 4);
+}, points);
+
 /** V8 is no competitor here, so it has none of the colours of the kinds. */
 const REFERENCE_COLOUR = 'var(--ink)';
 const colourOf = e => (e.id === REFERENCE ? REFERENCE_COLOUR : KINDS[kindOf(e)][1]);
@@ -40,7 +47,7 @@ export const dots = (state, columns) => {
   const measures = Object.keys(columns).filter(id => columns[id].scale), asked = new URLSearchParams(location.search);
   const axis = (name, first) => (measures.includes(asked.get(name)) ? asked.get(name) : measures.includes(first) ? first : measures[0]);
   const axes = { x: axis('x', 'speed'), y: axis('y', 'conformance'), z: axis('z', 'size') };
-  let flat = asked.get('chart') === 'flat', onlyBest = asked.get('dots') === 'best';
+  let flat = asked.get('chart') === 'flat', onlyBest = asked.get('dots') === 'best', closeUp = asked.get('range') === 'close';
   const turns = on => { $('dots-turn').textContent = on ? 'Stop' : 'Turn'; $('dots-turn').onclick = () => { turns(!on); solid.run(!on); }; };
   const solid = space($('dots'), () => { turns(false); solid.run(false); });
 
@@ -76,8 +83,13 @@ export const dots = (state, columns) => {
     // the target that is better by more of the measures, and if that is a draw, by the one upwards
     const lead = (a, b, i) => Math.sign(a.values[i] - b.values[i]) * (used[i].more ? 1 : -1);
     const beats = (a, b) => (used.reduce((sum, _, i) => sum + lead(a, b, i), 0) || lead(a, b, 1)) > 0;
-    const shown = onlyBest ? onePerCompiler(complete, beats) : complete;
-    const isShown = e => onlyBest && shown.some(other => projectOf(other.e.id) === projectOf(e.id));
+    const all = onlyBest ? onePerCompiler(complete, beats) : complete;
+    const corner = crowdedCorner(all, used), hasCorner = corner.length > 1 && corner.length < all.length, shown = closeUp && hasCorner ? corner : all;
+    $('dots-close').hidden = !hasCorner;
+    $('dots-close').textContent = closeUp ? 'Full range' : 'Close-up';
+    $('dots-outside').hidden = shown === all;
+    $('dots-outside').textContent = `Close-up of the crowded corner, with ${shown.length} of ${all.length} runtimes.`;
+    const isShown = e => onlyBest && all.some(other => projectOf(other.e.id) === projectOf(e.id));
     const left = incomplete.filter(({ e }) => !isShown(e));
     const size = height => { $('dots').setAttribute('viewBox', `0 0 ${width} ${height}`); $('dots').style.height = `${height}px`; };
     size(HEIGHT);
@@ -111,6 +123,7 @@ export const dots = (state, columns) => {
   $('dots-best').checked = onlyBest;
   $('dots-best').onchange = ({ target }) => { onlyBest = target.checked; setAddress('dots', onlyBest && 'best'); draw(); };
   $('dots-flat').onclick = () => { flat = !flat; setAddress('chart', flat && 'flat'); draw(); start(); };
+  $('dots-close').onclick = () => { closeUp = !closeUp; setAddress('range', closeUp && 'close'); draw(); };
   start();
   new ResizeObserver(draw).observe($('dots').parentElement);
   return draw;

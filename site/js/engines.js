@@ -104,8 +104,8 @@ const groups = {
   chamois: withEngine(compiler(['js', 'ts'], ['native', 'c'])),
   javy: { ...interpreter, output: ['wasm'], wasm: ['linear', 'simd'] },
   njs: { ...interpreter, accepts: ['js-subset'] },
-  v8: jit, node: { ...jit, accepts: ['js', 'ts-subset'] }, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
-  boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
+  v8: jit, node: { ...jit, accepts: ['js', 'ts-subset'] }, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, libjs: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
+  boa: interpreter, kiesel: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
   ...Object.fromEntries(Object.entries(unscored).map(([id, { runs = ['aot'], accepts, output, wasm }]) => [id, { runs, accepts: [accepts].flat(), output, wasm }])),
 };
 
