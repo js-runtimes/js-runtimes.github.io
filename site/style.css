@@ -445,6 +445,7 @@ p.lead + .headed { margin-top: 16px }
 .name { padding: 0; color: inherit; font: inherit; text-align: left }
 #overview-table .tested { font: 11px/17px var(--mono); white-space: nowrap }
 #overview-table td.unknown { font-size: 12px }
+#overview-table .waits::before { content: ""; display: inline-block; width: 14px; height: 14px; margin-right: 5px; vertical-align: -2px; background: currentColor; mask: url(logos/stopwatch.svg) center / contain no-repeat }
 .language { display: block; flex: none; width: 21px; aspect-ratio: 1; background: var(--faint); mask: center / contain no-repeat }
 .javascript { mask-image: url(logos/javascript.svg) }
 .typescript { mask-image: url(logos/typescript.svg) }

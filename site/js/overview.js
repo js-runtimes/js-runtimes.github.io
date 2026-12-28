@@ -82,7 +82,7 @@ export const overview = (state, columns) => {
           const x = column.value(e);
           if (x === undefined) {
             const waits = state.isMeasured(e) && !column.tried(e);
-            return el('td', { class: 'unknown', title: waits ? 'The first measurement is under way' : e.reason ?? 'No number', text: column.none?.(e) ?? (column.note?.(e) || (waits ? 'measuring' : '–')) });
+            return el('td', { class: waits ? 'unknown waits' : 'unknown', title: waits ? 'The first measurement is under way' : e.reason ?? 'No number', text: column.none?.(e) ?? (column.note?.(e) || (waits ? 'measuring' : '–')) });
           }
           if (column.show) return el('td', {}, ...column.show(e));
           if (column.plain) return el('td', { title: column.about(e) }, column.text(x, e), ...(column.note(e) ? [el('small', { text: column.note(e) })] : []));
