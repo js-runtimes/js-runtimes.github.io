@@ -1,5 +1,5 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
-import { $, el, hideTip, search, showTip, setAddress, svg } from './ui.js';
+import { $, el, hideTip, REFERENCE, search, showTip, setAddress, svg } from './ui.js';
 import { anyValue, fairValue, nameWithRuns } from './columns.js';
 import { KINDS, byName, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
@@ -23,6 +23,10 @@ const axisOf = ({ scale, more, ...column }, values) => {
   return { name: nameWithRuns(column), short: column.name, place, ticks: scale.ticks.filter(x => x > 0 || !scale.log).map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
 };
 
+/** V8 is no competitor here, so it has none of the colours of the kinds. */
+const REFERENCE_COLOUR = 'var(--ink)';
+const colourOf = e => (e.id === REFERENCE ? REFERENCE_COLOUR : KINDS[kindOf(e)][1]);
+
 export const dots = (state, columns) => {
   const measures = Object.keys(columns).filter(id => columns[id].scale), asked = new URLSearchParams(location.search);
   const axis = (name, first) => (measures.includes(asked.get(name)) ? asked.get(name) : measures.includes(first) ? first : measures[0]);
@@ -38,7 +42,7 @@ export const dots = (state, columns) => {
   const dotOf = (e, used, on) => {
     const texts = [...new Set(used)].map(column => { const text = column.text(column.value(e), e); return `${column.name}: ${[text.textContent ?? text, column.note?.(e)].filter(Boolean).join(', ')}`; });
     const pick = () => { hideTip(); state.pick(e.id); };
-    const dot = svg('g', { class: `dot${on ? ' on' : ''}${isPartial(e, used) ? ' partial' : ''}${search.misses(e) ? ' faded' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts.join('. ')}`, style: `--c: ${KINDS[kindOf(e)][1]}` });
+    const dot = svg('g', { class: `dot${on ? ' on' : ''}${isPartial(e, used) ? ' partial' : ''}${search.misses(e) ? ' faded' : ''}${e.id === REFERENCE ? ' reference' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts.join('. ')}`, style: `--c: ${colourOf(e)}` });
     dot.addEventListener('pointermove', event => showTip(event, el('strong', { text: e.name }), ...texts.map(text => el('p', { text }))));
     dot.addEventListener('pointerleave', hideTip);
     dot.addEventListener('click', pick);
@@ -73,14 +77,14 @@ export const dots = (state, columns) => {
     $('dots').classList.toggle('some', shown.some(({ e }) => picked.includes(e.id)));
     const focused = $('dots').contains(document.activeElement) && document.activeElement.dataset.dot;
     const scales = used.map((column, i) => axisOf(column, shown.map(({ values }) => values[i])));
-    const points = shown.map(({ e, values }) => { const on = picked.includes(e.id); return { e, on, at: values.map((x, i) => scales[i].place(x)), dot: dotOf(e, used, on), partial: isPartial(e, used), colour: KINDS[kindOf(e)][1] }; });
+    const points = shown.map(({ e, values }) => { const on = picked.includes(e.id); return { e, on, at: values.map((x, i) => scales[i].place(x)), dot: dotOf(e, used, on), partial: isPartial(e, used), colour: colourOf(e), label: e.id === REFERENCE ? `${e.name}, reference` : e.name, ring: e.id === REFERENCE ? 6 : 0 }; });
     if (flat) drawFlat($('dots'), points, scales, width, HEIGHT);
-    else size(solid.draw(points, scales, Object.values(KINDS).map(([, colour]) => colour), width));
+    else size(solid.draw(points, scales, [...new Set(points.map(({ colour }) => colour))], width));
     // the dots are new ones, so the keyboard goes on where it was
     if (focused) points.find(({ e }) => e.id === focused)?.dot.focus({ preventScroll: true });
   };
 
-  $('dots-kinds').replaceChildren(...Object.values(KINDS).map(([name, colour]) => el('span', {}, el('i', { class: 'key', colour }), name)));
+  $('dots-kinds').replaceChildren(...Object.values(KINDS).map(([name, colour]) => el('span', {}, el('i', { class: 'key', colour }), name)), el('span', {}, el('i', { class: 'key reference', colour: REFERENCE_COLOUR }), 'V8, the reference'));
   for (const id of ['x', 'y', 'z']) {
     $(`dots-${id}`).replaceChildren(...measures.map(value => el('option', { value, text: nameWithRuns(columns[value]) })));
     $(`dots-${id}`).value = axes[id];

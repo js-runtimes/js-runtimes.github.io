@@ -232,6 +232,11 @@ figure .axis { fill: var(--ink); font-weight: 500 }
 #dots .dot { cursor: pointer; outline: 0 }
 #dots .dot circle.seen { fill: var(--c); stroke: var(--panel); stroke-width: 1.5 }
 #dots .faded { opacity: .15 !important }
+/* The reference is no competitor: neutral instead of a colour, and with a ring, so that it stands out without colours too */
+#dots .ring { display: none }
+#dots .reference .ring { display: inline; fill: none; stroke: var(--ink); stroke-width: 2 }
+#dots .reference text { fill: var(--ink); font-weight: 600 }
+.key.reference { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3.5px var(--c); margin-inline: 3px 10px }
 #dots .dot.partial circle.seen { fill: var(--panel); stroke: var(--c); stroke-width: 3 }
 #dots .dot.on circle.seen { stroke: var(--ink); stroke-width: 2.5 }
 #dots .dot:is(:hover, :focus-visible) circle.seen { stroke: var(--ink) }
