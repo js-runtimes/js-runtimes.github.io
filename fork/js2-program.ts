@@ -48,6 +48,8 @@ async function compileTest({ source, module }: Task): Promise<Uint8Array> {
     inferModuleStrictArguments: module,
     scriptGoal: !module,
     importableModules: importable,
+    // as js2's own command line does: the program names the error that ends it, which test262 asks for
+    exceptionKindExport: true,
   };
   const result = await (linksModules
     ? compileMulti(linked, entry, options)
