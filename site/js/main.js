@@ -25,6 +25,7 @@ import { drawChoices } from './benchmarks.js';
 import { isPorted } from './results.js';
 import { tops } from './tops.js';
 import { dots } from './dots.js';
+import { focusing } from './focus.js';
 import { sides } from './sides.js';
 import { editions, testFeatures } from './coverage.js';
 import { onePerCompiler } from './variants.js';
@@ -64,7 +65,7 @@ let scope = scopeNow();
 const measures = measuresOf(data, id => project.about(id), () => scope);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { draw: drawFilters, shows, side, showSide } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
+const { draw: drawFilters, shows, side, showSide, turnTo } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
 
 /** Whether an engine is on a side. Programs in WebAssembly and native ones can't be compared, so the lists, the chart and the ranking show one of the two. */
 const isOn = (e, which) => e.id === REFERENCE || isWasm(e) === (which === 'wasm');
@@ -151,6 +152,8 @@ const hasHistory = history.days.length > 1;
 for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, node: tested, wasi, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
 const columns = columnsBy(state, data);
+state.focus = focusing({ engine: state.engine, columns, hosts, side: { now: sideNow, show: turnTo }, changed: () => { drawFilters(); moving(drawAll); } });
+if (measured) state.focus.start(asked.get('focus'));
 const sections = [overview(state, columns), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns, data), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(wasi ? [wasiTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => {
   $('conformance-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;

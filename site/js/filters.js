@@ -107,8 +107,9 @@ export const filters = (engines, measures, project, onchange) => {
   };
   /** Takes back all filters, for these answers. */
   const startWith = answers => { for (const id in given) delete given[id]; Object.assign(given, structuredClone(answers)); hidden.clear(); quick.off.clear(); quick.needed.clear(); $('find').value = ''; changed(); };
-  /** Shows this side, and takes back what rules it out. */
-  const showSide = which => { side = which; if (sideOf(given) !== which) delete given.target; quick.off.delete(`target-${which}`); changed(); };
+  /** Turns to this side, and takes back what rules it out. */
+  const turnTo = which => { side = which; if (sideOf(given) !== which) delete given.target; quick.off.delete(`target-${which}`); };
+  const showSide = which => { turnTo(which); changed(); };
   $('reset').onclick = () => startWith({});
   $('find').oninput = changed;
   document.addEventListener('tag', ({ detail }) => {
@@ -125,5 +126,5 @@ export const filters = (engines, measures, project, onchange) => {
   if (questions.some(({ id, more }) => more && given[id])) $('questions-more').parentElement.open = true;
   tidy();
   draw();
-  return { draw, showSide, side: () => sideOf(given), shows: engine => !hidden.has(engine.id) && keeps(engine) && suits(engine, given) };
+  return { draw, showSide, turnTo, side: () => sideOf(given), shows: engine => !hidden.has(engine.id) && keeps(engine) && suits(engine, given) };
 };

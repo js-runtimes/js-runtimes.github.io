@@ -1,6 +1,7 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
 import { $, el, REFERENCE, search, segmented, setAddress, svg } from './ui.js';
 import { anyValue, fairValue, nameWithRuns } from './columns.js';
+import { relationsOf } from './focus.js';
 import { KINDS, byName, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
 import { space } from './space.js';
@@ -19,8 +20,8 @@ const rangeAround = (values, limit = Infinity) => {
   return { low: from * step, high: to * step, ticks: Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step) };
 };
 
-/** From a value to a place between 0 and 1, where 1 is best. `scale` says from which value to which, see columns.js. */
-const axisOf = ({ scale, more, ...column }, values, isLinear) => {
+/** From a value to a place between 0 and 1, where 1 is best. `scale` says from which value to which, see columns.js. The value of `middle`, if there is one, is in the middle. */
+const axisOf = ({ scale, more, ...column }, values, isLinear, middle) => {
   const isLog = scale.log && !isLinear, f = isLog ? Math.log10 : Number;
   let { low, high, ticks } = scale.whole ? { low: 0, high: 1, ticks: scale.ticks } : rangeAround(values, scale.limit);
   if (isLog) {
@@ -28,6 +29,11 @@ const axisOf = ({ scale, more, ...column }, values, isLinear) => {
     if (within.length > 1) ({ ticks } = scale); // else the values are so close that the ticks of a linear axis fit
     low = f(least) - room;
     high = f(most) + room;
+  }
+  if (middle !== undefined) {
+    const most = Math.max(...values.map(x => Math.abs(f(x) - f(middle)))) * 1.08 || .1;
+    if (!isLog) ({ ticks } = rangeAround(values, scale.limit ?? (scale.whole ? 1 : undefined)));
+    [low, high] = [f(middle) - most, f(middle) + most];
   }
   const place = x => { const at = (f(x) - low) / (high - low); return more ? at : 1 - at; };
   return { name: nameWithRuns(column), short: column.name, place, ticks: ticks.map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
@@ -58,16 +64,16 @@ export const dots = (state, columns, data) => {
     return [nameWithRuns(column), [text?.textContent ?? text ?? (column.ofJavaScript && !e.runsJavaScript ? 'not JavaScript' : note ? undefined : 'no figure'), note].filter(Boolean).join(', ')];
   });
   /** The runtime on the card, and what the measures say about it now. It stays until the next one, so that one can get to its buttons. */
-  let onCard;
+  let onCard, around;
   const drawCard = (e = onCard?.e, texts = onCard?.texts) => {
     onCard = e && { e, texts };
     if (!e) return drawSummary();
-    const isPicked = state.picked().includes(e.id);
-    drawSummary(e, texts(), { actions: [[isPicked ? 'No longer compare' : 'Compare', () => state.pick(e.id)], ['All about it', () => state.open(e)]] });
+    const isPicked = state.picked().includes(e.id), relations = around?.id === e.id ? [el('dl', { class: 'around' }, ...around.texts.flatMap(([name, text]) => [el('dt', { text: name }), el('dd', { text })]))] : [];
+    drawSummary(e, texts(), { below: relations, actions: [state.focus.now()?.e.id === e.id ? ['Leave the focus', () => state.focus.on()] : ['Focus on it', () => state.focus.on(e.id)], [isPicked ? 'No longer compare' : 'Compare', () => state.pick(e.id)], ['All about it', () => state.open(e)]] });
   };
   const dotOf = (e, on, partial, texts) => {
     const pick = () => { drawCard(e, texts); state.pick(e.id); }, show = () => { if (onCard?.e.id !== e.id) drawCard(e, texts); };
-    const dot = svg('g', { class: `dot${on ? ' on' : ''}${partial ? ' partial' : ''}${search.misses(e) ? ' faded' : ''}${e.id === REFERENCE ? ' reference' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts().map(([name, text]) => `${name}: ${text}`).join('. ')}`, style: `--c: ${colourOf(e)}` });
+    const dot = svg('g', { class: `dot${on ? ' on' : ''}${partial ? ' partial' : ''}${search.misses(e) ? ' faded' : ''}${e.id === REFERENCE ? ' reference' : ''}${state.focus.now()?.e.id === e.id ? ' centre' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts().map(([name, text]) => `${name}: ${text}`).join('. ')}`, style: `--c: ${colourOf(e)}` });
     dot.addEventListener('pointerenter', show);
     dot.addEventListener('focus', show);
     dot.addEventListener('click', pick);
@@ -84,13 +90,13 @@ export const dots = (state, columns, data) => {
   };
   const size = (width, height) => { $('dots').setAttribute('viewBox', `0 0 ${width} ${height}`); $('dots').style.height = `${height}px`; };
   /** What the chart draws of a runtime, whose place is `at`. */
-  const pointOf = (e, at, partial, texts) => { const on = state.picked().includes(e.id); return { e, on, at, dot: dotOf(e, on, partial, texts), texts, partial, colour: colourOf(e), label: e.id === REFERENCE ? `${e.name}, reference` : e.name, ring: e.id === REFERENCE ? 6 : 0 }; };
-  const drawPoints = (points, scales, width) => {
+  const pointOf = (e, at, partial, texts) => { const on = state.picked().includes(e.id), isCentre = state.focus.now()?.e.id === e.id; return { e, on, at, dot: dotOf(e, on, partial, texts), texts, partial, colour: colourOf(e), label: e.id === REFERENCE ? `${e.name}, reference` : e.name, ring: e.id === REFERENCE || isCentre ? 6 : 0 }; };
+  const drawPoints = (points, scales, width, isFlat = flat) => {
     $('dots').classList.toggle('some', points.some(({ on }) => on));
     // the card tells what the chart shows now
-    const id = onCard?.e.id ?? state.picked().at(-1), point = points.find(({ e }) => e.id === id);
+    const id = around?.id ?? onCard?.e.id ?? state.picked().at(-1), point = points.find(({ e }) => e.id === id);
     if (point) drawCard(point.e, point.texts); else drawCard();
-    if (flat) drawFlat($('dots'), points, scales, width, HEIGHT);
+    if (isFlat) drawFlat($('dots'), points, scales, width, HEIGHT);
     else size(width, solid.draw(points, scales, [...new Set(points.map(({ colour }) => colour))], width));
   };
   const usedIn = of => ['x', 'y', ...(flat ? [] : ['z'])].map(id => of[axes[id]]);
@@ -143,37 +149,71 @@ export const dots = (state, columns, data) => {
     glide = t => { move(t); if (flat) { for (const { dot } of points) dot.replaceChildren(); drawFlat($('dots'), points, scales, width, HEIGHT); } else solid.move(points); };
   };
 
+  const drawFocus = () => {
+    const known = new Set([...state.engines.filter(e => !e.experimental), ...state.listed()]);
+    $('dots-focus').replaceChildren(el('option', { value: '', text: 'none' }), ...[...known].sort(byName).map(e => el('option', { value: e.id, text: e.name })));
+    $('dots-focus').value = state.focus.now()?.e.id ?? '';
+    $('focus-note').textContent = '';
+  };
+  $('dots-focus').onchange = ({ target }) => state.focus.on(target.value);
+  /** With the runtime `own` in the middle: the ones that are `near` enough for the chart, which are V8 and by each measure nine in ten of the others, and the axes. */
+  const centred = (own, shown, used) => {
+    const far = used.map((column, i) => {
+      const f = column.scale.log && !isLinear ? Math.log : Number, by = ({ values }) => Math.abs(f(values[i]) - f(own.values[i])), all = shown.map(by).sort((a, b) => a - b), v8 = shown.find(({ e }) => e.id === REFERENCE);
+      return { by, most: Math.max(all[Math.ceil(all.length * .9) - 1], v8 ? by(v8) : 0) };
+    });
+    const near = shown.filter(x => far.every(({ by, most }) => by(x) <= most)), scales = used.map((column, i) => axisOf(column, near.map(({ values }) => values[i]), isLinear, own.values[i]));
+    const places = shown.map(({ e, values }) => ({ e, values, place: values.map((x, i) => scales[i].place(x)) }));
+    around = { id: own.e.id, texts: relationsOf(places.find(({ e }) => e === own.e), places.filter(({ e }) => e !== own.e), used.map(column => [Object.keys(columns).find(id => columns[id] === column), column])) };
+    return { near, scales };
+  };
+  /** What the focus changed on the page, and what is missing in the chart. */
+  const tellFocus = ({ e, changes }, lacking, own, beyond) => {
+    const list = names => new Intl.ListFormat('en').format(names);
+    $('focus-note').textContent = [
+      changes.length && `To show ${e.name}, the page now uses ${list(changes)}.`,
+      lacking.length && `${e.name} has no figure for ${list(lacking.map(({ name }) => name))}, so ${own ? 'the chart shows only what it has' : 'it has no place in the chart'}.`,
+      beyond.length && `Too far away for the chart: ${beyond.map(x => x.e.name).join(', ')}.`].filter(Boolean).join(' ');
+  };
   const draw = () => {
     drawMenus();
+    drawFocus();
     const width = $('dots').clientWidth;
     if (!width) return; // another part of the page is open
     for (const id of ['dots-deep', 'dots-turn', 'dots-hint']) $(id).hidden = flat;
     $('dots-flat').textContent = flat ? '3D' : 'Flat';
     size(width, HEIGHT);
     player.refresh();
+    around = undefined;
     if (player.show()) return drawStage();
-    const used = usedIn(columns), picked = state.picked();
-    const known = candidates().map(e => ({ e, values: used.map(column => anyValue(column, e)) }));
+    const focus = state.focus.now(), all = usedIn(columns), has = column => anyValue(column, focus.e) !== undefined;
+    // a runtime without one of the figures has a place among those that it has, if these are two
+    const isCentred = !!focus && all.filter(has).length > 1, used = isCentred ? all.filter(has) : all, isFlat = flat || used.length < 3, picked = state.picked();
+    const known = [...new Set([...candidates(), ...(focus ? [focus.e] : [])])].map(e => ({ e, values: used.map(column => anyValue(column, e)) }));
     const { true: complete = [], false: incomplete = [] } = Object.groupBy(known, ({ values }) => !values.includes(undefined));
     const limits = limitsIn(columns), within = complete.filter(({ e }) => keeps(e, limits)), untold = complete.filter(({ e }) => keeps(e, limits) === undefined).length;
     $('dots-outside').textContent = limits.length ? `${complete.length - within.length} of ${complete.length} runtimes are hidden${untold ? `, ${untold} of them because we have no number to tell` : ''}.` : '';
-    const shown = onlyBest ? onePerCompiler(within, beatsBy(used)) : within;
+    const best = onlyBest ? onePerCompiler(within, beatsBy(used)) : within, own = isCentred ? complete.find(({ e }) => e.id === focus.e.id) : undefined;
+    const shown = own && !best.includes(own) ? [...best, own] : best;
     const isShown = e => onlyBest && shown.some(other => projectOf(other.e.id) === projectOf(e.id));
     const left = incomplete.filter(({ e }) => !isShown(e));
     $('dots-partial').hidden = !shown.some(({ e }) => isPartial(e, used));
     // every runtime that has no place in the chart, by what it lacks
     /** Why, if it was tried, such as programs that fail. */
-    const reasonOf = e => { const notes = [...new Set(used.filter(column => anyValue(column, e) === undefined && column.scale).flatMap(column => column.note?.(e)?.split(', ') ?? []))]; return notes.length ? ` (${notes.join(', ')})` : ''; };
+    const reasonOf = e => { const notes = [...new Set(used.filter(column => anyValue(column, e) === undefined && column.scale).flatMap(column => column.note?.(e)?.split(', ') ?? []).filter(Boolean))]; return notes.length ? ` (${notes.join(', ')})` : ''; };
     const lacks = ({ values }) => [...new Set(used.filter((_, i) => values[i] === undefined).map(({ name }) => name))].join(', ');
     $('dots-note').replaceChildren(...(left.length ? [el('p', { text: `${left.length} runtimes have no place in it, because a number is missing:` }), el('ul', {}, ...[...Map.groupBy(left, lacks)].sort(([, a], [, b]) => a.length - b.length)
       .map(([names, some]) => el('li', {}, el('b', { text: `Without ${names}: ` }), ...some.map(({ e }) => e).sort(byName).flatMap((e, i) => [i ? ', ' : '', el('span', { class: picked.includes(e.id) && 'chosen', text: e.name }), reasonOf(e)]))))] : []));
-    if (flat || !shown.length) solid.stop();
+    for (const id of ['dots-turn', 'dots-hint']) $(id).hidden = isFlat;
+    if (isFlat || !shown.length) solid.stop();
+    if (focus && !shown.length) tellFocus(focus, all.filter(column => !has(column)), own, []);
     if (!shown.length) return $('dots').replaceChildren(svg('text', { x: width / 2, y: HEIGHT / 2, 'text-anchor': 'middle' }, limits.length ? 'No runtime keeps these limits.' : 'No runtime that fits has all these numbers.'));
 
     const focused = $('dots').contains(document.activeElement) && document.activeElement.dataset.dot;
-    const scales = used.map((column, i) => axisOf(column, shown.map(({ values }) => values[i]), isLinear));
-    const points = shown.map(({ e, values }) => pointOf(e, values.map((x, i) => scales[i].place(x)), isPartial(e, used), () => textsOf(e, used)));
-    drawPoints(points, scales, width);
+    const { near, scales } = own ? centred(own, shown, used) : { near: shown, scales: used.map((column, i) => axisOf(column, shown.map(({ values }) => values[i]), isLinear)) };
+    if (focus) tellFocus(focus, all.filter(column => !has(column)), own, shown.filter(x => !near.includes(x)));
+    const points = near.map(({ e, values }) => pointOf(e, values.map((x, i) => scales[i].place(x)), isPartial(e, used), () => textsOf(e, used)));
+    drawPoints(points, scales, width, isFlat);
     // the dots are new ones, so the keyboard goes on where it was
     if (focused) points.find(({ e }) => e.id === focused)?.dot.focus({ preventScroll: true });
   };

@@ -27,6 +27,8 @@ export const hostsOf = programs => {
   apply();
   return {
     host: () => host,
+    /** Chooses without a change of the address. */
+    set: chosen => { host = chosen; apply(); },
     choose: chosen => { host = chosen; setAddress('host', host !== 'v8' && host); apply(); },
   };
 };

@@ -32,6 +32,11 @@ const choice = {
   sized: known('sized', Object.keys(programNames), ''), // the same as for the speed
   runtime: known('runtime', ['with', 'without'], ''),
 };
+/** The benchmarks in the order in which they are tried for a runtime that has no figures: real-world code first. */
+export const SUITES = [REAL, ...benchmarks.filter(({ id }) => id === PORTED), ...benchmarks.filter(({ id }) => id !== PORTED && !REAL.suites.includes(id))].map(({ id, all, title }) => ({ id: id ?? all, title }));
+export const chosen = () => ({ benchmark: choice.benchmark, sized: choice.sized });
+/** Chooses without a change of the address. */
+export const choose = settings => Object.assign(choice, settings);
 const categoryNow = () => categories.find(({ all, suites, programs }) => all === choice.benchmark || suites.includes(choice.benchmark) || programs.some(({ program }) => program === choice.benchmark));
 /** The names of the programs of the kind that is chosen. */
 export const programsNow = () => categoryNow().programs.map(({ program }) => program);
@@ -49,9 +54,9 @@ export const speedPrograms = ported => {
 export const sizedPrograms = ported => (choice.sized ? { ids: [choice.sized], name: choice.sized === ONE_LINE ? 'one-line program' : programNames[choice.sized], one: true } : speedPrograms(ported));
 /** Answers what `f` does while speed and size stand for one `program`, whatever is chosen. */
 export const withProgram = (program, f) => {
-  const { benchmark, sized } = choice;
-  Object.assign(choice, { benchmark: program, sized: program });
-  try { return f(); } finally { Object.assign(choice, { benchmark, sized }); }
+  const before = chosen();
+  choose({ benchmark: program, sized: program });
+  try { return f(); } finally { choose(before); }
 };
 /** Whether ported programs stand beside the same ones in JavaScript. */
 export const comparesPorted = () => !['octane', 'micro'].includes(choice.benchmark);
