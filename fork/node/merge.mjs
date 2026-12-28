@@ -1,12 +1,12 @@
 // Joins new results with the newest ones of the engines that did not change:
-//   node fork/node/merge.mjs <folder with tests.json and plan.json> <folder with the results> <node.json> <address of the run>
+//   node fork/node/merge.mjs <folder with tests.json and plan.json> <folder with the results> <node.json> <address of the run> [engine ...]
 // node.json is read, if it is there, and written: of each area how many tests work, and were run, with each engine. The log
 // of the run says why the others don't work.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { installedAs } from '../bench/engines.mjs';
 
-const [ prepared, checked, file, runUrl ] = process.argv.slice(2);
+const [ prepared, checked, file, runUrl, ...wanted ] = process.argv.slice(2);
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
 const plan = json(join(prepared, 'plan.json')), { tests, ...about } = json(join(prepared, 'tests.json')), measuredAt = Date.now();
 
@@ -27,6 +27,7 @@ const engines = existsSync(file) ? json(file).engines : {};
 // the action that downloads the results of a single engine gives them no folder of their own
 const folders = existsSync(join(checked, 'versions.json')) ? [ [ Object.keys(plan)[0], checked ] ] : readdirSync(checked).map(folder => [ folder.replace('checked-', ''), join(checked, folder) ]);
 for (const [ name, folder ] of folders) {
+  if (wanted.length && !wanted.includes(name)) continue;
   if (!existsSync(join(folder, 'results.json'))) continue; // the engine can't be installed now, its older results stay
   const results = Object.entries(json(join(folder, 'results.json')));
   engines[name] = { version: json(join(folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt, runUrl, areas: areasOf(results) };

@@ -1,0 +1,72 @@
+name: publish Node's own tests of a run
+
+# Joins what a run of node-tests.yml has measured with the older results and publishes the page. By hand, it takes the
+# engines that are done while that run still works on others.
+on:
+  workflow_call:
+    inputs:
+      run:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Number of the run of node-tests.yml
+        required: true
+      engines:
+        description: Names of the engines to take, separated by spaces (empty takes all that are done)
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  keep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          name: prepared
+          path: prepared
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: checked-*
+          path: checked
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+      - env:
+          ENGINES: ${{ inputs.engines }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ inputs.run }}
+        run: |
+          bash fork/newest.sh node-tests node-tests
+          mkdir -p node-tests
+          node fork/node/merge.mjs prepared checked node-tests/node.json "$RUN_URL" $ENGINES
+          jq -r '.engines | to_entries[] | "\(.key) \([ .value.areas[][0] ] | add) of \([ .value.areas[][1] ] | add)"' node-tests/node.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: node-tests
+          path: node-tests
+
+  publish:
+    needs: keep
+    if: ${{ !cancelled() && needs.keep.result == 'success' }}
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write

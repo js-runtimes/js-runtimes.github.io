@@ -128,34 +128,9 @@ jobs:
     needs: [ prepare, check ]
     # an engine whose job failed does not hold up the others, the next run tries it again
     if: ${{ !cancelled() && !inputs.trial && needs.prepare.outputs.jobs != '[]' && needs.prepare.result == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 25
-      - uses: actions/download-artifact@v7
-        with:
-          name: prepared
-          path: prepared
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: checked-*
-          path: checked
-      - run: |
-          bash fork/newest.sh node-tests node-tests
-          mkdir -p node-tests
-          node fork/node/merge.mjs prepared checked node-tests/node.json "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          jq -r '.engines | to_entries[] | "\(.key) \([ .value.areas[][0] ] | add) of \([ .value.areas[][1] ] | add)"' node-tests/node.json
-      - uses: actions/upload-artifact@v6
-        with:
-          name: node-tests
-          path: node-tests
-
-  publish:
-    needs: keep
-    if: ${{ !cancelled() && needs.keep.result == 'success' }}
-    uses: ./.github/workflows/publish.yml
+    uses: ./.github/workflows/keep-node-tests.yml
+    with:
+      run: ${{ github.run_id }}
     permissions:
       contents: read
       actions: read
