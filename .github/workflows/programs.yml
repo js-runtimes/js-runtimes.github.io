@@ -10,6 +10,8 @@ on:
     inputs:
       programs:
         description: Names of programs, separated by spaces (empty takes what changed in all of them). With names it is a trial of all engines, nothing is kept or published.
+      engines:
+        description: Names of engines of fork/bench/engines.mjs, separated by spaces. The run then measures only these, if they changed, and does not wait behind the others.
       machines:
         description: How many machines to use, fewer while another run holds some (empty takes 7)
 
@@ -18,8 +20,9 @@ permissions:
   actions: read
 
 # one measuring workflow at a time, with 7 of the 8 machines that GitHub gives the organization (December 2026, 20 by its documentation): the last one publishes the page meanwhile
+# a run for named engines corrects something and does not wait behind the long ones
 concurrency:
-  group: measuring
+  group: ${{ inputs.engines && 'program-corrections' || 'measuring' }}
   queue: max
 
 defaults:
@@ -50,6 +53,7 @@ jobs:
       - id: plan
         env:
           PROGRAMS: ${{ inputs.programs }}
+          ENGINES: ${{ inputs.engines }}
         run: |
           (cd fork/bench && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared" $PROGRAMS)
           engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => name !== 'js2' && x.installedAs(name) === name).join(' ')))")

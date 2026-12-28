@@ -2,6 +2,7 @@
 // measuring changed since its newest result.
 //   node fork/bench/plan.mjs <folder with the bundles> <versions.json> <newest programs.json> [all]
 // versions.json holds the newest version of each engine and of Wasmtime. With `all`, everything counts as changed.
+// The variable ENGINES can name the only engines that are looked at.
 // Writes plan.json into the folder, { "<program>": { "<engine>": key } }, and prints the jobs as JSON.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,6 +17,7 @@ const versions = json(versionsFile);
 const newest = !all && existsSync(newestFile) ? json(newestFile).programs : [];
 const measuring = hash(...[ 'measure.mjs', 'peak.c' ].map(file => readFileSync(join(import.meta.dirname, file))));
 
+const names = process.env.ENGINES ? process.env.ENGINES.split(' ') : Object.keys(engines);
 const plan = {}, jobs = [];
 for (const file of readdirSync(folder).filter(x => x.endsWith('.js')).sort()) {
   const program = file.replace('.js', '');
@@ -23,7 +25,7 @@ for (const file of readdirSync(folder).filter(x => x.endsWith('.js')).sort()) {
   const had = newest.find(x => x.program === program)?.engines ?? {};
 
   plan[program] = {};
-  for (const name of Object.keys(engines)) {
+  for (const name of names) {
     if (ported.includes(name) && !portable.includes(program)) continue;
     const key = keyOf(name, versions, source, measuring);
     if (key !== had[name]?.key) plan[program][name] = key;
