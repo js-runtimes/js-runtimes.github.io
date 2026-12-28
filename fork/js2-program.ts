@@ -12,7 +12,7 @@ import { isMainThread, type MessagePort, threadId, workerData } from "node:worke
 import { gunzipSync, gzipSync } from "node:zlib";
 import { buildExecutable, linkFlags, nativeSources, runClang } from "../src/native/build-executable.js";
 import { findClang, madeFor } from "../src/native/clang.js";
-import { readProgramFiles } from "../src/run/program-files.js";
+import { missingModule, readProgramFiles } from "../src/run/program-files.js";
 import {
   compile,
   compileMulti,
@@ -32,7 +32,7 @@ interface Task {
 class Refused extends Error {}
 
 async function compileTest({ source, module }: Task): Promise<Uint8Array> {
-  const { entry, linked, importable, linksModules } = readProgramFiles(source);
+  const { entry, linked, importable, linksModules, missing } = readProgramFiles(source, module);
   const options: Test262CompileOptions = {
     wholeProgram: { kind: "prepared-program-required", version: 1 },
     target: "linear",
@@ -54,8 +54,11 @@ async function compileTest({ source, module }: Task): Promise<Uint8Array> {
     : compile(linked[entry]!, { ...options, fileName: entry }));
 
   const errors = result.errors.filter(({ severity }) => severity === "error");
+  const frontendFailure = requiredPreparedFrontendFailure(result);
+  // an error in the syntax comes before a file that is not there
+  if (missing !== undefined && (!frontendFailure || frontendFailure.phase === "resolution")) throw missingModule(missing);
   if (result.success && errors.length === 0) return result.binary;
-  const kind = requiredPreparedFrontendFailure(result) ? "SyntaxError" : "js2: not supported yet";
+  const kind = frontendFailure ? "SyntaxError" : "js2: not supported yet";
   throw new Refused(`${kind}: ${errors[0]?.message ?? "the program does not compile"}`);
 }
 
