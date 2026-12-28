@@ -132,35 +132,9 @@ jobs:
     needs: [ prepare, measure ]
     # a program whose job failed does not hold up the others, the next run tries it again
     if: ${{ !cancelled() && !inputs.programs && needs.prepare.outputs.jobs != '[]' && needs.prepare.result == 'success' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 25
-      - uses: actions/download-artifact@v7
-        with:
-          name: prepared
-          path: prepared
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: measured-*
-          path: measured
-      - env:
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          bash fork/newest.sh programs programs
-          mkdir -p programs
-          node fork/bench/merge.mjs prepared measured programs/programs.json "$RUN_URL"
-      - uses: actions/upload-artifact@v6
-        with:
-          name: programs
-          path: programs
-
-  publish:
-    needs: keep
-    if: ${{ !cancelled() && needs.keep.result == 'success' }}
-    uses: ./.github/workflows/publish.yml
+    uses: ./.github/workflows/keep-programs.yml
+    with:
+      run: ${{ github.run_id }}
     permissions:
       contents: read
       actions: read
