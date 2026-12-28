@@ -2,6 +2,7 @@
 import { $, columnsOf, date, duration, el, fadeColumns, rated, search } from './ui.js';
 import { byName, describe, isWasm } from './engines.js';
 import { HOSTS } from './hosts.js';
+import { isPorted } from './results.js';
 
 /** By group: [ program, name, what the program does ]. */
 const groups = {
@@ -63,7 +64,7 @@ export const wasiTests = (state, { wasi }) => {
         return status === 'works' && node ? el('td', { ...rated(Math.min(1, node / own)), title: `${title} with ${e.name}: ${duration(own)}, Node.js ${duration(node)}` }, `${Math.round(100 * node / own)}%`, el('small', { text: duration(own) })) : missing(e, name);
       }))))));
     fadeColumns($('wasi-table'), engines.map(search.misses));
-    const without = state.listed().filter(e => isWasm(e) && state.isMeasured(e) && !wasi.engines[e.id]).map(({ name }) => name);
+    const without = state.listed().filter(e => isWasm(e) && state.isMeasured(e) && isPorted(e.id)).map(({ name }) => name);
     $('wasi-without').textContent = without.length ? `Not measured here: ${without.join(', ')}. The programs are in JavaScript, and languages of their own need a port of them.` : '';
   };
 };
