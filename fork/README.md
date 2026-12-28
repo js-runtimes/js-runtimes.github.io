@@ -70,8 +70,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - **Maligator** gets all optional parts of the language (`engines/maligator/setup.js`). It needs Clang 19.
 - **Chamois** compiles a program to machine code and has an interpreter for the rest, such as `eval`.
 - **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
-- **Node.js** runs a script with `node:vm`, which also gives it `$262.createRealm`, and has `$262.agent` by `node:worker_threads`
-  (`engines/node`). It is the newest version that is not an alpha.
+- **Node.js** runs a script with `node:vm`, which also gives it `$262.createRealm` (`engines/node`). It is the newest version that is not an alpha.
 - **Bun** runs a script through an indirect `eval`, so that its `var` is a global variable, and a module directly.
 - **js2** counts three times: with Wasm GC (`results.yml`, all tests), and with linear memory and as machine code
   (`engines.yml`, the newest commit of loopdive/js2, compiled by `fork/js2-program.ts` with
