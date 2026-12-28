@@ -74,6 +74,7 @@ export default {
   chamois: native((source, program) => [ bin('chamois', 'chamois'), 'build', source, '--aot', '-o', program ]),
   static_hermes: native((source, program) => [ 'tools/static_hermes/build/bin/shermes', '-O', source, '-o', program ],
     [ 'tools/static_hermes/build/lib/libhermesvm.so', 'tools/static_hermes/build/tools/shermes/libshermes_console.so' ]),
+  node: { runtime: [ bin('node', 'node') ], run: (_, source) => [ bin('node', 'node'), source ] },
   bun: { runtime: [ bin('bun', 'bun') ], run: (_, source) => [ bin('bun', 'bun'), source ] },
   sm: withLibraries('sm', name => /\.so$/.test(name), shell('sm/js')),
   // its Linux build works only with the C library and the loader beside it

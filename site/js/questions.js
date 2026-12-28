@@ -34,7 +34,7 @@ export const questions = [
       return written.length ? written.every(x => runsExisting(e, x)) : runsExisting(e, 'js') || runsExisting(e, 'ts');
     }, 'All that take the whole language, and the subsets that aim at existing code, which may need changes.'],
     ['npm', 'npm packages', e => has(e, 'accepts', 'js') || has(e, 'compatible', 'npm'), 'All that take the whole of JavaScript, after a bundler where they don\'t load packages themselves, and the subsets that aim at packages.'],
-    ['node', 'Programs for Node.js', e => has(e, 'compatible', 'node') || e.id === 'v8', 'All that aim at offering Node\'s modules, and V8, on which Node.js itself runs.'],
+    ['node', 'Programs for Node.js', e => has(e, 'compatible', 'node'), 'Node.js itself and all that aim at offering its modules.'],
   ] },
   { id: 'works', text: 'Which features must work?', several: true, answers: Object.values(featureGroups).flat().map(feature => works(...feature)) },
   { id: 'target', text: 'What should come out?', answers: [

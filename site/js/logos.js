@@ -2,7 +2,7 @@ import { el } from './ui.js';
 import { projectName, projectOf } from './engines.js';
 
 /** The runtimes with a logo in logos/, and those that share one. The others show their first letters. */
-const logos = { v8: 'v8', sm: 'sm', jsc: 'jsc', bun: 'bun', bun_aot: 'bun', njs: 'njs', js2: 'js2', scriptc: 'scriptc', assemblyscript: 'assemblyscript', ibex: 'ibex', static_hermes: 'static_hermes' };
+const logos = { v8: 'v8', sm: 'sm', jsc: 'jsc', node: 'node', bun: 'bun', bun_aot: 'bun', njs: 'njs', js2: 'js2', scriptc: 'scriptc', assemblyscript: 'assemblyscript', ibex: 'ibex', static_hermes: 'static_hermes' };
 /** What `accepts` can hold: the language, and what it is of this language if it is not all of it. */
 const languages = { js: ['JavaScript'], ts: ['TypeScript'], 'js-subset': ['JavaScript', 'subset'], 'ts-subset': ['TypeScript', 'subset'], new: ['TypeScript', 'derivative'] };
 /** The languages that an engine runs, as text. */

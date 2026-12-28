@@ -16,6 +16,7 @@
     "maligator": { "npm": "@maligator/cli@alpha", "parts": 2 },
     "nightmonkey": { "npm": "@bytecodealliance/componentize-js", "parts": 4 },
     "njs": { "official": true, "parts": 1 },
+    "node": { "parts": 1 },
     "nova": { "official": true, "parts": 1 },
     "perry": { "npm": "@perryts/perry", "parts": 1 },
     "porffor": { "official": true, "parts": 1 },

@@ -14,7 +14,9 @@ for engine in "$@"; do
   github=$(jq -r '.github // empty' <<< "$entry")
   weekly=$(jq -r '.weekly // empty' <<< "$entry")
   commit=$(jq -r '.commit // empty' <<< "$entry")
-  if [ -n "$npm" ]; then version=$(npm view "$npm" version)
+  # npm's newest one of Node.js is an alpha
+  if [ "$engine" = node ]; then version=$(curl -fsS --retry 5 --retry-all-errors https://nodejs.org/dist/index.json | jq -r 'first(.[].version | select(contains("-") | not)) | ltrimstr("v")')
+    elif [ -n "$npm" ]; then version=$(npm view "$npm" version)
     elif [ -n "$github" ]; then version=$(gh api "repos/$github/releases/latest" --jq '.tag_name | ltrimstr("v")')
     elif [ -n "$weekly" ]; then version=$(gh api "repos/${weekly%@*}/commits?sha=${weekly#*@}&until=$monday&per_page=1" --jq '.[0].sha')
     elif [ -n "$commit" ]; then version=$(gh api "repos/$commit/commits/main" --jq .sha)

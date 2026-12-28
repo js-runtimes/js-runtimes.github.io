@@ -16,6 +16,7 @@ const known = {
   v8_ignition: ['V8 only Ignition', 'only the interpreter', 'blue'],
   sm: ['SpiderMonkey', 'Firefox', 'orange'],
   jsc: ['JavaScriptCore', 'Safari, Bun', 'aqua'],
+  node: ['Node.js', 'a runtime on V8'],
   bun: ['Bun', 'a runtime on JavaScriptCore'],
   qjs: ['QuickJS', 'small, embeddable, in C', 'yellow'],
   boa: ['Boa', 'embeddable, in Rust', 'red'],
@@ -53,7 +54,7 @@ const known = {
 
 /** More colours, darker and paler than the named ones. */
 const hue = degrees => `light-dark(oklch(48% 0.1 ${degrees}), oklch(80% 0.09 ${degrees}))`;
-const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs', 'js2_linear', 'js2_native', 'porffor_wasm', 'perry_wasm', 'scriptc_wasm', ...Object.keys(unscored)];
+const others = ['bun_aot', 'bun', 'nightmonkey', 'javy', 'perry', 'scriptc', 'visaljs', 'maligator', 'tsn', 'chamois', 'nova', 'qjs_ng', 'xs', 'njs', 'libjs', 'js2_linear', 'js2_native', 'porffor_wasm', 'perry_wasm', 'scriptc_wasm', ...Object.keys(unscored), 'node'];
 
 const interpreter = { runs: ['engine', 'interpreter'], accepts: ['js'] };
 const jit = { runs: ['engine', 'interpreter', 'jit'], accepts: ['js'] };
@@ -103,7 +104,7 @@ const groups = {
   chamois: withEngine(compiler(['js', 'ts'], ['native', 'c'])),
   javy: { ...interpreter, output: ['wasm'], wasm: ['linear', 'simd'] },
   njs: { ...interpreter, accepts: ['js-subset'] },
-  v8: jit, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
+  v8: jit, node: { ...jit, accepts: ['js', 'ts-subset'] }, bun: { ...jit, accepts: ['js', 'ts'] }, sm: jit, jsc: jit, v8_maglev: jit, v8_sparkplug: jit, v8_ignition: interpreter,
   boa: interpreter, kiesel: interpreter, libjs: interpreter, nova: interpreter, qjs: interpreter, qjs_ng: interpreter, xs: interpreter,
   ...Object.fromEntries(Object.entries(unscored).map(([id, { runs = ['aot'], accepts, output, wasm }]) => [id, { runs, accepts: [accepts].flat(), output, wasm }])),
 };
@@ -126,6 +127,7 @@ export const projects = {
   njs: { github: 'nginx/njs' },
   libjs: { github: 'LadybirdBrowser/ladybird' },
   porffor: { github: 'CanadaHonk/porffor', npm: 'porffor' },
+  node: { github: 'nodejs/node', npm: 'node' },
   bun: { github: 'oven-sh/bun', npm: 'bun' },
   bun_aot: { github: 'oven-sh/bun', npm: 'bun' },
   perry: { github: 'PerryTS/perry', npm: '@perryts/perry' },
@@ -150,8 +152,8 @@ export const compared = Object.keys(groups).filter(id => !id.startsWith('v8_'));
  * programs with npm packages, and Node.js with its modules. For ECMAScript see `accepts`: all that take `js`.
  */
 const compatible = {
-  npm: ['bun', 'bun_aot', 'chamois', 'js2', 'maligator', 'perry', 'porffor', 'scriptc', 'tsn', 'visaljs'],
-  node: ['bun', 'bun_aot', 'maligator', 'perry', 'scriptc', 'tsn', 'visaljs'],
+  npm: ['bun', 'bun_aot', 'chamois', 'js2', 'maligator', 'node', 'perry', 'porffor', 'scriptc', 'tsn', 'visaljs'],
+  node: ['bun', 'bun_aot', 'maligator', 'node', 'perry', 'scriptc', 'tsn', 'visaljs'],
 };
 
 const lists = { engines: 'JavaScript engines', interpreters: 'Interpreters', compilers: 'AOT compilers', subsets: 'Subsets', languages: 'TypeScript derivatives' };

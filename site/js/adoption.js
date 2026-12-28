@@ -7,6 +7,7 @@ const used = {
   v8: ['Chrome and Node.js', 'https://v8.dev', true],
   sm: ['Firefox', 'https://spidermonkey.dev', true],
   jsc: ['Safari', 'https://docs.webkit.org/Deep%20Dive/JSC/JavaScriptCore.html', true],
+  node: ['Electron', 'https://www.electronjs.org/docs/latest/', true],
   bun: ['Claude Code', 'https://bun.com/blog/bun-joins-anthropic', true],
   bun_aot: ['Claude Code', 'https://bun.com/1.5', true],
   qjs: ['NGINX', 'https://blog.nginx.org/blog/quickjs-engine-support-for-njs', true],
@@ -33,7 +34,7 @@ export const isMaintained = ({ commitAt }) => commitAt && Date.now() - Date.pars
 const WORKERS = 'Workers run on threads of their own and can share memory', IN_WASM = 'As an API: the WebAssembly that a program loads can use it';
 /** By entry: whether a program can run on several cores at the same time, and how. */
 const threads = {
-  v8: [true, WORKERS], sm: [true, WORKERS], jsc: [true, WORKERS], bun: [true, WORKERS],
+  v8: [true, WORKERS], sm: [true, WORKERS], jsc: [true, WORKERS], node: [true, WORKERS], bun: [true, WORKERS],
   qjs: [true, 'os.Worker starts a thread, and SharedArrayBuffer is shared between them'],
   xs: [true, 'Workers of the Moddable SDK, each a machine of its own'],
   porffor: [true, 'Workers run on threads of their own, but each gets a copy of a SharedArrayBuffer'],
@@ -44,7 +45,7 @@ const threads = {
 };
 /** By entry: whether it calculates several numbers with one instruction, and whether the compiler decides that or the program. */
 const simd = {
-  v8: [true, IN_WASM], sm: [true, IN_WASM], jsc: [true, IN_WASM], bun: [true, IN_WASM],
+  v8: [true, IN_WASM], sm: [true, IN_WASM], jsc: [true, IN_WASM], node: [true, IN_WASM], bun: [true, IN_WASM],
   assemblyscript: [true, 'As an API: the type v128'],
   zena: [true, 'As a part of the language'],
   jz: [true, 'The compiler decides, for loops over numbers'],

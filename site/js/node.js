@@ -1,5 +1,5 @@
 // How many of the tests of Node.js work with each engine: view/node.json, from fork/node.
-import { $, boardOf, columnsOf, date, el, engineCells, fadeColumns, figure, percent, rated, REFERENCE, search } from './ui.js';
+import { $, boardOf, columnsOf, date, el, engineCells, fadeColumns, figure, percent, rated, search } from './ui.js';
 import { byName, describe } from './engines.js';
 
 const sum = areas => Object.values(areas).reduce(([works, tried], [a, b]) => [works + a, tried + b], [0, 0]);
@@ -7,9 +7,8 @@ const sum = areas => Object.values(areas).reduce(([works, tried], [a, b]) => [wo
 const ENOUGH = 8;
 const names = { async: 'async_hooks', child: 'child_process', diagnostics: 'diagnostics_channel', runner: 'test', web: 'Web APIs', worker: 'worker_threads', cli: 'command line' };
 
-/** The share of the tests that work, 1 for V8, as Node.js itself decides which tests count. */
+/** The share of the tests that work. */
 export const nodeShare = node => e => {
-  if (e.id === REFERENCE) return node && 1;
   const areas = node?.engines[e.id]?.areas;
   if (!areas) return undefined;
   const [works, tried] = sum(areas);

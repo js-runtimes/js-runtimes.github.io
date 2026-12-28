@@ -20,7 +20,7 @@ const sandbox = ({ id, groups: { output, runs = [] } }) => {
   if (id === 'xs') return 'Between modules with Compartments. Around the program only what the app offers';
   if (id === 'nish') return 'Around the program as WebAssembly. A build can refuse access to files, network and processes';
   if (output?.includes('wasm')) return `Around the program, by the host${output.length > 1 ? ', only as WebAssembly' : ''}`;
-  if (id === 'bun') return 'None, a program has the rights of its process';
+  if (id === 'bun' || id === 'node') return 'None, a program has the rights of its process';
   return runs.includes('aot') ? 'None, a program has the rights of its process' : 'Around the program only what the app that embeds it offers';
 };
 

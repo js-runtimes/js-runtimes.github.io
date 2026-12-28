@@ -6,7 +6,7 @@ This branch is a fork of [test262.fyi](https://github.com/test262-fyi/data) with
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
 - **js2** from our own run, with the same revision of test262. The page says so, and that a sample is a sample.
-- **Bun AOT, Chamois, Javy, Maligator, StarlingMonkey, Perry, scriptc, tsn and visaljs** from our own runs of a sample, because test262.fyi does not have them.
+- **Bun AOT, Chamois, Javy, Maligator, Node.js, StarlingMonkey, Perry, scriptc, tsn and visaljs** from our own runs of a sample, because test262.fyi does not have them.
 - **Times** from our own runs of all engines on the same kind of machine, because test262.fyi publishes none per test.
 
 What a proposal to test262.fyi would contain is on branch `claude/project-thread-ksa3hx`: three `engines/js2` files and a
@@ -70,6 +70,8 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - **Maligator** gets all optional parts of the language (`engines/maligator/setup.js`). It needs Clang 19.
 - **Chamois** compiles a program to machine code and has an interpreter for the rest, such as `eval`.
 - **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
+- **Node.js** runs a script with `node:vm`, which also gives it `$262.createRealm`, and has `$262.agent` by `node:worker_threads`
+  (`engines/node`). It is the newest version that is not an alpha.
 - **Bun** runs a script through an indirect `eval`, so that its `var` is a global variable, and a module directly.
 - **js2** counts three times: with Wasm GC (`results.yml`, all tests), and with linear memory and as machine code
   (`engines.yml`, the newest commit of loopdive/js2, compiled by `fork/js2-program.ts` with
@@ -120,6 +122,7 @@ itself has to pass the file twice, started without options, because a test that 
 and the REPL.
 
 - A test works if the program ends by itself with exit code 0 within 60 seconds. One that the runtime skips does not work.
+- Node.js itself is measured like the others, in its newest version. A test that works in 24.24.0 may not work there.
 - One check of Node's is off for everyone: at its end, each test fails if there are global names that Node does not have.
 - Bun runs tests that use `node:test` with `bun test`, because it runs them no other way.
 - Programs in Wasmtime get the files, the network and the environment of the machine, as native programs have them.
