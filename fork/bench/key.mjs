@@ -6,10 +6,10 @@ import engines, { installedAs, runsInV8 } from './engines.mjs';
 export const hash = (...parts) => parts.reduce((sum, part) => sum.update(part), createHash('sha256')).digest('hex').slice(0, 16);
 
 const read = file => readFileSync(file, 'utf8');
-/** For a compiler that a script of ours starts: its name, its command and that script, with what it runs in V8. */
+/** For a compiler that scripts of ours start: its name, its command and those scripts, with what it runs in V8. */
 const scriptOf = name => {
-  const command = engines[name].compile?.('source', 'program') ?? [], script = command.find(x => x.endsWith('.mjs'));
-  return script ? [ name, ...command.filter(x => x !== script), read(script), ...(runsInV8(name) ? [ read(join(import.meta.dirname, 'v8-wasi.js')) ] : []) ] : [];
+  const command = engines[name].compile?.('source', 'program') ?? [], scripts = command.filter(x => x.endsWith('.mjs'));
+  return scripts.length ? [ name, ...command.filter(x => !scripts.includes(x)), ...scripts.map(read), ...(runsInV8(name) ? [ read(join(import.meta.dirname, 'v8-wasi.js')) ] : []) ] : [];
 };
 
 /** Changes with everything that a result of an engine depends on. `versions` has those of the engines and Wasmtime. */
