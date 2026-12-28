@@ -57,6 +57,13 @@ const reason = ({ code, output, outOfMemory }, seconds) => {
   return line?.replaceAll(/(\/[\w.@-]+)+\//g, '').slice(0, 160) || `ended with ${code}`;
 };
 
+/** A test fails by one of these. An engine that ends such a program without an error says nothing about the tests that rely on it. */
+const ALARMS = [
+  { name: 'rejection', program: "Promise.reject(new Error('nobody handles this'));", concerns: /\basync\b|\bPromise\b|\.then\(/ },
+  { name: 'exit', program: "process.on('exit', () => { throw new Error('in the listener'); });", concerns: /mustCall|mustSucceed|'exit'/ },
+  { name: 'timer', program: "setTimeout(() => { throw new Error('later'); }, 1);", concerns: /./ },
+];
+
 /**
  * Gives { "<test>": [ status, reason ] } for `tests`, which are files in `folder`. An engine without `compile` runs them directly.
  * A test that the engine skips does not work: Node runs all of these.
@@ -77,6 +84,19 @@ export const runTests = async (folder, tests, { compile, run: start }, log = () 
     const [ , skipped ] = /^1\.\.0 # Skipped:? ?(.*)$/m.exec(ran.output) ?? [];
     return skipped === undefined ? [ 'works' ] : [ 'skipped', skipped.slice(0, 160) ];
   };
+  const silent = [];
+  /** A bundle ends with the test itself, after a comment with its path. */
+  const ownPart = test => {
+    const text = readFileSync(join(folder, test), 'utf8');
+    return text.slice(text.lastIndexOf(`/${test}\n`));
+  };
+  for (const { name, program, concerns } of ALARMS) {
+    const file = `alarm-${name}.js`;
+    writeFileSync(join(folder, file), program);
+    const [ status ] = await check(file, 0, true);
+    log(file, status);
+    if (status === 'works') silent.push({ name, concerns });
+  }
   await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }, async (_, worker) => {
     for (let test; (test = queue.shift());) {
       results[test] = await check(test, worker);
@@ -84,5 +104,10 @@ export const runTests = async (folder, tests, { compile, run: start }, log = () 
     }
   }));
   for (const test of again) log(test, ...results[test] = await check(test, 0, true));
+  for (const { name, concerns } of silent) {
+    for (const [ test, [ status ] ] of Object.entries(results)) {
+      if (status === 'works' && concerns.test(ownPart(test))) results[test] = [ 'unknown', `an error goes unnoticed here (${name})` ];
+    }
+  }
   return results;
 };

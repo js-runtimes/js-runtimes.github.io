@@ -25,27 +25,23 @@ git('sparse-checkout', 'set', '--no-cone', ...[ 'common', 'fixtures', ...SUITES 
 git('fetch', '-q', '--depth=1', '--filter=blob:none', 'origin', COMMIT);
 git('checkout', '-q', '--detach', 'FETCH_HEAD');
 
+/** Replaces the first match in one of the files that the tests share. */
+const change = (file, from, to) => {
+  const path = join(theirs, 'common', file), text = readFileSync(path, 'utf8');
+  if (!from.test(text)) throw new Error(`${file} has no ${from} any more`);
+  writeFileSync(path, text.replace(from, to));
+};
+// the bundle is in another folder than this file
+change('index.mjs', /const common = require\('\.\/index\.js'\);/, 'import common from \'./index.js\';');
+// Every test fails at its end if there is a global name that Node does not have, such as `Bun`. That says nothing about the
+// test, so the check is left out, and with it the list that names all of Node's.
+change('index.js', /const knownGlobals = new Set\(\[.*?(?=function allowGlobals)/s, 'const knownGlobals = new Set();\n');
+change('index.js', /process\.env\.NODE_TEST_KNOWN_GLOBALS !== '0'/, 'false');
+
 for (const folder of [ 'common', 'fixtures' ]) cpSync(join(theirs, folder), join(ours, folder), { recursive: true, verbatimSymlinks: true });
 for (const suite of SUITES) mkdirSync(join(ours, suite));
 
-/** A file of theirs with other text where `parts` match. */
-const changed = (path, parts) => {
-  let contents = readFileSync(path, 'utf8');
-  for (const [ from, to ] of parts) {
-    if (!from.test(contents)) throw new Error(`${path} has no ${from} any more`);
-    contents = contents.replace(from, to);
-  }
-  return { contents, loader: 'js' };
-};
-const common = { name: 'common', setup({ onLoad, onResolve }) {
-  // the bundle is in another folder than this file
-  onLoad({ filter: /common\/index\.mjs$/ }, ({ path }) => changed(path, [ [ /const common = require\('\.\/index\.js'\);/, 'import common from \'./index.js\';' ] ]));
-  // Every test fails at its end if there is a global name that Node does not have, such as `Bun`. That says nothing about the
-  // test, so the check is left out, and with it the list that names all of Node's.
-  onLoad({ filter: /common\/index\.js$/ }, ({ path }) => changed(path, [
-    [ /const knownGlobals = new Set\(\[.*?(?=function allowGlobals)/s, 'const knownGlobals = new Set();\n' ],
-    [ /process\.env\.NODE_TEST_KNOWN_GLOBALS !== '0'/, 'false' ],
-  ]));
+const internals = { name: 'internals', setup({ onLoad, onResolve }) {
   // Node has these only with an option. A compiler that looks for all modules first would stop at them.
   onResolve({ filter: /^internal\// }, ({ path }) => ({ path, namespace: 'internal' }));
   onLoad({ filter: /.*/, namespace: 'internal' }, ({ path }) => ({ contents: `throw Object.assign(new Error("Cannot find module '${path}'"), { code: 'MODULE_NOT_FOUND' });`, loader: 'js' }));
@@ -57,7 +53,7 @@ const bundled = [];
 await Promise.all(plain.filter((_, i) => i % EVERY === 0).map(async file => {
   try {
     await build({ entryPoints: [ join(theirs, file) ], outfile: join(ours, file), bundle: true, platform: 'node', format: file.endsWith('.mjs') ? 'esm' : 'cjs',
-      external: [ ...builtinModules, 'node:*', '*.node' ], plugins: [ common ], logLevel: 'silent' });
+      external: [ ...builtinModules, 'node:*', '*.node' ], plugins: [ internals ], logLevel: 'silent' });
     bundled.push(file);
   } catch {
     // a test of how Node finds modules, which does not work as one file
