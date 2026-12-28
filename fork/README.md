@@ -127,6 +127,8 @@ and the REPL.
 - One check of Node's is off for everyone: at its end, each test fails if there are global names that Node does not have.
 - Bun runs tests that use `node:test` with `bun test`, because it runs them no other way.
 - Programs in Wasmtime get the files, the network and the environment of the machine, as native programs have them.
+- JS²'s programs in WebAssembly run in Node.js as the host for WASI, with the `runCommand` that js2 documents, because Wasmtime
+  starts no threads and the helpers of all these tests name `worker_threads`. They still reach the system only through WASI.
 - JS² compiles Node's own JavaScript library, which its package brings along, with its own replacement for the parts in C++.
 
 The workflow `Node's own tests` runs each night the engines that changed. Its log has a line for every test with the reason why it does not work.

@@ -11,7 +11,7 @@ const json = file => JSON.parse(readFileSync(file, 'utf8'));
 
 const versions = json(versionsFile), newest = existsSync(newestFile) ? json(newestFile).engines : {};
 const { node, every } = json(join(folder, 'tests.json')); // not the tests that count: one that passes only sometimes would start all engines again
-const measuring = [ 'bundle.mjs', 'check.mjs', 'run-tests.mjs' ].map(file => readFileSync(join(import.meta.dirname, file)));
+const measuring = [ 'bundle.mjs', 'check.mjs', 'run-tests.mjs', 'js2-command.mjs' ].map(file => readFileSync(join(import.meta.dirname, file)));
 
 // A program in WebAssembly may use files and the network in Wasmtime but not in V8's shell, and languages of their own can't run these tests
 const plan = Object.fromEntries((wanted.length ? wanted : Object.keys(engines).filter(name => !name.startsWith('v8_') && !runsInV8(name) && !ported.includes(name)))
