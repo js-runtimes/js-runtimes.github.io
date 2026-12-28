@@ -155,7 +155,7 @@ export const space = (root, turned) => {
       }));
       scene = { width, size, floor, walls, layer,
         // a narrow window has no room for more, and the menus above say the rest
-        axes: axes.map(({ name, short, ticks }) => ({ name: width < 640 ? short : name, title: svg('text', { class: 'axis' }), ticks: ticks.map(([at, text]) => ({ at, node: svg('text', { class: 'tick' }, text) })) })),
+        axes: axes.map(({ name, short, ticks }) => ({ name: width < 760 ? short : name, title: svg('text', { class: 'axis' }), ticks: ticks.map(([at, text]) => ({ at, node: svg('text', { class: 'tick' }, text) })) })),
         points: points.map(({ at, seen = 1, on, dot, partial, colour, label, ring: beyond }) => {
           const ball = svg('circle', { class: 'seen', ...(!partial && { style: `fill: url(#ball-${colours.indexOf(colour)})` }) }), area = svg('circle', { fill: 'transparent' }), name = svg('text', {}, label), leader = svg('line', { class: 'leader away' });
           const marks = `${on ? ' on' : ''}${dot.classList.contains('faded') ? ' faded' : ''}`;

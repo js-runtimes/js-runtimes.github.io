@@ -1,11 +1,12 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
-import { $, el, hideTip, REFERENCE, search, segmented, showTip, setAddress, svg } from './ui.js';
+import { $, el, REFERENCE, search, segmented, setAddress, svg } from './ui.js';
 import { anyValue, fairValue, nameWithRuns } from './columns.js';
 import { KINDS, byName, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
 import { space } from './space.js';
 import { playback } from './playback.js';
 import { showsOf, valuesOf } from './stages.js';
+import { drawSummary } from './summary.js';
 import { onePerCompiler } from './variants.js';
 
 const HEIGHT = 440;
@@ -51,12 +52,24 @@ export const dots = (state, columns, data) => {
   const isPartial = (e, used) => used.some(column => fairValue(column, e) === undefined);
 
   /** The node of a runtime, to which the charts add how it looks. */
-  const textsOf = (e, used) => [...new Set(used)].map(column => { const text = column.text(column.value(e), e); return `${column.name}: ${[text.textContent ?? text, column.note?.(e)].filter(Boolean).join(', ')}`; });
+  /** What the measures say about a runtime, as [ name, text ]. */
+  const textsOf = (e, used) => [...new Set(used)].map(column => {
+    const x = anyValue(column, e), text = x === undefined ? undefined : column.text(x, e), note = column.note?.(e);
+    return [nameWithRuns(column), [text?.textContent ?? text ?? (column.ofJavaScript && !e.runsJavaScript ? 'not JavaScript' : note ? undefined : 'no figure'), note].filter(Boolean).join(', ')];
+  });
+  /** The runtime on the card, and what the measures say about it now. It stays until the next one, so that one can get to its buttons. */
+  let onCard;
+  const drawCard = (e = onCard?.e, texts = onCard?.texts) => {
+    onCard = e && { e, texts };
+    if (!e) return drawSummary();
+    const isPicked = state.picked().includes(e.id);
+    drawSummary(e, texts(), { actions: [[isPicked ? 'No longer compare' : 'Compare', () => state.pick(e.id)], ['All about it', () => state.open(e)]] });
+  };
   const dotOf = (e, on, partial, texts) => {
-    const pick = () => { hideTip(); state.pick(e.id); };
-    const dot = svg('g', { class: `dot${on ? ' on' : ''}${partial ? ' partial' : ''}${search.misses(e) ? ' faded' : ''}${e.id === REFERENCE ? ' reference' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts().join('. ')}`, style: `--c: ${colourOf(e)}` });
-    dot.addEventListener('pointermove', event => showTip(event, el('strong', { text: e.name }), ...texts().map(text => el('p', { text }))));
-    dot.addEventListener('pointerleave', hideTip);
+    const pick = () => { drawCard(e, texts); state.pick(e.id); }, show = () => { if (onCard?.e.id !== e.id) drawCard(e, texts); };
+    const dot = svg('g', { class: `dot${on ? ' on' : ''}${partial ? ' partial' : ''}${search.misses(e) ? ' faded' : ''}${e.id === REFERENCE ? ' reference' : ''}`, tabindex: 0, role: 'button', 'data-dot': e.id, 'aria-pressed': on, 'aria-label': `${e.name}. ${texts().map(([name, text]) => `${name}: ${text}`).join('. ')}`, style: `--c: ${colourOf(e)}` });
+    dot.addEventListener('pointerenter', show);
+    dot.addEventListener('focus', show);
     dot.addEventListener('click', pick);
     dot.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pick(); } });
     return dot;
@@ -71,9 +84,12 @@ export const dots = (state, columns, data) => {
   };
   const size = (width, height) => { $('dots').setAttribute('viewBox', `0 0 ${width} ${height}`); $('dots').style.height = `${height}px`; };
   /** What the chart draws of a runtime, whose place is `at`. */
-  const pointOf = (e, at, partial, texts) => { const on = state.picked().includes(e.id); return { e, on, at, dot: dotOf(e, on, partial, texts), partial, colour: colourOf(e), label: e.id === REFERENCE ? `${e.name}, reference` : e.name, ring: e.id === REFERENCE ? 6 : 0 }; };
+  const pointOf = (e, at, partial, texts) => { const on = state.picked().includes(e.id); return { e, on, at, dot: dotOf(e, on, partial, texts), texts, partial, colour: colourOf(e), label: e.id === REFERENCE ? `${e.name}, reference` : e.name, ring: e.id === REFERENCE ? 6 : 0 }; };
   const drawPoints = (points, scales, width) => {
     $('dots').classList.toggle('some', points.some(({ on }) => on));
+    // the card tells what the chart shows now
+    const id = onCard?.e.id ?? state.picked().at(-1), point = points.find(({ e }) => e.id === id);
+    if (point) drawCard(point.e, point.texts); else drawCard();
     if (flat) drawFlat($('dots'), points, scales, width, HEIGHT);
     else size(width, solid.draw(points, scales, [...new Set(points.map(({ colour }) => colour))], width));
   };
