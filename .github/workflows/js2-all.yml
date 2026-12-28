@@ -10,8 +10,7 @@ on:
         type: choice
         options: [ new, old, rest ]
       js2:
-        description: Commit or branch of loopdive/js2, or release for its latest one
-        default: release
+        description: Commit or branch of loopdive/js2, or release for its latest one (empty takes fork/run.json)
 
 permissions:
   contents: read

@@ -42,10 +42,9 @@ jobs:
           EVERY: ${{ inputs.every }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          js2=${JS2:-$(jq -r .js2 fork/run.json)}
           every=${EVERY:-$(jq -r .every fork/run.json)}
           [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
-          versions=$(bash fork/versions.sh "$js2")
+          versions=$(bash fork/versions.sh "$JS2")
           # A job may take 6 hours. All tests take js2 up to 60 hours: with many more parts than machines, no machine waits long for the last one.
           {
             echo "$versions"

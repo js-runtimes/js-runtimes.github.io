@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# What a run would use now, as name=value lines: fork/versions.sh <commit or branch of loopdive/js2, or `release` for its latest one>
+# What a run would use now, as name=value lines: fork/versions.sh [js2, see fork/js2-version.sh]
 # `version` is how the page calls that js2. Needs GH_TOKEN.
 set -euo pipefail
 
-version=$(npm view @loopdive/js2 version)
-if [ "$1" = release ]; then js2=$(gh api "repos/loopdive/js2/commits/v$version" --jq .sha)
+version=$(bash "$(dirname "$0")/js2-version.sh" "${1:-}")
+if [[ $version == *.* ]]; then js2=$(gh api "repos/loopdive/js2/commits/v$version" --jq .sha)
   else
-    js2=$(gh api "repos/loopdive/js2/commits/$1" --jq .sha)
+    js2=$version
     version=${js2:0:9}
 fi
 # the published results of test262.fyi, and the tests that they are about

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The newest versions of engines of fork/engines.json as JSON, { "<engine>": "<version>" }: fork/engine-versions.sh <engine ...>
-# That is the latest release, an alpha if there is nothing else. Besides the engines it knows `js2`, for which JS2 can name a commit, and
+# That is the latest release, an alpha if there is nothing else. Besides the engines it knows `js2`, for which JS2 can name a commit (see js2-version.sh), and
 # `wasmtime`. The engines that are `official` and nothing more have the version that test262.fyi ran last. Needs GH_TOKEN.
 set -euo pipefail
 
@@ -11,7 +11,7 @@ monday=$(date -u -d "$(($(date -u +%u) - 1)) days ago" +%F)T00:00:00Z
 
 for engine in "$@"; do
   case $engine in
-    js2) jq -nc --arg version "${JS2:-$(npm view @loopdive/js2 version)}" '{js2: $version}'; continue;;
+    js2 | js2_*) jq -nc --arg engine "$engine" --arg version "$(bash "$folder/js2-version.sh" "${JS2:-}")" '{($engine): $version}'; continue;;
     wasmtime) jq -nc --arg version "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '{wasmtime: $version}'; continue;;
   esac
   entry=$(jq -c --arg engine "$engine" '.engines[$engine] // error("no engine \($engine)")' "$folder/engines.json")

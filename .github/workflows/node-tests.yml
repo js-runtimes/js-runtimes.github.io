@@ -10,7 +10,7 @@ on:
       engines:
         description: Names of engines of fork/bench/engines.mjs, separated by spaces (empty takes all that changed). With names they run in any case.
       js2:
-        description: Commit of js2 for a trial (empty takes its latest release)
+        description: Commit of js2 for a trial (empty takes fork/run.json)
       tests:
         description: Names of tests, or how many to run, spread evenly (empty takes all). With these it is a trial.
       trial:

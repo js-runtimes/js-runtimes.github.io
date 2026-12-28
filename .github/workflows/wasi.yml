@@ -10,7 +10,7 @@ on:
       engines:
         description: Names of engines of fork/wasi/engines.mjs, separated by spaces (empty takes all)
       js2:
-        description: Commit of js2 for a trial (empty takes its latest release)
+        description: Commit of js2 for a trial (empty takes fork/run.json)
 
 permissions:
   contents: read

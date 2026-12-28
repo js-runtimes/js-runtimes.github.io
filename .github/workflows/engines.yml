@@ -95,7 +95,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: loopdive/js2
-          ref: v${{ matrix.version }}
+          ref: ${{ contains(matrix.version, '.') && format('v{0}', matrix.version) || matrix.version }}
           path: js2
       - if: startsWith(matrix.engine, 'js2_')
         uses: pnpm/action-setup@v4

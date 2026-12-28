@@ -28,12 +28,13 @@ None of this belongs in a proposal:
   fresh start, and only they count for the speed. A test that takes over 5 seconds with a warm compiler runs again with a
   fresh start, because only that tells whether it stays within the 10 seconds. Tests of Temporal and Intl are that slow
   mostly, so they always start fresh (`engines/js2/run.js`). With another `every` than 1 all tests do.
-- js2 is the latest release on npm (`fork/js2-package.sh`), or a commit for a trial. Its host file (`runtime.js`, with
+- js2 is what `fork/run.json` says: the latest release on npm (`release`), or a commit, which counts until a release contains it (`fork/js2-version.sh`). Its host file (`runtime.js`, with
   `$262`) comes from the same version, so that a test gets the same as in js2's own CI.
 
 ## Versions
 
-Every engine is measured in its latest release, js2 too, and in an alpha only if there is nothing else.
+Every engine is measured in its latest release, and in an alpha only if there is nothing else. Since 28 December 2026 js2 is
+measured at a commit of its main branch until its next release. Porffor releases every change of its main branch.
 `fork/engine-versions.sh` finds the version: from npm (`npm` in `fork/engines.json`), from the releases on GitHub
 (`github`), or by `fork/releases.mjs` for projects that publish theirs elsewhere (`release`): V8 is the one in Chrome, SpiderMonkey the
 one in Firefox, JavaScriptCore the one in WebKitGTK. Zena and Static Hermes have no release (`weekly`): they are taken as they were at
@@ -41,7 +42,7 @@ the start of the week, and the page says so (`unreleased` in `site/js/engines.js
 
 `fork/from-source.mjs` builds what has no finished program for its release: JavaScriptCore, Kiesel, Nova, Static Hermes and
 Zena. `.github/actions/sources` keeps the result, so that each version is built once. LibJS is the build of Ladybird's main branch
-from which the release branched off (`engines/libjs/setup.js`), as its releases come without the command.
+closest to where the release branched off (`engines/libjs/setup.js`), as its releases come without the command.
 
 ## The other engines
 

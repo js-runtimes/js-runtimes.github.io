@@ -89,8 +89,8 @@ const testedWithProgram = id => {
   const result = measured?.programs.find(x => x.program === 'hello')?.engines[id];
   return result?.version && { how: 'measured with our programs', version: result.version, at: result.measuredAt };
 };
-/** A version as the page shows it: commits are shortened, and a project without a release says so. */
-const versionText = (id, version) => version.replace(/\b[0-9a-f]{40}\b/, commit => commit.slice(0, 9)) + (unreleased.has(id) ? ' (no release)' : '');
+/** A version as the page shows it: commits are shortened, and say that they are no release. */
+const versionText = (id, version) => version.replace(/\b[0-9a-f]{40}\b/, commit => commit.slice(0, 9)) + (unreleased.has(id) ? ' (no release)' : /^[0-9a-f]{7,40}$/.test(version) ? ' (main)' : '');
 const state = {
   picked: () => picked,
   /** Takes a runtime into the comparison or out of it. A fourth one takes the place of the first. */

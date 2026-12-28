@@ -5,6 +5,7 @@ set -euo pipefail
 
 bash fork/newest-engines.sh sampled
 for group in new old rest; do bash fork/newest.sh "full-$group" "full/$group"; done
+mkdir -p full/all
 for engine in $(jq -r '.engines | to_entries[] | select(.value | .official and (.github // .release)).key' fork/engines.json); do bash fork/newest.sh "all-$engine" "full/all/$engine"; done
 ulimit -n "$(ulimit -Hn)" # it opens all tests at once
 node fork/publish.mjs parts "$1" "$2" "$RUNNER_TEMP/published" sampled full
