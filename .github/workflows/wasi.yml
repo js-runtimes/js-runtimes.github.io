@@ -1,0 +1,130 @@
+name: WASI
+
+# Builds the programs of fork/wasi with every compiler to WebAssembly that takes JavaScript, runs them in V8 and in Wasmtime,
+# and publishes the page again with the results. See fork/README.md.
+on:
+  schedule:
+    - cron: '17 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: Names of engines of fork/wasi/engines.mjs, separated by spaces (empty takes all)
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: wasi
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      engines: ${{ steps.plan.outputs.engines }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/checkout@v5
+        with:
+          repository: loopdive/js2
+          path: js2
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: js2/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - id: plan
+        env:
+          ENGINES: ${{ inputs.engines }}
+        run: |
+          mkdir prepared
+          engines=${ENGINES:-$(node -e "import('./fork/wasi/engines.mjs').then(x => console.log(Object.keys(x.default).join(' ')))")}
+          bash fork/engine-versions.sh v8 $(tr ' ' '\n' <<< "$engines" | grep -v '^js2') | jq -c --arg js2 "$(git -C js2 rev-parse HEAD)" \
+            --arg wasmtime "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '. + {js2: $js2, wasmtime: $wasmtime}' | tee prepared/versions.json
+          echo "engines=$(jq -nc '$ARGS.positional' --args $engines)" | tee -a "$GITHUB_OUTPUT"
+      - if: contains(steps.plan.outputs.engines, 'js2')
+        run: bash fork/build-js2.sh js2 prepared/js2.tgz
+      - uses: actions/upload-artifact@v6
+        with:
+          name: prepared
+          path: prepared
+
+  check:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ${{ fromJSON(needs.prepare.outputs.engines) }}
+    name: ${{ matrix.engine }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          name: prepared
+          path: prepared
+      - run: |
+          version=$(jq -r .wasmtime prepared/versions.json)
+          mkdir "$RUNNER_TEMP/wasmtime"
+          curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
+          echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir results
+          (cd fork/bench && npm ci --no-fund --no-audit)
+          node fork/bench/setup.mjs prepared results/versions.json ${{ matrix.engine }}
+          . fork/group.sh
+          cd .test262-fyi
+          if [ "$(jq length ../results/versions.json)" -gt 1 ]; then node ../fork/wasi/check.mjs ../results/results.json ${{ matrix.engine }}; fi
+      - uses: actions/upload-artifact@v6
+        with:
+          name: checked-${{ matrix.engine }}
+          path: results
+
+  keep:
+    needs: [ prepare, check ]
+    # an engine whose job failed does not hold up the others
+    if: ${{ !cancelled() && needs.prepare.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          name: prepared
+          path: prepared
+      - run: |
+          bash fork/checked-of-run.sh "${{ github.run_id }}" checked
+          mkdir -p wasi
+          bash fork/newest.sh wasi wasi
+          node fork/wasi/merge.mjs prepared/versions.json checked wasi/wasi.json "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: wasi
+          path: wasi
+
+  publish:
+    needs: keep
+    if: ${{ !cancelled() && needs.keep.result == 'success' }}
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write

@@ -131,6 +131,25 @@ The workflow `Node's own tests` runs each night the engines that changed. Its lo
 
     cd .test262-fyi && node ../fork/node/check.mjs <folder of bundle.mjs> results.json bun parallel/test-path-join.js
 
+## WASI
+
+`fork/wasi` has a small program for each thing that a program can ask of its system through WASI, and four that are timed. The
+official [wasi-testsuite](https://github.com/WebAssembly/wasi-testsuite) tests hosts, not compilers, so these are our own.
+
+- All compilers to WebAssembly that take JavaScript get the same programs. What reaches the system is one file for each way
+  that their documentation gives: `io/node.js` with the modules of Node.js (JS², scriptc), `io/component.js` with the
+  interfaces of WASI 0.2 (StarlingMonkey) and `io/javy.js` with Javy's own functions, which has no files. AssemblyScript and Zena
+  would need a port.
+- `programs.mjs` says what a program is given and what is tested from outside: its output, exit code and files. Node.js has to
+  pass each of them first.
+- One build runs in Wasmtime and in V8 (`in-v8.mjs`). V8 has no WASI, so there the host is Node.js with `node:wasi`, or for a component
+  the `preview2-shim` of the Bytecode Alliance.
+- The timed ones run five times in turn with Node.js. The program itself takes the time, so its start does not count.
+
+The workflow `WASI` runs once a week.
+
+    cd .test262-fyi && node ../fork/wasi/check.mjs results.json javy read-file
+
 ## Add or correct a runtime
 
 - **Something about a runtime is wrong:** change its text in `site/js/about.js` or its groups in `site/js/engines.js`.

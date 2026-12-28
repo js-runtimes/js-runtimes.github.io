@@ -5,12 +5,13 @@ import { abilities, usedIn } from './adoption.js';
 import { comparesPorted, countsHost, countsRuntime, isInLanguages, ONE_LINE, programNames, sizedProgram, speedPrograms } from './benchmarks.js';
 import { isWasm } from './engines.js';
 import { HOSTS } from './hosts.js';
+import { wasiShare } from './wasi.js';
 import { isPorted, resultOf, speedOf } from './results.js';
 
 /** What stands for TypeScript at one without a number. */
 const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'new language' : 'not measured');
 
-export const columnsBy = (state, { programs, packages, node }) => {
+export const columnsBy = (state, { programs, packages, node, wasi }) => {
   const { ran, parts, time } = speedOf(programs), { measures } = state;
   /** Whether a program does not exist in the language of an engine that we measure. */
   const isNotFor = e => program => isPorted(e.id) && state.isMeasured(e) && !isInLanguages(program);
@@ -31,6 +32,7 @@ export const columnsBy = (state, { programs, packages, node }) => {
       note: e => { const { edition, open } = measures.supports(e) ?? {}; return e.index === undefined ? undefined : edition ? `${edition.name}${open ? ' or newer' : ''}` : open ? 'not known' : 'below ES5'; },
       about: e => { const { open, next, share } = measures.supports(e) ?? {}; return open ? `Too few tests of ${open.name} were run to tell` : next && `${next.name}: ${percent(share, 1)} of its tests`; } },
     ...(node && { node: { name: 'Node compatibility', runs: 'Node.js unit tests', results: '#node', ofJavaScript: true, value: measures.node, tried: e => node.engines[e.id], text: x => percent(x, 1), title: `A sample of the tests of Node.js ${node.node.slice(1)} itself, those that Node.js passes without options: how many of them work. Many runtimes do not aim at the modules of Node.js`, more: true, scale: { whole: true, ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(100 * x)}%` }, part: x => x, note: e => e.id === 'node' && 'its own tests' } }),
+    ...(wasi && { wasi: { name: 'WASI', runs: `${wasi.programs.length} programs`, results: '#wasi', value: wasiShare(wasi, state.host), tried: () => true, text: x => `${Math.round(x * wasi.programs.length)} of ${wasi.programs.length}`, title: 'Of our programs that ask something of the system through WASI, such as files and clocks, those that work. Only for WebAssembly', more: true, scale: { whole: true, ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(100 * x)}%` }, part: x => x } }),
     ...(packages && { packages: { name: 'npm packages', ofJavaScript: true, value: measures.packages, tried: e => packages.engines[e.id], text: x => `${Math.round(x * packages.packages.length)} of ${packages.packages.length}`, title: 'Of the most downloaded npm packages, those that work', more: true, scale: { whole: true, ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(x * packages.packages.length)}` }, part: x => x } }),
     ...(packages && { frees: { name: 'Frees memory', ofJavaScript: true, value: e => { const x = measures.features(e); return x && x.includes('collection') + x.includes('cycles'); }, tried: e => packages.engines[e.id], text: x => ['no', 'not cycles', 'yes'][x], title: 'Whether it frees the memory of objects that are no longer used, tried with a program that makes many', more: true, part: x => x / 2 } }),
     ...(programs && {

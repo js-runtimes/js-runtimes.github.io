@@ -1,6 +1,6 @@
 name: publish
 
-# Builds the page from the parts of a run of "test262 results" and the newest results of "other engines", "real programs", "npm packages" and "Node's own tests".
+# Builds the page from the parts of a run of "test262 results" and the newest results of "other engines", "real programs", "npm packages", "Node's own tests" and "WASI".
 on:
   push:
     branches: [ fork-pages ]
@@ -9,7 +9,7 @@ on:
     - cron: '41 5 * * *' # for the downloads and stars of fork/projects.mjs
   # A long run publishes with this file as it was when the run began. This puts the newest page back in place.
   workflow_run:
-    workflows: [ test262 results, other engines, real programs, npm packages, Node's own tests, js2 on all tests ]
+    workflows: [ test262 results, other engines, real programs, npm packages, Node's own tests, WASI, js2 on all tests ]
     types: [ completed ]
   workflow_dispatch:
     inputs:
@@ -88,6 +88,7 @@ jobs:
           bash fork/newest.sh programs .test262-fyi/page/view
           bash fork/newest.sh packages .test262-fyi/page/view
           bash fork/newest.sh node-tests .test262-fyi/page/view
+          bash fork/newest.sh wasi .test262-fyi/page/view
           node fork/still-measured.mjs .test262-fyi/page/view
           node fork/projects.mjs .test262-fyi/page/view/projects.json
       - uses: actions/upload-pages-artifact@v5

@@ -48,7 +48,7 @@
 
   <div class="bar-top">
     <nav class="tabs" aria-label="Parts of the comparison">
-      <a href="#overview">Overview</a><a href="#compare">Compare</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#node" hidden>Node.js</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a><a href="#how">How we measure</a>
+      <a href="#overview">Overview</a><a href="#compare">Compare</a><a href="#ranking">Ranking</a><a href="#programs" hidden>Speed and size</a><a href="#packages" hidden>npm packages</a><a href="#node" hidden>Node.js</a><a href="#wasi" hidden>WASI</a><a href="#features" hidden>Features</a><a href="#limits">Requirements</a><a href="#conformance">Conformance</a><a href="#about">About</a><a href="#how">How we measure</a>
     </nav>
   </div>
 
@@ -111,6 +111,14 @@
     <ol class="board" id="node-board"></ol>
     <div class="scroll panel"><table class="matrix" id="node-table"></table></div>
     <p class="note">Every runtime gets the same files. They need modules of Node.js such as <code>fs</code> and <code>http</code>, and almost all need <code>assert</code>, so a runtime without them gets 0%: many don’t aim at Node.js at all.</p>
+  </section>
+
+  <section id="wasi" hidden>
+    <div class="head"><h2>WASI</h2><p id="wasi-note"></p></div>
+    <p class="lead">What a program in WebAssembly can ask of the system, such as files, clocks and arguments, and how fast it gets it.</p>
+    <div class="controls"><div class="hosted">Runs in <div class="seg host" role="group" aria-label="Where the programs in WebAssembly run"></div></div></div>
+    <div class="scroll panel"><table class="matrix" id="wasi-table"></table></div>
+    <p class="note">These are our own programs. The official tests of WASI check hosts such as Wasmtime, not compilers. Every compiler gets the same programs in JavaScript, and each reaches the system in the way that its documentation gives: by the modules of Node.js, by the interfaces of WASI itself, or by functions of its own. What a program prints and leaves behind is checked from outside. V8 knows no WASI: there the host is Node.js with its own WASI 0.1, or for 0.2 the JavaScript shim of the Bytecode Alliance, which costs time. The speed is that of the work without the start, compared with the same program in Node.js on the same machine. Point at a cell to see why. <span id="wasi-without"></span></p>
   </section>
 
   <section id="features" hidden>

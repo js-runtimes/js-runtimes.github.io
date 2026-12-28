@@ -10,6 +10,7 @@ import { ranking } from './ranking.js';
 import { programs } from './programs.js';
 import { packages } from './packages.js';
 import { nodeTests } from './node.js';
+import { wasiTests } from './wasi.js';
 import { features, hasFeatures } from './features.js';
 import { about, addressOf } from './about.js';
 import { limits } from './limits.js';
@@ -35,8 +36,8 @@ const get = async name => {
 };
 
 const orNull = promise => promise.catch(() => null); // there may be no such file yet
-const [summary, history, measured, checked, tested, known] = await Promise.all([get('summary'), get('history'), orNull(get('programs')), orNull(get('packages')), orNull(get('node')), orNull(get('projects'))]);
-const data = { summary, history, programs: measured, packages: checked, node: tested };
+const [summary, history, measured, checked, tested, wasi, known] = await Promise.all([get('summary'), get('history'), orNull(get('programs')), orNull(get('packages')), orNull(get('node')), orNull(get('wasi')), orNull(get('projects'))]);
+const data = { summary, history, programs: measured, packages: checked, node: tested, wasi };
 const hosts = hostsOf(measured);
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
@@ -146,10 +147,10 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 
 // A line needs two days.
 const hasHistory = history.days.length > 1;
-for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, node: tested, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
+for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, node: tested, wasi, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
 const columns = columnsBy(state, data);
-const sections = [overview(state, columns), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
+const sections = [overview(state, columns), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(wasi ? [wasiTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => {
   $('conformance-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
   for (const node of document.querySelectorAll('.side')) segmented(node, [['native', 'Native'], ['wasm', 'WebAssembly']], sideNow(), showSide);
