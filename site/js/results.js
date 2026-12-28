@@ -1,24 +1,28 @@
 // Our measurements with real programs, by engine.
 import { describe } from './engines.js';
-import { countsRuntime, sizedProgram, speedPrograms } from './benchmarks.js';
+import { countsRuntime, sizedPrograms, speedPrograms } from './benchmarks.js';
 
 /** What an engine needed for a program, if the result was right. One with flags on is the same program as without them. */
 export const resultOf = (programs, program, id) => {
   const result = programs?.programs.find(x => x.program === program)?.engines[id.replace(/_exp$/, '')];
   return result?.status === 'right' ? result : undefined;
 };
-/** How much an engine ships for the chosen program, with what runs it if that counts. */
-export const shippedBy = programs => e => {
-  const result = resultOf(programs, sizedProgram(), e.id);
-  return result && result.module + (countsRuntime(e) ? result.runtime : 0);
-};
-
 /** Whether a language of its own ran a port of the programs, in place of the JavaScript that the others get. */
 export const isPorted = id => !!describe(id).groups.accepts?.includes('new');
 
 export const running = ({ load, work }) => load + work;
 /** The speed of a right result as a share of V8's on the same machine. */
 export const speedAt = result => running(result.v8) / running(result);
+/** The programs whose size counts for an engine: how many there `are`, and the right results of those that it `ran`. */
+export const sizedBy = programs => e => {
+  const { ids } = sizedPrograms(isPorted(e.id)), are = programs?.programs.filter(({ program }) => ids.includes(program)) ?? [];
+  return { are: are.length, tried: are.some(({ engines }) => engines[e.id]), ran: are.map(({ program }) => resultOf(programs, program, e.id)).filter(Boolean) };
+};
+/** How much an engine ships for the chosen programs, with what runs them if that counts: the geometric mean, if at least half of them run. */
+export const shippedBy = programs => e => {
+  const { are, ran } = sizedBy(programs)(e);
+  return ran.length && ran.length >= are / 2 ? geometricMean(ran.map(({ module, runtime }) => module + (countsRuntime(e) ? runtime : 0))) : undefined;
+};
 const geometricMean = values => Math.exp(values.reduce((sum, x) => sum + Math.log(x), 0) / values.length);
 /** An engine at some `programs`: those that it `ran` right, and the geometric `mean` of its speeds as shares of V8's, if these are at least half of them. */
 export const meanOf = (programs, id) => {

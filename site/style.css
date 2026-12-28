@@ -324,8 +324,8 @@ h3 { font-size: 22px; font-weight: 600 }
 .cards .by { margin-top: auto; color: var(--soft); font-size: 13px }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 14px; color: var(--soft) }
 .controls select { margin-left: 6px }
-.limits p { margin: 0; flex: 1 1 100% }
-.limits p:empty { display: none }
+#choices p, .limits p { max-width: none; margin: 0; flex: 1 1 100% }
+:is(#choices, .limits) p:empty { display: none }
 .controls:has(> :only-child:empty) { display: none }
 .seg { display: inline-flex; flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--edge); border-radius: 9px }
 .seg button { flex: none; min-height: 38px; padding: 0 14px; border-right: 1px solid var(--line); color: var(--soft); font-size: 14px }

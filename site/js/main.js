@@ -22,6 +22,7 @@ import { drawSources } from './sources.js';
 import { feedbackLinks, openDetails, reportOf } from './details.js';
 import { columnsBy, figuresOf } from './columns.js';
 import { drawChoices } from './benchmarks.js';
+import { isPorted } from './results.js';
 import { tops } from './tops.js';
 import { dots } from './dots.js';
 import { sides } from './sides.js';
@@ -159,7 +160,7 @@ const drawAll = () => {
     node.parentElement.hidden = !measured || (node.dataset.with === 'side' && sideNow() !== 'wasm');
   }
   $('choices').hidden = !measured;
-  if (measured) drawChoices(data.programs.programs, { wasm: () => sideNow() === 'wasm', host: () => HOSTS[hosts.host()] }, () => { drawFilters(); drawAll(); });
+  if (measured) drawChoices(data.programs.programs, { wasm: () => sideNow() === 'wasm', host: () => HOSTS[hosts.host()], ported: () => state.ofSide(state.listed()).filter(e => isPorted(e.id) && measured.programs.some(({ engines }) => engines[e.id])).map(({ name }) => name) }, () => { drawFilters(); drawAll(); });
   sections.forEach(draw => draw());
 };
 

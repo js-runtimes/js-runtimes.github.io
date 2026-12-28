@@ -147,7 +147,7 @@ export const dots = (state, columns, data) => {
     $('dots-partial').hidden = !shown.some(({ e }) => isPartial(e, used));
     // every runtime that has no place in the chart, by what it lacks
     /** Why, if it was tried, such as programs that fail. */
-    const reasonOf = e => { const notes = [...new Set(used.filter(column => anyValue(column, e) === undefined && column.scale).map(column => column.note?.(e)).filter(Boolean))]; return notes.length ? ` (${notes.join(', ')})` : ''; };
+    const reasonOf = e => { const notes = [...new Set(used.filter(column => anyValue(column, e) === undefined && column.scale).flatMap(column => column.note?.(e)?.split(', ') ?? []))]; return notes.length ? ` (${notes.join(', ')})` : ''; };
     const lacks = ({ values }) => [...new Set(used.filter((_, i) => values[i] === undefined).map(({ name }) => name))].join(', ');
     $('dots-note').replaceChildren(...(left.length ? [el('p', { text: `${left.length} runtimes have no place in it, because a number is missing:` }), el('ul', {}, ...[...Map.groupBy(left, lacks)].sort(([, a], [, b]) => a.length - b.length)
       .map(([names, some]) => el('li', {}, el('b', { text: `Without ${names}: ` }), ...some.map(({ e }) => e).sort(byName).flatMap((e, i) => [i ? ', ' : '', el('span', { class: picked.includes(e.id) && 'chosen', text: e.name }), reasonOf(e)]))))] : []));

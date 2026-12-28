@@ -2,11 +2,11 @@
 import { compact, duration, el, limitOf, percent, REFERENCE, shareOfV8, size, starred } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
-import { comparesPorted, countsHost, countsRuntime, isInLanguages, ONE_LINE, programNames, sizedProgram, speedPrograms } from './benchmarks.js';
+import { comparesPorted, countsHost, countsRuntime, isInLanguages, sizedPrograms, speedPrograms } from './benchmarks.js';
 import { isWasm } from './engines.js';
 import { HOSTS } from './hosts.js';
 import { wasiShare } from './wasi.js';
-import { isPorted, resultOf, speedOf } from './results.js';
+import { isPorted, sizedBy, speedOf } from './results.js';
 
 /** What stands for TypeScript at one without a number. */
 const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'new language' : 'not measured');
@@ -15,11 +15,15 @@ export const columnsBy = (state, { programs, packages, node, wasi }) => {
   const { ran, parts, time } = speedOf(programs), { measures } = state;
   /** Whether a program does not exist in the language of an engine that we measure. */
   const isNotFor = e => program => isPorted(e.id) && state.isMeasured(e) && !isInLanguages(program);
-  const sized = e => resultOf(programs, sizedProgram(), e.id);
+  const hasNoneOf = programsFor => e => programsFor(isPorted(e.id)).ids.every(isNotFor(e));
+  const sized = sizedBy(programs), lacksSize = e => sized(e).ran.length < sized(e).are;
   /** Whether only the source is left of a program, as its engine does not count. */
-  const isSource = e => !countsRuntime(e) && !!sized(e) && !sized(e).compile;
-  const triedSize = e => programs.programs.find(x => x.program === sizedProgram())?.engines[e.id];
-  const sizeNote = e => (!sized(e) ? triedSize(e) && 'fails' : isSource(e) ? 'its source' : !isWasm(e) && !countsRuntime(e) ? 'runtime inside' : isWasm(e) && countsRuntime(e) ? `with ${HOSTS[state.host()]}` : undefined);
+  const isSource = e => !countsRuntime(e) && sized(e).ran.some(({ compile }) => !compile);
+  const sizeNote = e => {
+    const { ran: right, are, tried } = sized(e);
+    if (!right.length) return tried ? 'fails' : undefined;
+    return [lacksSize(e) && `${right.length} of ${are} programs`, isSource(e) ? 'its source' : !isWasm(e) && !countsRuntime(e) ? 'runtime inside' : isWasm(e) && countsRuntime(e) && `with ${HOSTS[state.host()]}`].filter(Boolean).join(', ') || undefined;
+  };
   const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && (parts(e.id) === 1 ? 'fails' : `${ran(e.id)} of ${parts(e.id)} programs`), ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
   const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   const notOnNpm = e => ({ v8: 'inside Node.js' })[e.id] ?? 'not on npm';
@@ -40,14 +44,14 @@ export const columnsBy = (state, { programs, packages, node, wasi }) => {
         name: 'Speed', results: '#programs', value: measures.speed, text: shareOfV8, more: true, part: x => Math.min(1, x), note: partial,
         get runs() { const { name, one } = speedPrograms(); return one ? name : `${name}, ${parts('v8')} programs`; },
         get title() { return `Speed at ${speedPrograms().name} as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast${speedPrograms().one ? '' : `: the geometric mean of ${parts('v8')} programs`}. Derivatives of TypeScript run ported programs, and only those of Are We Fast Yet`; },
-        tried: e => ran(e.id) !== undefined, none: e => (speedPrograms(isPorted(e.id)).ids.every(isNotFor(e)) ? 'not ported' : undefined),
+        tried: e => ran(e.id) !== undefined, none: e => (hasNoneOf(speedPrograms)(e) ? 'not ported' : undefined),
         fair: e => ((isPorted(e.id) && !comparesPorted()) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.0001, .001, .003, .01, .03, .1, .3, 1, 3, 10], label: x => `${+(100 * x).toFixed(2)}%`, edges: [.01, 1] } } }),
       size: {
         name: 'Size', value: measures.size, text: size, note: sizeNote,
-        get runs() { return `${sizedProgram() === ONE_LINE ? 'one-line program' : programNames[sizedProgram()]}${countsHost() ? ', with the host' : countsRuntime(state.engine(REFERENCE)) ? '' : ', without the runtime'}`; },
-        get title() { return `${sizedProgram() === ONE_LINE ? 'A program of one line' : `The program ${programNames[sizedProgram()]}`}, ${countsRuntime(state.engine(REFERENCE)) ? `with the runtime it needs, for WebAssembly ${countsHost() ? 'with' : 'without'} the host` : 'without the runtime beside it. Where the runtime is inside the program, it can’t be left out'}`; },
-        tried: e => triedSize(e) || isNotFor(e)(sizedProgram()), none: e => (isNotFor(e)(sizedProgram()) ? 'not ported' : undefined),
-        fair: e => (isSource(e) ? undefined : measures.size(e)), scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
+        get runs() { const { name, one } = sizedPrograms(); return `${one ? name : `${name}, ${sized(state.engine(REFERENCE)).are} programs`}${countsHost() ? ', with the host' : countsRuntime(state.engine(REFERENCE)) ? '' : ', without the runtime'}`; },
+        get title() { const { name, one } = sizedPrograms(); return `${one ? `The size of: ${name}` : `The geometric mean of the sizes of ${sized(state.engine(REFERENCE)).are} programs, ${name}`}, ${countsRuntime(state.engine(REFERENCE)) ? `with the runtime that each needs, for WebAssembly ${countsHost() ? 'with' : 'without'} the host` : 'without the runtime beside it. Where the runtime is inside the program, it can’t be left out'}`; },
+        tried: e => sized(e).tried || hasNoneOf(sizedPrograms)(e), none: e => (hasNoneOf(sizedPrograms)(e) ? 'not ported' : undefined),
+        fair: e => (isSource(e) || lacksSize(e) || (isPorted(e.id) && !sizedPrograms().one && !comparesPorted()) ? undefined : measures.size(e)), scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
     }),
     stars: { name: 'GitHub stars', value: measures.stars, tried: () => true, text: starred, title: 'Stars of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6], label: compact } },
     downloads: { name: 'npm downloads', value: e => state.project(e.id).downloads, tried: () => true, none: notOnNpm, text: x => compact(x), title: 'Downloads from npm in the last week, of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7], label: compact } },
