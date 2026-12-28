@@ -8,11 +8,21 @@ import { onePerCompiler } from './variants.js';
 
 const HEIGHT = 440;
 
-/** From a value to a place between 0 and 1, where 1 is best: from the smallest to the largest value that is there, or for a `whole` from 0 to 1. */
+/** From the smallest to the largest of some shares, both rounded outwards to a tick: `low`, `high` and the `ticks`, about five. */
+const sharesAround = values => {
+  // in thousandths, which add up without an error
+  const least = 1000 * Math.min(...values), most = 1000 * Math.max(...values);
+  const step = [1, 2, 5, 10, 20, 50, 100, 200].find(x => (most - least) / x <= 5) ?? 200;
+  const low = Math.min(Math.floor(least / step) * step, 1000 - step), high = Math.max(Math.ceil(most / step) * step, low + step);
+  return { low: low / 1000, high: high / 1000, ticks: Array.from({ length: (high - low) / step + 1 }, (_, i) => (low + i * step) / 1000) };
+};
+
+/** From a value to a place between 0 and 1, where 1 is best: from the smallest to the largest value that is there, with labels at both ends for a `share`, or for a `whole` from 0 to 1. */
 const axisOf = ({ scale, more, ...column }, values) => {
   const f = scale.log ? Math.log10 : Number;
-  let low = 0, high = 1;
-  if (!scale.whole) {
+  let low = 0, high = 1, { ticks } = scale;
+  if (scale.share) ({ low, high, ticks } = sharesAround(values));
+  else if (!scale.whole) {
     low = Math.min(...values.map(f));
     high = Math.max(...values.map(f));
     const room = Math.max((high - low) * 0.06, 0.02);
@@ -20,7 +30,7 @@ const axisOf = ({ scale, more, ...column }, values) => {
     high += room;
   }
   const place = x => { const at = (f(x) - low) / (high - low); return more ? at : 1 - at; };
-  return { name: nameWithRuns(column), short: column.name, place, ticks: scale.ticks.filter(x => x > 0 || !scale.log).map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
+  return { name: nameWithRuns(column), short: column.name, place, ticks: ticks.filter(x => x > 0 || !scale.log).map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
 };
 
 /** V8 is no competitor here, so it has none of the colours of the kinds. */
