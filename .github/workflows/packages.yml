@@ -18,10 +18,9 @@ permissions:
   contents: read
   actions: read
 
-# one measuring workflow at a time, with 7 of the 8 machines that GitHub gives the organization (December 2026, 20 by its documentation): the last one publishes the page meanwhile
-# a run for named engines corrects something and does not wait behind the long ones
+# In the order they were asked for, whichever runtime it is. Other kinds of measurements have their own line.
 concurrency:
-  group: ${{ inputs.engines && 'corrections' || 'measuring' }}
+  group: ${{ github.workflow }}
   queue: max
 
 defaults:

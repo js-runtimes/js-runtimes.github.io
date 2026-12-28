@@ -15,9 +15,9 @@ on:
 permissions:
   contents: read
 
-# one measuring workflow at a time, with 7 of the 8 machines that GitHub gives the organization (December 2026, 20 by its documentation): the last one publishes the page meanwhile
+# JS² alone takes hours for all of test262: it waits only for itself and leaves most machines to the others
 concurrency:
-  group: measuring
+  group: js2-test262
   queue: max
 
 defaults:
@@ -86,7 +86,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: 5
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: js2 ${{ matrix.part }}

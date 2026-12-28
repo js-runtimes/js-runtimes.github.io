@@ -178,8 +178,11 @@ still going, but looks again when a run that somebody started ends during the ni
   with a commit or branch of loopdive/js2.
 - Change `fork/run.json` on this branch and push.
 
-`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. At most ten jobs run
-at a time, of the 20 that the organization has for all workflows.
+`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. At most five jobs run
+at a time, of the 20 that the organization has for all workflows: JS² must not hold up the other runtimes.
+
+Each kind of measurement has one line, in the order the runs were asked for. No runtime goes ahead of another, also not by
+a run for named engines.
 
 A run also takes over the newest official results; between runs the figures of the page do not change. A change in
 `site/` is published right away with the same results. A sample replaces the figures
