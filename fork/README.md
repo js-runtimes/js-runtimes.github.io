@@ -28,8 +28,19 @@ None of this belongs in a proposal:
   fresh start, and only they count for the speed. A test that takes over 5 seconds with a warm compiler runs again with a
   fresh start, because only that tells whether it stays within the 10 seconds. Tests of Temporal and Intl are that slow
   mostly, so they always start fresh (`engines/js2/run.js`). With another `every` than 1 all tests do.
-- js2 is built from a commit instead of downloaded from a release, by default from the newest of its main branch. Its
-  host file (`runtime.js`, with `$262`) comes from the same commit, so that a test gets the same as in js2's own CI.
+- js2 is the latest release on npm (`fork/js2-package.sh`), or a commit for a trial. Its host file (`runtime.js`, with
+  `$262`) comes from the same version, so that a test gets the same as in js2's own CI.
+
+## Versions
+
+Every engine is measured in its latest release, js2 too, and in an alpha only if there is nothing else.
+`fork/engine-versions.sh` finds the version: from npm (`npm` in `fork/engines.json`), from the releases on GitHub
+(`github`), or by `fork/releases.mjs` for projects that publish theirs elsewhere (`release`): V8 is the one in Chrome, SpiderMonkey the
+one in Firefox, JavaScriptCore the one in WebKitGTK. Zena and Static Hermes have no release (`weekly`): they are taken as they were at
+the start of the week, and the page says so (`unreleased` in `site/js/engines.js`).
+
+`fork/from-source.mjs` builds what has no finished program for its release: JavaScriptCore, Kiesel, Nova, Static Hermes and
+Zena. `.github/actions/sources` keeps the result, so that each version is built once.
 
 ## The other engines
 
@@ -39,9 +50,9 @@ workflow looks once a day and runs an engine only if its newest version, test262
 artifact `engine-<name>` for 90 days. Every publishing takes the newest ones. "Run workflow" with another `every` is a
 trial: nothing is kept or published. With names of `engines` it runs only those, beside a run that is still going.
 
-The entries with `official` are engines of test262.fyi. They run when test262.fyi has a new version of them, only for the
-speed charts: their results
-stay the official ones, and times are left out when an engine passes far less here than there. If an engine passes nothing
+The entries with `official` are engines of test262.fyi, which tests their newest builds. If the version here is a release
+(`github` or `release`), they run all tests as well as the sample, kept as the artifact `all-<engine>`, and these results take the place of the
+official ones. Otherwise the results stay the official ones, and times are left out when an engine passes far less here than there. If an engine passes nothing
 at test262.fyi, as LibJS since its download changed, the page shows our sample instead. Each engine is compared with V8 over the tests that both pass.
 
 Every job also runs V8 with the same tests (`reference.json`), because engines run on different days and machines. The
@@ -73,7 +84,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - **Node.js** runs a script with `node:vm`, which also gives it `$262.createRealm` (`engines/node`). It is the newest version that is not an alpha.
 - **Bun** runs a script through an indirect `eval`, so that its `var` is a global variable, and a module directly.
 - **js2** counts three times: with Wasm GC (`results.yml`, all tests), and with linear memory and as machine code
-  (`engines.yml`, the newest commit of loopdive/js2, compiled by `fork/js2-program.ts` with
+  (`engines.yml`, the source of its latest release, compiled by `fork/js2-program.ts` with
   the settings of the js2 executable and the same host file). It has no `$262.agent`: js2's own CI translates the agents of the
   tests that use it, which a program of a user does not get. So about 120 tests of Atomics fail here and not there.
 - With linear memory and as machine code js2 also runs all tests (`js2-all.yml`), in three groups that are started by hand:

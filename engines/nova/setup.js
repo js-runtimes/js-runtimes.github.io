@@ -3,9 +3,11 @@
 import fromSource, { step } from '../../fork/from-source.mjs';
 import { $ } from '../../util.js';
 
-const refOf = version => $(`curl -fsSL https://static.crates.io/crates/nova_vm/nova_vm-${version}.crate | tar -xzO nova_vm-${version}/.cargo_vcs_info.json | jq -r .git.sha1`).trim();
+const fromPackage = (version, file) => `curl -fsSL https://static.crates.io/crates/nova_vm/nova_vm-${version}.crate | tar -xzO nova_vm-${version}/${file}`;
+const refOf = version => $(`${fromPackage(version, '.cargo_vcs_info.json')} | jq -r .git.sha1`).trim();
 const build = fromSource('nova', 'trynova/nova', (source, folder) => {
-  step(folder, `cd ${source} && cargo build --release -p nova_cli`);
+  // the package also has the versions of the dependencies at that time, newer ones don't fit
+  step(folder, `cd ${source} && ${fromPackage(process.env.ENGINE_VERSION, 'Cargo.lock')} > Cargo.lock && cargo build --release -p nova_cli`);
   $(`mv ${source}/target/release/nova_cli ${folder}/nova && rm -rf ${source}`);
 }, { refOf });
 

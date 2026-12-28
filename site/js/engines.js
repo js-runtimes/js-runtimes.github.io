@@ -144,6 +144,8 @@ export const projects = {
 /** Whether an engine says that it runs TypeScript or a part of it. */
 export const takesTypeScript = ({ groups }) => !!groups.accepts?.some(language => language.startsWith('ts'));
 
+/** Projects that have not released anything yet. */
+export const unreleased = new Set(['zena', 'static_hermes']);
 /** All that the page compares, without V8's tiers: they make no difference in test262. */
 export const compared = Object.keys(groups).filter(id => !id.startsWith('v8_'));
 

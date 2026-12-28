@@ -2,7 +2,7 @@
 // js2 is its npm package in .test262-fyi/tools/js2. `gc` and `linear` make a .wasm file beside the program, and from it
 // the program for Wasmtime, or for V8 with --v8.
 import { spawnSync } from 'node:child_process';
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, parse, resolve } from 'node:path';
 import { finish, isForV8 } from './bench/host.mjs';
 
@@ -22,10 +22,10 @@ const build = (...args) => step('node', [ '--max-old-space-size=12288', join(js2
  * way that suits Wasmtime and costs time in V8, for which js2 builds with the target `standalone`.
  */
 const buildWithLibrary = async target => {
-  const { compile, compileProject, entryHasRelativeImports } = await import(resolve(js2, 'index.js'));
-  const text = readFileSync(source, 'utf8'), prefer = options[options.indexOf('--prefer') + 1];
+  const { compileProject } = await import(resolve(js2, 'index.js'));
+  const prefer = options[options.indexOf('--prefer') + 1];
   const settings = { target, environment: 'wasi', ir: true, skipSemanticDiagnostics: true, emitWat: false, performanceReport: false, fileName: resolve(source), ...(options.length ? { prefer } : { optimize: 3 }) };
-  const { success, errors, binary } = await (entryHasRelativeImports(text) ? compileProject(resolve(source), settings) : compile(text, settings));
+  const { success, errors, binary } = await compileProject(resolve(source), settings);
   if (!success) {
     for (const { line, column, message } of errors.filter(x => x.severity !== 'warning')) console.error(`${source}:${line}:${column} - error: ${message}`);
     process.exit(1);

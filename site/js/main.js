@@ -1,5 +1,5 @@
 import { $, date, drawScale, el, number, REFERENCE, search, segmented, setAddress, share, sumOf } from './ui.js';
-import { arrange, byName, groupings, compared, describe, isWasm, projects } from './engines.js';
+import { arrange, byName, groupings, compared, describe, isWasm, projects, unreleased } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
 import { moving } from './motion.js';
@@ -87,8 +87,10 @@ let onlyTicked = asked.get('rows') === 'ticked';
 const drawWith = e => { if (e && !isOn(e, sideNow())) showSide(isWasm(e) ? 'wasm' : 'native'); else moving(drawAll); };
 const testedWithProgram = id => {
   const result = measured?.programs.find(x => x.program === 'hello')?.engines[id];
-  return result?.version && { how: 'measured with our programs', version: result.version.slice(0, 9), at: result.measuredAt };
+  return result?.version && { how: 'measured with our programs', version: result.version, at: result.measuredAt };
 };
+/** A version as the page shows it: commits are shortened, and a project without a release says so. */
+const versionText = (id, version) => version.replace(/\b[0-9a-f]{40}\b/, commit => commit.slice(0, 9)) + (unreleased.has(id) ? ' (no release)' : '');
 const state = {
   picked: () => picked,
   /** Takes a runtime into the comparison or out of it. A fourth one takes the place of the first. */
@@ -130,8 +132,11 @@ const state = {
   /** Where the programs in WebAssembly ran. */
   host: hosts.host,
   /** The version that was tested last, how and when: with test262, or else with a program of ours. */
-  tested: ({ id, version, run, index }) => (index === undefined ? testedWithProgram(id)
-    : { how: 'tested with test262', version: version.replace(/[0-9a-f]{40}/, commit => commit.slice(0, 9)), at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt }),
+  tested: ({ id, version, run, index }) => {
+    const tested = index === undefined ? testedWithProgram(id)
+      : { how: 'tested with test262', version, at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt };
+    return tested && { ...tested, version: versionText(id, tested.version) };
+  },
   /** For an engine that has other results than those of test262. */
   visible: id => { const of = id.startsWith(REFERENCE) ? REFERENCE : id; return shows([...engines, ...planned].find(e => e.id === of) ?? describe(of)); },
   counts, scope: () => scope,

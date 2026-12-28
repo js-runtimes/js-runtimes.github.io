@@ -12,7 +12,11 @@ export default async () => {
   const version = process.env.ENGINE_VERSION, { sha } = await api(`commits/${version}`);
   const { workflow_runs: runs } = await api(`actions/runs?head_sha=${sha}&per_page=100`);
   const artifacts = (await Promise.all(runs.map(({ id }) => api(`actions/runs/${id}/artifacts?name=${platform.libjs}`)))).flatMap(x => x.artifacts);
-  if (!artifacts.length) throw new Error(`Ladybird ${version} (${sha}): no ${platform.libjs} among the artifacts of ${runs.length} runs: ${runs.map(({ name }) => name).join(', ')}`);
+  if (!artifacts.length) {
+    const all = await Promise.all(runs.map(async ({ id, name }) => `${name}: ${(await api(`actions/runs/${id}/artifacts?per_page=100`)).artifacts.map(x => x.name).join(' ')}`));
+    const { assets = [] } = await api(`releases/tags/${version}`);
+    throw new Error(`Ladybird ${version} (${sha}) has no ${platform.libjs}\n${all.join('\n')}\nrelease: ${assets.map(x => x.name).join(' ')}`);
+  }
   const [ artifact ] = artifacts;
 
   const { body } = await fetch(artifact.archive_download_url, { headers });
