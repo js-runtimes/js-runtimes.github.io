@@ -34,7 +34,8 @@ let started = 0;
 /** Runs a command under `timeout`. `worker` is a number that no other test has now, for its ports and folders. */
 const run = (command, seconds, folder, worker, limits = {}) => new Promise(done => {
   const group = makeGroup(`${process.pid}-${started++}`, limits);
-  const env = { ...process.env, NO_COLOR: '1', TEST_THREAD_ID: String(worker), TEST_SERIAL_ID: String(worker), NODE_TEST_DIR: join(folder, 'tmp') };
+  // the tests would otherwise read their own source for options, which a compiled program does not have
+  const env = { ...process.env, NODE_SKIP_FLAG_CHECK: '1', NO_COLOR: '1', TEST_THREAD_ID: String(worker), TEST_SERIAL_ID: String(worker), NODE_TEST_DIR: join(folder, 'tmp') };
   const child = spawn('timeout', [ '--kill-after=1', seconds, ...group.command, ...command ], { cwd: folder, env, stdio: [ 'ignore', 'pipe', 'pipe' ] });
   let output = '';
   for (const stream of [ child.stdout, child.stderr ]) stream.on('data', data => { if (output.length < ENOUGH) output += data; });
