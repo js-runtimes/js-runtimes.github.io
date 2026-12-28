@@ -28,11 +28,9 @@ for (const [i, run] of runs.entries()) {
 }
 const [own] = runs;
 const ownEngines = runs.flatMap(run => run.engines);
-// one that passes nothing there could not start, then ours counts
-const official = Object.keys(index.engines).filter(e => index.engines[e] || !ownEngines.includes(e));
+// ours count in place of theirs, as they are about the latest release
+const official = Object.keys(index.engines).filter(e => !ownEngines.includes(e));
 const engines = [...official, ...ownEngines];
-const taken = ownEngines.find(id => official.includes(id));
-if (taken) throw new Error(`test262.fyi has results of ${taken} now, ours are not needed any more`);
 if (own && own.meta.test262.revision !== meta.test262.revision) throw new Error(`our run has test262 ${own.meta.test262.revision}, the official results have ${meta.test262.revision}`);
 if (own && !own.run.partial) for (const [feature, { total }] of Object.entries(meta.features)) {
   if (own.meta.features[feature]?.total !== total) throw new Error(`our full run has ${own.meta.features[feature]?.total} tests of ${feature}, the official results have ${total}`);
@@ -59,7 +57,7 @@ const ownMask = name => {
   return mask;
 };
 const isSet = (mask, i) => Math.floor(mask / 2 ** i) % 2 === 1;
-const REFERENCE = official.indexOf('v8');
+const REFERENCE = engines.indexOf('v8');
 const runOf = engines.map(e => runs.findIndex(run => run.engines.includes(e)));
 const uncompiled = engines.map((e, i) => new Set(runOf[i] < 0 ? [] : runs[runOf[i]].uncompiled[e]));
 const editionName = n => (n === 99 ? 'ESNext' : n <= 6 ? (n === 5 ? 'ES5' : 'ES2015') : `ES${n + 2009}`);
@@ -71,7 +69,7 @@ const editionName = n => (n === 99 ? 'ESNext' : n <= 6 ? (n === 5 ? 'ES5' : 'ES2
 const parts = {};
 const count = (area, edition, name, mask) => {
   const part = parts[`${area} ${edition}`] ??= { area, edition, total: 0, ...Object.fromEntries(['pass', 'ran', 'v8', 'withV8', 'uncompiled', 'moreRan', 'morePass'].map(key => [key, engines.map(() => 0)])) };
-  const v8Passes = !isSet(mask, REFERENCE);
+  const v8Passes = !isSet(mask, REFERENCE) && !(runOf[REFERENCE] >= 0 && isSet(mask, engines.length + runOf[REFERENCE]));
   part.total++;
   engines.forEach((e, i) => {
     if (runOf[i] >= 0 && isSet(mask, engines.length + runOf[i])) {

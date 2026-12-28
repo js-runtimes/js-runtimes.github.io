@@ -13,8 +13,7 @@ const bundle = join(js2, 'dist/js2-program.mjs');
 /** The tests get the host functions that js2 gives them in its own CI, like the executable. */
 export const setup = target => () => {
   copyFileSync(join(js2, 'scripts/test262-fyi-runtime.js'), join(import.meta.dirname, `../engines/js2_${target}/runtime.js`));
-  const { version } = JSON.parse(readFileSync(join(js2, 'package.json'), 'utf8'));
-  return { version: `${version}-${process.env.ENGINE_VERSION.slice(0, 9)}` };
+  return { version: process.env.ENGINE_VERSION };
 };
 
 export default target => {

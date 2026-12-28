@@ -37,7 +37,7 @@ jobs:
             exit 0
           fi
 
-          now=$(bash fork/versions.sh "$(jq -r .js2 fork/run.json)" | sort)
+          now=$(bash fork/versions.sh "$(jq -r .js2 fork/run.json)" | grep -v ^version= | sort)
           bash fork/newest.sh published "$RUNNER_TEMP/published"
           about=$(cat "$RUNNER_TEMP/published/run.json")
           published=$(jq -r '"js2=\(.js2Commit)", "official=\(.official)", "test262=\(.test262Revision)"' <<< "$about" | sort)

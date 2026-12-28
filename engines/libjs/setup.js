@@ -6,10 +6,14 @@ import platform from '../platform.js';
 
 export default async () => {
   const headers = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
-  const url = `https://api.github.com/repos/ladybirdbrowser/ladybird/actions/artifacts?name=${platform.libjs}`;
+  const api = async path => (await fetch(`https://api.github.com/repos/LadybirdBrowser/ladybird/${path}`, { headers })).json();
 
-  const artifact = (await (await fetch(url, { headers })).json()).artifacts[0];
-  const version = artifact.workflow_run.head_sha.slice(0, 7);
+  // Only on this branch: what Ladybird's own workflows built of the commit of the release in ENGINE_VERSION, not of the newest one
+  const version = process.env.ENGINE_VERSION, { sha } = await api(`commits/${version}`);
+  const { workflow_runs: runs } = await api(`actions/runs?head_sha=${sha}&per_page=100`);
+  const artifacts = (await Promise.all(runs.map(({ id }) => api(`actions/runs/${id}/artifacts?name=${platform.libjs}`)))).flatMap(x => x.artifacts);
+  if (!artifacts.length) throw new Error(`Ladybird ${version} (${sha}): no ${platform.libjs} among the artifacts of ${runs.length} runs: ${runs.map(({ name }) => name).join(', ')}`);
+  const [ artifact ] = artifacts;
 
   const { body } = await fetch(artifact.archive_download_url, { headers });
   await finished(Readable.fromWeb(body).pipe(fs.createWriteStream('libjs.zip')));

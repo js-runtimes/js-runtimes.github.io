@@ -38,13 +38,6 @@ jobs:
       jobs: ${{ steps.plan.outputs.jobs }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
-        with:
-          repository: loopdive/js2
-          path: js2
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: js2/package.json
       - uses: actions/setup-node@v6
         with:
           node-version: 25
@@ -53,15 +46,14 @@ jobs:
           ENGINES: ${{ inputs.engines }}
         run: |
           (cd fork/npm && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared" && node typescript.mjs "$GITHUB_WORKSPACE/prepared")
-          engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => name !== 'js2' && x.installedAs(name) === name).join(' ')))")
-          bash fork/engine-versions.sh $engines | jq -c --arg js2 "$(git -C js2 rev-parse HEAD)" \
-            --arg wasmtime "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '. + {js2: $js2, wasmtime: $wasmtime}' | tee prepared/versions.json
+          engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => x.installedAs(name) === name).join(' ')))")
+          bash fork/engine-versions.sh $engines wasmtime | tee prepared/versions.json
           bash fork/newest.sh packages newest
           echo "jobs=$(node fork/npm/plan.mjs prepared prepared/versions.json newest/packages.json $ENGINES)" | tee -a "$GITHUB_OUTPUT"
       - if: contains(steps.plan.outputs.jobs, 'js2')
-        # a js2 that can't be built keeps its older results and does not hold up the others
+        # without its package js2 keeps its older results and does not hold up the others
         continue-on-error: true
-        run: bash fork/build-js2.sh js2 prepared/js2.tgz
+        run: bash fork/js2-package.sh "$(jq -r .js2 prepared/versions.json)" prepared/js2.tgz
       - uses: actions/upload-artifact@v6
         with:
           name: prepared
@@ -98,13 +90,10 @@ jobs:
           mkdir "$RUNNER_TEMP/wasmtime"
           curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
-      - id: versions
-        run: jq -r '"static_hermes=\(.static_hermes)"' prepared/versions.json >> "$GITHUB_OUTPUT"
-      - if: matrix.engine == 'static_hermes'
-        uses: actions/cache@v5
+      - uses: ./.github/actions/sources
         with:
-          path: .test262-fyi/tools/static_hermes
-          key: static_hermes-${{ steps.versions.outputs.static_hermes }}
+          engines: ${{ matrix.engine }}
+          versions: prepared/versions.json
       - env:
           GITHUB_TOKEN: ${{ github.token }} # for the downloads of Boa and Nova
         run: |

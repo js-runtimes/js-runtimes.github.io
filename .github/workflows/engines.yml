@@ -48,7 +48,7 @@ jobs:
           [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
           per_edition=$(jq .perEdition fork/engines.json)
           trial=$([ "$every" = "$kept" ] && echo false || echo true)
-          test262=$(bash fork/versions.sh main | sed -n 's/^test262=//p')
+          test262=$(bash fork/versions.sh release | sed -n 's/^test262=//p')
           bash fork/newest-engines.sh newest
 
           wanted=${ENGINES:-$(jq -r '.engines | to_entries[] | select(.value.ported | not).key' fork/engines.json)}
@@ -62,7 +62,7 @@ jobs:
             if [ "$now" = "$had" ] && [ -z "$ENGINES" ]; then echo "$engine $version: nothing changed"; continue; fi
             echo "$engine: $had -> $now"
             engines=$(jq -c --arg engine "$engine" --argjson now "$now" --argjson trial "$trial" --slurpfile all fork/engines.json \
-              '. + [$now + {engine: $engine, parts: (if $trial then 1 else $all[0].engines[$engine].parts end)}]' <<< "$engines")
+              '$all[0].engines[$engine] as $about | . + [$now + {engine: $engine, parts: (if $trial then 1 else $about.parts end), all: (($trial | not) and $about.official and ($about.github // $about.release) != null)}]' <<< "$engines")
           done
           {
             echo "trial=$trial"
@@ -95,7 +95,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: loopdive/js2
-          ref: ${{ matrix.version }}
+          ref: v${{ matrix.version }}
           path: js2
       - if: startsWith(matrix.engine, 'js2_')
         uses: pnpm/action-setup@v4
@@ -120,11 +120,12 @@ jobs:
           mkdir "$RUNNER_TEMP/wasmtime"
           curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
-      - if: matrix.engine == 'static_hermes'
-        uses: actions/cache@v5
+      - run: |
+          jq -n --arg version '${{ matrix.version }}' '{${{ matrix.engine }}: $version}' > versions.json
+      - uses: ./.github/actions/sources
         with:
-          path: .test262-fyi/tools/static_hermes
-          key: static_hermes-${{ matrix.version }}
+          engines: ${{ matrix.engine }}
+          versions: versions.json
       # V8 with the same tests on the same machine, which the times are compared with
       - if: matrix.engine != 'v8'
         run: |
@@ -139,13 +140,27 @@ jobs:
           bash fork/within-memory.sh node fork/run-part.mjs ${{ matrix.engine }} ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }} ${{ matrix.perEdition }}
           node fork/show-failures.mjs ${{ matrix.engine }}
           if [ -f "$RUNNER_TEMP/reference.json" ]; then mv "$RUNNER_TEMP/reference.json" .test262-fyi/results/; fi
+      # test262.fyi tests the newest builds of these, so their latest releases run all tests here
+      - if: matrix.all
+        env:
+          ENGINE_VERSION: ${{ matrix.version }}
+        run: |
+          mkdir -p done/0 all
+          mv .test262-fyi/results/*.json done/0/
+          bash fork/within-memory.sh node fork/run-part.mjs ${{ matrix.engine }} 1
+          mv .test262-fyi/results/${{ matrix.engine }}.json all/
+      - if: matrix.all
+        uses: actions/upload-artifact@v6
+        with:
+          name: all-${{ matrix.engine }}
+          path: all
       # an engine with one part is done here and does not wait for the others
       - if: matrix.parts == 1 && needs.plan.outputs.trial == 'false'
         env:
           ABOUT: ${{ toJSON(matrix) }}
         run: |
           mkdir -p done/0
-          mv .test262-fyi/results/*.json done/0/
+          if [ '${{ matrix.all }}' != true ]; then mv .test262-fyi/results/*.json done/0/; fi
           bash fork/about-engine.sh done
       - if: matrix.parts == 1 && needs.plan.outputs.trial == 'false'
         uses: actions/upload-artifact@v6

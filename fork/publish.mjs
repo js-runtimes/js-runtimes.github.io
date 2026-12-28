@@ -6,7 +6,8 @@
 // <parts> holds <part>/<engine>.json of js2, and of V8 and Porffor unless <sampled> has them. Beside each may be a
 // reference.json, V8's results of the same tests on the same machine. <sampled> holds, for each of the other engines that we run,
 // <engine>/about.json (from .github/workflows/engines.yml) and <engine>/<part>/<engine>.json.
-// <full> holds <group>/<part>/<engine>.json of those that also ran groups of all tests (.github/workflows/js2-all.yml).
+// <full> holds <group>/<part>/<engine>.json of those that also ran groups of all tests (.github/workflows/js2-all.yml), and
+// all/<engine>/<engine>.json of the releases that ran all of them (engines.yml).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -127,13 +128,23 @@ if (engines.length) {
     ofEditions[file.replace('.json', '')] = Object.fromEntries(others);
   }
 
-  // Of the engines that test262.fyi has, only the times are shown. A share far below the official one is a fault of our setup.
+  const fullTimes = {}, all = full && existsSync(full) ? joinParts(full, fullTimes) : {};
+  const total = sample(1), known = new Set(readdirSync('test262/test', { recursive: true }));
+  for (const result of Object.values(all)) result.passes = Object.fromEntries(Object.entries(result.passes).filter(([ test ]) => known.has(test)));
+  /** Whether it holds all tests. A few may be new since the run. */
+  const isComplete = file => all[file] && Object.keys(all[file].passes).length > 0.99 * total;
+  const shareOf = ({ passes }) => Object.values(passes).filter(Boolean).length / Object.keys(passes).length;
+
+  // test262.fyi tests the newest build of its engines. Of those we show only the times, and all our results where we ran all
+  // tests with the latest release. A share far below the official one is a fault of our setup.
   const official = json('official/index.json');
   for (const file of Object.keys(more)) {
     const engine = file.replace('.json', '');
     if (!official.engines[engine]) continue; // not there, or it passes nothing, as when its download is broken
-    const share = Object.values(more[file].passes).filter(Boolean).length / Object.keys(more[file].passes).length;
-    if (share > 0.9 * official.engines[engine] / official.total) results[file] = more[file];
+    const share = shareOf(more[file]), least = 0.9 * official.engines[engine] / official.total;
+    if (isComplete(file) && Math.min(share, shareOf(all[file])) > least) continue;
+    delete all[file];
+    if (share > least) results[file] = more[file];
       else {
         console.error(`${engine}: passes only ${(100 * share).toFixed(1)} %, its times are left out`);
         delete times[engine];
@@ -143,14 +154,10 @@ if (engines.length) {
 
   // Results of all tests count in place of the sample once all groups are there. Until then they only help to tell which
   // editions an engine supports, because a part of the groups would weigh the areas of test262 wrongly.
-  const fullTimes = {}, all = full && existsSync(full) ? joinParts(full, fullTimes) : {};
-  const total = sample(1), known = new Set(readdirSync('test262/test', { recursive: true }));
   for (const [ file, result ] of Object.entries(all)) {
     const engine = file.replace('.json', '');
     if (!more[file]) throw new Error(`${engine}: results of all tests, but none of the sample`);
-    result.passes = Object.fromEntries(Object.entries(result.passes).filter(([ test ]) => known.has(test)));
-    // a few tests are new since the run
-    if (Object.keys(result.passes).length > 0.99 * total) complete.push(engine);
+    if (isComplete(file)) complete.push(engine);
       else Object.assign(ofEditions[engine], Object.fromEntries(Object.entries(result.passes).filter(([ test ]) => !(test in more[file].passes))));
   }
   if (complete.length) {
