@@ -20,7 +20,7 @@ permissions:
 # one measuring workflow at a time, with 7 of the 8 machines that GitHub gives the organization (December 2026, 20 by its documentation): the last one publishes the page meanwhile
 # a run for named engines corrects something and does not wait behind the long ones
 concurrency:
-  group: ${{ inputs.trial && 'trials' || inputs.engines && 'node-corrections' || 'measuring' }}
+  group: ${{ inputs.trial && github.run_id || inputs.engines && 'node-corrections' || 'measuring' }}
   queue: max
 
 defaults:
