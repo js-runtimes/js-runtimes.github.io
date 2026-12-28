@@ -43,6 +43,7 @@ const reason = ({ code, output, outOfMemory }, seconds) => {
 
 /** A test fails by one of these. An engine that ends such a program without an error says nothing about the tests that rely on it. */
 const ALARMS = [
+  { name: 'throw', program: "throw new Error('at once');", concerns: /./ },
   { name: 'rejection', program: "Promise.reject(new Error('nobody handles this'));", concerns: /\basync\b|\bPromise\b|\.then\(/ },
   { name: 'exit', program: "process.on('exit', () => { throw new Error('in the listener'); });", concerns: /mustCall|mustSucceed|'exit'/ },
   { name: 'timer', program: "setTimeout(() => { throw new Error('later'); }, 1);", concerns: /./ },
@@ -80,6 +81,7 @@ export const runTests = async (folder, tests, { compile, run: start }, log = () 
     const [ status ] = await check(file, 0, true);
     log(file, status);
     if (status === 'works') silent.push({ name, concerns });
+    if (silent[0]?.name === 'throw') return Object.fromEntries(tests.map(test => [ test, [ 'unknown', 'no error can be told from success here' ] ]));
   }
   await Promise.all(Array.from({ length: Math.max(1, availableParallelism() - 1) }, async (_, worker) => {
     for (let test; (test = queue.shift());) {
