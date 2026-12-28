@@ -99,7 +99,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 
 `.github/workflows/programs.yml` looks once a day which engines or programs changed (`fork/bench/plan.mjs`) and
 measures only those, with V8 on the same machine. All others keep their newest results (`fork/bench/merge.mjs`). The
-programs in `fork/bench/programs` are made of npm packages, and `fork/bench/octane.mjs` downloads eight parts of the benchmark Octane, whose geometric mean is the speed on the first tab. Measured is how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
+programs in `fork/bench/programs` are made of npm packages, and `fork/bench/octane.mjs` downloads eight parts of the benchmark Octane, which are microbenchmarks like those of Are We Fast Yet. The speeds of the page are medians of a kind of programs. Measured is how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
 bundles each into one file, the same for all engines, and the result must be V8's. V8 also runs with a lower tier as its
 highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a trial.
 
@@ -191,6 +191,11 @@ a run for named engines.
 A run also takes over the newest official results; between runs the figures of the page do not change. A change in
 `site/` is published right away with the same results. A sample replaces the figures
 of js2 until the next run. Only full runs of js2 enter the history chart.
+
+`fork/timeline.mjs` adds to `view/timeline.json` what changed on the page with each publishing, with the versions. The chart plays it.
+It goes from one publishing to the next as the artifact `timeline`. If it is lost, `timeline.yml` builds it again from the results that
+are kept for 90 days. That asks GitHub about 180 times for each moment, and all workflows together have 1,000 requests an hour, so
+five moments at a time.
 
 ## Run it on your own computer
 
