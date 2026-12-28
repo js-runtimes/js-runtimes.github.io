@@ -1,6 +1,6 @@
 // How each engine builds a program into a file and runs it. The paths are relative to .test262-fyi, where the engines
 // are. Every engine gets the same bundle and its own defaults for a finished program.
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
@@ -31,6 +31,14 @@ const printing = source => {
   writeFileSync(copy, `if (typeof print === 'function') globalThis.console = { log: x => print(x) };\n${readFileSync(source, 'utf8')}`);
   return copy;
 };
+/** Octane replaces `Math.random` to get the same numbers each time. scriptc refuses programs that replace a part of a built-in object, so there the replacement has a name of its own. */
+const withOwnRandom = source => {
+  const text = readFileSync(source, 'utf8');
+  if (!/Math\.random = /.test(text)) return source;
+  const folder = mkdtempSync(join(tmpdir(), 'random-')), copy = join(folder, basename(source));
+  writeFileSync(copy, `var seededRandom = Math.random; ${text.replaceAll('Math.random', 'seededRandom')}`);
+  return copy;
+};
 const shell = (...command) => ({ runtime: [ command[0] ], run: (_, source) => [ ...command, printing(source) ] });
 /** A shell with libraries of its own in a folder, which is there only after setup.mjs. */
 const withLibraries = (folder, isLibrary, engine) => ({
@@ -45,7 +53,7 @@ export const ported = [ 'assemblyscript', 'zena' ].flatMap(name => [ name, name 
 const toWasm = {
   js2: wasm(js2('gc')),
   js2_linear: wasm(js2('linear')),
-  scriptc_wasm: wasm((source, program) => [ 'node', adapter('scriptc_wasm'), source, program ]),
+  scriptc_wasm: wasm((source, program) => [ 'node', adapter('scriptc_wasm'), withOwnRandom(source), program ]),
   nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'packages', program ], '--invoke', 'run()'),
   assemblyscript: wasm((source, program) => [ 'node', adapter('assemblyscript'), source, program ]),
   // its programs import from its own runner, not from WASI
@@ -67,7 +75,7 @@ export default {
   porffor: native((source, program) => [ './porf', 'native', source, '-o', program ]),
   bun_aot: native((source, program) => [ bin('bun_aot', 'bun'), 'compile', source, '--outfile', program ]),
   perry: native((source, program) => [ bin('perry', 'perry'), 'compile', source, '-q', '-o', program ]),
-  scriptc: native((source, program) => [ bin('scriptc', 'scriptc'), 'build', source, '--no-keep-llvm', '-o', program ]),
+  scriptc: native((source, program) => [ bin('scriptc', 'scriptc'), 'build', withOwnRandom(source), '--no-keep-llvm', '-o', program ]),
   visaljs: native((source, program) => [ bin('visaljs', 'visaljs'), 'build', source, '-o', program ]),
   maligator: native((source, program) => [ 'node', adapter('maligator'), source, program, '--production' ]),
   tsn: native((source, program) => [ 'tools/tsn/bin/tsn', 'build', '--release', '--strip', source, '-o', program ]),

@@ -9,6 +9,8 @@ on:
     inputs:
       engines:
         description: Names of engines of fork/wasi/engines.mjs, separated by spaces (empty takes all)
+      js2:
+        description: Commit of js2, for when its newest one can't be built (empty takes that)
 
 permissions:
   contents: read
@@ -35,6 +37,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: loopdive/js2
+          ref: ${{ inputs.js2 }}
           path: js2
       - uses: pnpm/action-setup@v4
         with:

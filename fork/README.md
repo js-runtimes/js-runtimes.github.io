@@ -88,6 +88,8 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   compile its C with the WASI SDK. Its garbage collector looks for values in use on the stack, but in WebAssembly many are only in
   local variables, which no program can look at. So it freed some that were still in use. **scriptc Wasm** is scriptc's own target
   `wasm32-wasi`, for which it needs Zig.
+- **scriptc** refuses programs that replace a part of a built-in object, as Octane does with `Math.random` to get the same
+  numbers each time. For scriptc the replacement has a name of its own (`withOwnRandom` in `bench/engines.mjs`), the numbers stay the same.
 - Every program in WebAssembly runs twice, in Wasmtime and in V8's shell, and the page shows one of the two. For Wasmtime,
   compiling includes `wasmtime compile`. In V8 (names that end in `_v8`) the module gets what it needs of WASI from
   `bench/v8-wasi.js`, and `jco` turns StarlingMonkey's component into modules and JavaScript, as V8 has no component model.
