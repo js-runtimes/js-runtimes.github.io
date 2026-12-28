@@ -31,7 +31,8 @@ const reason = ({ timeout, outOfMemory, code, signal, output, errors }, seconds)
   if (outOfMemory) return 'needs too much memory';
   if (timeout) return `not done after ${seconds} seconds`;
   const lines = `${errors}\n${output}`.split('\n').map(line => line.trim()).filter(Boolean);
-  const line = lines.find(x => /\w*Error: ./.test(x)) ?? lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1);
+  const found = lines.find(x => /\w*Error: ./.test(x)) ?? lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1);
+  const line = found?.endsWith(':') ? `${found} ${lines[lines.indexOf(found) + 1] ?? ''}` : found;
   return line?.replaceAll(/(\/[\w.@-]+)+\//g, '').slice(0, 200) || `ended with ${signal ?? `code ${code}`}`;
 };
 
