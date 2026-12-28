@@ -42,16 +42,12 @@ jobs:
           path: prepared
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: checked-*
-          path: checked
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
       - env:
           ENGINES: ${{ inputs.engines }}
+          RUN: ${{ inputs.run }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ inputs.run }}
         run: |
+          bash fork/checked-of-run.sh "$RUN" checked
           bash fork/newest.sh node-tests node-tests
           mkdir -p node-tests
           node fork/node/merge.mjs prepared checked node-tests/node.json "$RUN_URL" $ENGINES

@@ -13,6 +13,8 @@ on:
       run:
         description: Number of the run of packages.yml
         required: true
+      engines:
+        description: Names of the engines to take, separated by spaces (empty takes all that are done)
 
 permissions:
   contents: read
@@ -40,18 +42,15 @@ jobs:
           path: prepared
           run-id: ${{ inputs.run }}
           github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v7
-        with:
-          pattern: checked-*
-          path: checked
-          run-id: ${{ inputs.run }}
-          github-token: ${{ github.token }}
       - env:
+          ENGINES: ${{ inputs.engines }}
+          RUN: ${{ inputs.run }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ inputs.run }}
         run: |
+          bash fork/checked-of-run.sh "$RUN" checked
           bash fork/newest.sh packages packages
           mkdir -p packages
-          node fork/npm/merge.mjs prepared checked packages/packages.json "$RUN_URL"
+          node fork/npm/merge.mjs prepared checked packages/packages.json "$RUN_URL" $ENGINES
           jq -r '.engines | to_entries[] | [.key, (.value.results | to_entries | map(select(.key | startswith("typescript-")) | .value[0] == "works") | "\(map(select(.)) | length) of \(length) TypeScript programs")] | @tsv' packages/packages.json
       - uses: actions/upload-artifact@v6
         with:
