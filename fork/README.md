@@ -40,7 +40,8 @@ one in Firefox, JavaScriptCore the one in WebKitGTK. Zena and Static Hermes have
 the start of the week, and the page says so (`unreleased` in `site/js/engines.js`).
 
 `fork/from-source.mjs` builds what has no finished program for its release: JavaScriptCore, Kiesel, Nova, Static Hermes and
-Zena. `.github/actions/sources` keeps the result, so that each version is built once.
+Zena. `.github/actions/sources` keeps the result, so that each version is built once. LibJS is the build of Ladybird's main branch
+from which the release branched off (`engines/libjs/setup.js`), as its releases come without the command.
 
 ## The other engines
 

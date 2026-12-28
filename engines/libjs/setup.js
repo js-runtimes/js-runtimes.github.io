@@ -8,16 +8,17 @@ export default async () => {
   const headers = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
   const api = async path => (await fetch(`https://api.github.com/repos/LadybirdBrowser/ladybird/${path}`, { headers })).json();
 
-  // Only on this branch: what Ladybird's own workflows built of the commit of the release in ENGINE_VERSION, not of the newest one
-  const version = process.env.ENGINE_VERSION, { sha } = await api(`commits/${version}`);
-  const { workflow_runs: runs } = await api(`actions/runs?head_sha=${sha}&per_page=100`);
-  const artifacts = (await Promise.all(runs.map(({ id }) => api(`actions/runs/${id}/artifacts?name=${platform.libjs}`)))).flatMap(x => x.artifacts);
-  if (!artifacts.length) {
-    const all = await Promise.all(runs.map(async ({ id, name }) => `${name}: ${(await api(`actions/runs/${id}/artifacts?per_page=100`)).artifacts.map(x => x.name).join(' ')}`));
-    const { assets = [] } = await api(`releases/tags/${version}`);
-    throw new Error(`Ladybird ${version} (${sha}) has no ${platform.libjs}\n${all.join('\n')}\nrelease: ${assets.map(x => x.name).join(' ')}`);
+  // Only on this branch: not the newest build of Ladybird. Its releases don't have the command and nobody builds it for them, so this
+  // is the last one that was built of the main branch before the release in ENGINE_VERSION branched off, and the version names its commit.
+  const { merge_base_commit: { sha, commit } } = await api(`compare/master...${process.env.ENGINE_VERSION}`);
+  const isBefore = ({ created_at, workflow_run }) => workflow_run.head_sha === sha || created_at <= commit.committer.date;
+  let artifact;
+  for (let page = 1; !artifact; page++) {
+    const { artifacts } = await api(`actions/artifacts?name=${platform.libjs}&per_page=100&page=${page}`);
+    if (!artifacts?.length) throw new Error(`no ${platform.libjs} from before Ladybird ${process.env.ENGINE_VERSION}`);
+    artifact = artifacts.find(x => isBefore(x) && !x.expired);
   }
-  const [ artifact ] = artifacts;
+  const version = `${process.env.ENGINE_VERSION} (${artifact.workflow_run.head_sha.slice(0, 7)})`;
 
   const { body } = await fetch(artifact.archive_download_url, { headers });
   await finished(Readable.fromWeb(body).pipe(fs.createWriteStream('libjs.zip')));
