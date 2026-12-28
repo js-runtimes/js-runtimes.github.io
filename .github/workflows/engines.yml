@@ -144,10 +144,11 @@ jobs:
       - if: matrix.all
         env:
           ENGINE_VERSION: ${{ matrix.version }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           mkdir -p done/0 all
           mv .test262-fyi/results/*.json done/0/
-          bash fork/within-memory.sh node fork/run-part.mjs ${{ matrix.engine }} 1
+          bash fork/within-disk.sh bash fork/within-memory.sh node fork/run-part.mjs ${{ matrix.engine }} 1
           mv .test262-fyi/results/${{ matrix.engine }}.json all/
       - if: matrix.all
         uses: actions/upload-artifact@v6
