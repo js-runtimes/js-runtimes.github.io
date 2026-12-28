@@ -12,6 +12,9 @@ on:
         description: Names of programs, separated by spaces (empty takes what changed in all of them). With names it is a trial of all engines, nothing is kept or published.
       engines:
         description: Names of engines of fork/bench/engines.mjs, separated by spaces. The run then measures only these, if they changed.
+      js2:
+        description: Optional commit or branch of loopdive/js2 for trials with named programs only
+        type: string
       machines:
         description: How many machines to use, fewer while another run holds some (empty takes 7)
 
@@ -42,6 +45,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: loopdive/js2
+          ref: ${{ inputs.programs && inputs.js2 || 'main' }}
           path: js2
       - uses: pnpm/action-setup@v4
         with:
@@ -61,8 +65,8 @@ jobs:
           bash fork/newest.sh programs newest
           echo "jobs=$(node fork/bench/plan.mjs prepared prepared/versions.json newest/programs.json ${PROGRAMS:+all})" | tee -a "$GITHUB_OUTPUT"
       - if: contains(steps.plan.outputs.jobs, 'js2')
-        # a js2 that can't be built keeps its older results and does not hold up the others
-        continue-on-error: true
+        # A trial requesting a specific js2 build needs that build to succeed.
+        continue-on-error: ${{ !inputs.programs || !inputs.js2 }}
         run: bash fork/build-js2.sh js2 prepared/js2.tgz
       - uses: actions/upload-artifact@v6
         with:
