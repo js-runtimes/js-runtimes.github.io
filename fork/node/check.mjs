@@ -24,5 +24,5 @@ const isWanted = (test, i) => (Number.isNaN(count) ? process.env.TESTS.split(' '
 const tests = all.filter(isWanted).filter((_, i) => i % parts === Number(part));
 const before = existsSync(resultsFile) ? JSON.parse(readFileSync(resultsFile, 'utf8')) : {};
 const keep = results => writeFileSync(resultsFile, JSON.stringify(results)), log = (...line) => console.log(engine, ...line);
-const results = await runTests(resolve(folder, 'test'), tests, { compile, run: command }, { before, keep, log });
+const results = await runTests(resolve(folder, 'test'), tests, { compile, run: command }, { before, keep, log, show: process.env.TESTS ? output => console.log(output.slice(0, 3000)) : undefined });
 console.log(engine, Object.values(results).filter(([ status ]) => status === 'works').length, 'of', tests.length, 'work');

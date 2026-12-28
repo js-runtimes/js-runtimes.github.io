@@ -36,9 +36,8 @@ const run = (command, seconds, folder, worker, limits = {}) => new Promise(done 
 const reason = ({ code, output, outOfMemory }, seconds) => {
   if (outOfMemory) return 'needs too much memory';
   if (code === 124 || code === 137) return `not done after ${seconds} seconds`;
-  const lines = output.split('\n').map(line => line.trim()).filter(line => /\w/.test(line) && !/^\d+ \|/.test(line)); // the source, as some show it, says nothing
-  // Wasmtime says this about every program that fails, and the reason in the lines after it
-  const line = lines.find(x => /\w*Error\b.*: ./.test(x) && !x.includes('failed to run main module')) ?? lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1);
+  const lines = output.split('\n').map(line => line.trim()).filter(line => /\w/.test(line) && !/^\d+ \|/.test(line) && !line.includes('failed to run main module')); // the source, as some show it, says nothing, nor what Wasmtime says about every program that fails
+  const line = lines.find(x => /\w*Error\b.*: ./.test(x)) ?? lines.find(x => /error|exception|not supported|unsupported|panic/i.test(x)) ?? lines.at(-1);
   return line?.replaceAll(/(\/[\w.@-]+)+\//g, '').slice(0, 160) || `ended with ${code}`;
 };
 
@@ -52,10 +51,10 @@ const ALARMS = [
 
 /**
  * Gives { "<test>": [ status, reason ] } for `tests`, which are files in `folder`. An engine without `compile` runs them directly.
- * `before` holds results of an earlier try, and `keep` gets all results after each test: a job may end before it is done.
+ * `before` holds results of an earlier try, and `keep` gets all results after each test: a job may end before it is done. `show` gets what a program that fails printed.
  * A test that the engine skips does not work: Node runs all of these.
  */
-export const runTests = async (folder, tests, { compile, run: start }, { before = {}, keep = () => {}, log = () => {} } = {}) => {
+export const runTests = async (folder, tests, { compile, run: start }, { before = {}, keep = () => {}, log = () => {}, show = () => {} } = {}) => {
   const results = { ...before }, queue = tests.filter(test => !(test in before)), again = [], root = dirname(folder);
   mkdirSync(join(root, 'tmp'), { recursive: true });
   const check = async (test, worker, alone) => {
@@ -67,6 +66,7 @@ export const runTests = async (folder, tests, { compile, run: start }, { before 
     }
     const ran = await run(start(program, source), RUN_SECONDS, root, worker, { 'pids.max': MOST_PROCESSES, 'memory.max': MOST_MEMORY });
     if (compile) rmSync(program, { force: true });
+    if (ran.code !== 0) show(ran.output);
     if (ran.code !== 0) return [ 'fails', reason(ran, RUN_SECONDS) ];
     const [ , skipped ] = /^1\.\.0 # Skipped:? ?(.*)$/m.exec(ran.output) ?? [];
     return skipped === undefined ? [ 'works' ] : [ 'skipped', skipped.slice(0, 160) ];
