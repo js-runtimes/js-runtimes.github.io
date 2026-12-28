@@ -23,5 +23,6 @@ const all = JSON.parse(readFileSync(join(folder, 'tests.json'), 'utf8')).tests, 
 const isWanted = (test, i) => (Number.isNaN(count) ? process.env.TESTS.split(' ').includes(test) : Math.floor((i + 1) * count / all.length) > Math.floor(i * count / all.length));
 const tests = all.filter(isWanted).filter((_, i) => i % parts === Number(part));
 const before = existsSync(resultsFile) ? JSON.parse(readFileSync(resultsFile, 'utf8')) : {};
-const results = await runTests(resolve(folder, 'test'), tests, before, { compile, run: command }, results => writeFileSync(resultsFile, JSON.stringify(results)), (...line) => console.log(engine, ...line));
+const keep = results => writeFileSync(resultsFile, JSON.stringify(results)), log = (...line) => console.log(engine, ...line);
+const results = await runTests(resolve(folder, 'test'), tests, { compile, run: command }, { before, keep, log });
 console.log(engine, Object.values(results).filter(([ status ]) => status === 'works').length, 'of', tests.length, 'work');

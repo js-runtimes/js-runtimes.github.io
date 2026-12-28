@@ -55,7 +55,7 @@ const ALARMS = [
  * `before` holds results of an earlier try, and `keep` gets all results after each test: a job may end before it is done.
  * A test that the engine skips does not work: Node runs all of these.
  */
-export const runTests = async (folder, tests, before, { compile, run: start }, keep, log) => {
+export const runTests = async (folder, tests, { compile, run: start }, { before = {}, keep = () => {}, log = () => {} } = {}) => {
   const results = { ...before }, queue = tests.filter(test => !(test in before)), again = [], root = dirname(folder);
   mkdirSync(join(root, 'tmp'), { recursive: true });
   const check = async (test, worker, alone) => {
