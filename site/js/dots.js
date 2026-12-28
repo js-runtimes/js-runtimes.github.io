@@ -1,5 +1,5 @@
 // All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
-import { $, el, hideTip, REFERENCE, search, showTip, setAddress, svg } from './ui.js';
+import { $, el, hideTip, REFERENCE, search, segmented, showTip, setAddress, svg } from './ui.js';
 import { anyValue, fairValue, nameWithRuns } from './columns.js';
 import { KINDS, byName, kindOf, projectOf } from './engines.js';
 import { drawFlat } from './flat.js';
@@ -17,27 +17,21 @@ const rangeAround = (values, limit = Infinity) => {
 };
 
 /** From a value to a place between 0 and 1, where 1 is best. `scale` says from which value to which, see columns.js. */
-const axisOf = ({ scale, more, ...column }, values) => {
-  const f = scale.log ? Math.log10 : Number;
-  let low = 0, high = 1, { ticks } = scale;
-  if (!ticks) ({ low, high, ticks } = rangeAround(values, scale.limit));
-  else if (!scale.whole) {
-    low = Math.min(...values.map(f));
-    high = Math.max(...values.map(f));
-    const room = Math.max((high - low) * 0.06, 0.02);
-    low -= room;
-    high += room;
+const axisOf = ({ scale, more, ...column }, values, isLinear) => {
+  const isLog = scale.log && !isLinear, f = isLog ? Math.log10 : Number;
+  let { low, high, ticks } = scale.whole ? { low: 0, high: 1, ticks: scale.ticks } : rangeAround(values, scale.limit);
+  if (isLog) {
+    const least = Math.min(...values), most = Math.max(...values), room = Math.max(f(most / least) * 0.06, 0.02), within = scale.ticks.filter(x => x >= least && x <= most);
+    if (within.length > 1) ({ ticks } = scale); // else the values are so close that the ticks of a linear axis fit
+    low = f(least) - room;
+    high = f(most) + room;
   }
   const place = x => { const at = (f(x) - low) / (high - low); return more ? at : 1 - at; };
   return { name: nameWithRuns(column), short: column.name, place, ticks: ticks.map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
 };
 
-/** The points in the first quarter of every axis that is crowded there. */
-const crowdedCorner = (points, used) => used.reduce((left, { scale }, i) => {
-  if (!scale.crowded) return left;
-  const { low, high } = rangeAround(points.map(({ values }) => values[i]));
-  return left.filter(({ values }) => values[i] <= low + (high - low) / 4);
-}, points);
+/** What the reader can ask for at least, or for the size at most: the measure, its name in the address and what one unit is. */
+const LIMITS = [['speed', 'min-speed', .01], ['conformance', 'min-conformance', .01], ['size', 'max-size', 1e6]];
 
 /** V8 is no competitor here, so it has none of the colours of the kinds. */
 const REFERENCE_COLOUR = 'var(--ink)';
@@ -47,7 +41,7 @@ export const dots = (state, columns) => {
   const measures = Object.keys(columns).filter(id => columns[id].scale), asked = new URLSearchParams(location.search);
   const axis = (name, first) => (measures.includes(asked.get(name)) ? asked.get(name) : measures.includes(first) ? first : measures[0]);
   const axes = { x: axis('x', 'speed'), y: axis('y', 'conformance'), z: axis('z', 'size') };
-  let flat = asked.get('chart') === 'flat', onlyBest = asked.get('dots') === 'best', closeUp = asked.get('range') === 'close';
+  let flat = asked.get('chart') === 'flat', onlyBest = asked.get('dots') === 'best', isLinear = asked.get('scale') === 'linear';
   const turns = on => { $('dots-turn').textContent = on ? 'Stop' : 'Turn'; $('dots-turn').onclick = () => { turns(!on); solid.run(!on); }; };
   const solid = space($('dots'), () => { turns(false); solid.run(false); });
 
@@ -83,13 +77,16 @@ export const dots = (state, columns) => {
     // the target that is better by more of the measures, and if that is a draw, by the one upwards
     const lead = (a, b, i) => Math.sign(a.values[i] - b.values[i]) * (used[i].more ? 1 : -1);
     const beats = (a, b) => (used.reduce((sum, _, i) => sum + lead(a, b, i), 0) || lead(a, b, 1)) > 0;
-    const all = onlyBest ? onePerCompiler(complete, beats) : complete;
-    const corner = crowdedCorner(all, used), hasCorner = corner.length > 1 && corner.length < all.length, shown = closeUp && hasCorner ? corner : all;
-    $('dots-close').hidden = !hasCorner;
-    $('dots-close').textContent = closeUp ? 'Full range' : 'Close-up';
-    $('dots-outside').hidden = shown === all;
-    $('dots-outside').textContent = `Close-up of the crowded corner, with ${shown.length} of ${all.length} runtimes.`;
-    const isShown = e => onlyBest && all.some(other => projectOf(other.e.id) === projectOf(e.id));
+    const limits = LIMITS.filter(([id, name]) => columns[id] && Number($(name).value) > 0).map(([id, name, unit]) => ({ column: columns[id], limit: $(name).value * unit }));
+    /** Whether it keeps the limits, undefined if a number is missing that would tell. */
+    const keeps = e => {
+      const answers = limits.map(({ column, limit }) => { const x = anyValue(column, e); return x === undefined ? undefined : column.more ? x >= limit : x <= limit; });
+      return answers.includes(false) ? false : answers.includes(undefined) ? undefined : true;
+    };
+    const within = complete.filter(({ e }) => keeps(e)), untold = complete.filter(({ e }) => keeps(e) === undefined).length;
+    $('dots-outside').textContent = limits.length ? `${complete.length - within.length} of ${complete.length} runtimes are hidden${untold ? `, ${untold} of them because we have no number to tell` : ''}.` : '';
+    const shown = onlyBest ? onePerCompiler(within, beats) : within;
+    const isShown = e => onlyBest && shown.some(other => projectOf(other.e.id) === projectOf(e.id));
     const left = incomplete.filter(({ e }) => !isShown(e));
     const size = height => { $('dots').setAttribute('viewBox', `0 0 ${width} ${height}`); $('dots').style.height = `${height}px`; };
     size(HEIGHT);
@@ -103,11 +100,11 @@ export const dots = (state, columns) => {
     $('dots-note').replaceChildren(...(left.length ? [el('p', { text: `${left.length} runtimes have no place in it, because a number is missing:` }), el('ul', {}, ...[...Map.groupBy(left, lacks)].sort(([, a], [, b]) => a.length - b.length)
       .map(([names, some]) => el('li', {}, el('b', { text: `Without ${names}: ` }), ...some.map(({ e }) => e).sort(byName).flatMap((e, i) => [i ? ', ' : '', el('span', { class: picked.includes(e.id) && 'chosen', text: e.name }), reasonOf(e)]))))] : []));
     if (flat || !shown.length) solid.stop();
-    if (!shown.length) return $('dots').replaceChildren(svg('text', { x: width / 2, y: HEIGHT / 2, 'text-anchor': 'middle' }, 'No runtime that fits has all these numbers.'));
+    if (!shown.length) return $('dots').replaceChildren(svg('text', { x: width / 2, y: HEIGHT / 2, 'text-anchor': 'middle' }, limits.length ? 'No runtime keeps these limits.' : 'No runtime that fits has all these numbers.'));
 
     $('dots').classList.toggle('some', shown.some(({ e }) => picked.includes(e.id)));
     const focused = $('dots').contains(document.activeElement) && document.activeElement.dataset.dot;
-    const scales = used.map((column, i) => axisOf(column, shown.map(({ values }) => values[i])));
+    const scales = used.map((column, i) => axisOf(column, shown.map(({ values }) => values[i]), isLinear));
     const points = shown.map(({ e, values }) => { const on = picked.includes(e.id); return { e, on, at: values.map((x, i) => scales[i].place(x)), dot: dotOf(e, used, on), partial: isPartial(e, used), colour: colourOf(e), label: e.id === REFERENCE ? `${e.name}, reference` : e.name, ring: e.id === REFERENCE ? 6 : 0 }; });
     if (flat) drawFlat($('dots'), points, scales, width, HEIGHT);
     else size(solid.draw(points, scales, [...new Set(points.map(({ colour }) => colour))], width));
@@ -123,7 +120,12 @@ export const dots = (state, columns) => {
   $('dots-best').checked = onlyBest;
   $('dots-best').onchange = ({ target }) => { onlyBest = target.checked; setAddress('dots', onlyBest && 'best'); draw(); };
   $('dots-flat').onclick = () => { flat = !flat; setAddress('chart', flat && 'flat'); draw(); start(); };
-  $('dots-close').onclick = () => { closeUp = !closeUp; setAddress('range', closeUp && 'close'); draw(); };
+  segmented($('dots-scale'), [[false, 'Logarithmic'], [true, 'Linear']], isLinear, on => { isLinear = on; setAddress('scale', on && 'linear'); draw(); });
+  for (const [id, name] of LIMITS) {
+    $(name).value = asked.get(name) ?? '';
+    $(name).parentElement.hidden = !columns[id];
+    $(name).oninput = ({ target }) => { setAddress(name, target.value); draw(); };
+  }
   start();
   new ResizeObserver(draw).observe($('dots').parentElement);
   return draw;
