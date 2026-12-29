@@ -19,7 +19,7 @@
     "node": { "parts": 1 },
     "nova": { "official": true, "release": true, "parts": 1 },
     "perry": { "npm": "@perryts/perry", "parts": 1 },
-    "porffor": { "official": true, "github": "CanadaHonk/porffor", "parts": 1 },
+    "porffor": { "official": true, "github": "CanadaHonk/porffor", "parts": 4 },
     "qjs": { "official": true, "release": true, "parts": 1 },
     "qjs_ng": { "official": true, "github": "quickjs-ng/quickjs", "parts": 1 },
     "scriptc": { "npm": "scriptc", "parts": 1 },

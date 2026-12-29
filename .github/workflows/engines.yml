@@ -139,30 +139,28 @@ jobs:
         run: |
           bash fork/within-memory.sh node fork/run-part.mjs ${{ matrix.engine }} ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }} ${{ matrix.perEdition }}
           node fork/show-failures.mjs ${{ matrix.engine }}
-          if [ -f "$RUNNER_TEMP/reference.json" ]; then mv "$RUNNER_TEMP/reference.json" .test262-fyi/results/; fi
+          mkdir -p done/0
+          mv .test262-fyi/results/*.json done/0/
+          if [ -f "$RUNNER_TEMP/reference.json" ]; then mv "$RUNNER_TEMP/reference.json" done/0/; fi
       # test262.fyi tests the newest builds of these, so their latest releases run all tests here
       - if: matrix.all
         env:
           ENGINE_VERSION: ${{ matrix.version }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p done/0 all
-          mv .test262-fyi/results/*.json done/0/
-          bash fork/within-memory.sh bash fork/within-disk.sh node fork/run-part.mjs ${{ matrix.engine }} 1
+          mkdir all
+          bash fork/within-memory.sh bash fork/within-disk.sh node fork/run-part.mjs ${{ matrix.engine }} 1 ${{ matrix.part }} ${{ matrix.parts }}
           mv .test262-fyi/results/${{ matrix.engine }}.json all/
       - if: matrix.all
         uses: actions/upload-artifact@v6
         with:
-          name: all-${{ matrix.engine }}
+          name: ${{ matrix.parts == 1 && format('all-{0}', matrix.engine) || format('tests-{0}-{1}', matrix.engine, matrix.part) }}
           path: all
       # an engine with one part is done here and does not wait for the others
       - if: matrix.parts == 1 && needs.plan.outputs.trial == 'false'
         env:
           ABOUT: ${{ toJSON(matrix) }}
-        run: |
-          mkdir -p done/0
-          if [ '${{ matrix.all }}' != true ]; then mv .test262-fyi/results/*.json done/0/; fi
-          bash fork/about-engine.sh done
+        run: bash fork/about-engine.sh done
       - if: matrix.parts == 1 && needs.plan.outputs.trial == 'false'
         uses: actions/upload-artifact@v6
         with:
@@ -172,7 +170,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: some-${{ matrix.engine }}-${{ matrix.part }}
-          path: .test262-fyi/results
+          path: done/0
 
   keep:
     needs: [ plan, run ]
@@ -200,6 +198,16 @@ jobs:
         with:
           name: engine-${{ matrix.engine }}
           path: results
+      - if: matrix.all
+        uses: actions/download-artifact@v7
+        with:
+          pattern: tests-${{ matrix.engine }}-*
+          path: all
+      - if: matrix.all
+        uses: actions/upload-artifact@v6
+        with:
+          name: all-${{ matrix.engine }}
+          path: all
 
   publish:
     needs: [ plan, run, keep ]

@@ -84,6 +84,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - **Chamois** compiles a program to machine code and has an interpreter for the rest, such as `eval`.
 - **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
 - **Node.js** runs a script with `node:vm`, which also gives it `$262.createRealm` (`engines/node`). It is the newest version that is not an alpha.
+- **Porffor** keeps what it compiled in `~/.cache/porffor`, 82 GB for part of the tests, so its run is divided among four machines.
 - **Bun** runs a script through an indirect `eval`, so that its `var` is a global variable, and a module directly.
 - **js2** counts three times: with Wasm GC (`results.yml`, all tests), and with linear memory and as machine code
   (`engines.yml`, the source of its latest release, compiled by `fork/js2-program.ts` with
