@@ -9,8 +9,9 @@ ulimit -c 0 -f 512000
 command=$!
 while sleep 5; kill -0 "$command" 2> /dev/null; do
   [ "$(df --output=avail -BM / | tail -1 | tr -dc 0-9)" -lt 4096 ] || continue
-  sudo pkill -KILL -f runner/index.js
-  sudo pkill -TERM -f fork/run-part.mjs
   sudo du -xh --threshold=300M / 2> /dev/null | sort -h | tail -30
+  # the brackets keep pkill from finding its own command line
+  sudo pkill -TERM -f 'fork/[r]un-part.mjs' || true
+  sudo pkill -KILL -f '[r]unner/index.js' || true
 done
 wait "$command"
