@@ -136,18 +136,15 @@ if (engines.length) {
   const shareOf = ({ passes }) => Object.values(passes).filter(Boolean).length / Object.keys(passes).length;
 
   // test262.fyi tests the newest build of its engines. Of those we show only the times, and all our results where we ran all
-  // tests with the latest release. A share far below the official one is a fault of our setup.
+  // tests with the latest release. A share far below the official one is a fault of our setup, unless the release only lacks parts of
+  // the library that the newest build has, as QuickJS's of June 2026 lacks Temporal and Intl. Then it passes the tests of the language.
   const official = json('official/index.json');
+  const ofLanguage = ({ passes }) => ({ passes: Object.fromEntries(Object.entries(passes).filter(([ test ]) => test.startsWith('language/'))) });
   for (const file of Object.keys(more)) {
     const engine = file.replace('.json', '');
     if (!official.engines[engine]) continue; // not there, or it passes nothing, as when its download is broken
     const share = shareOf(more[file]), least = 0.9 * official.engines[engine] / official.total;
-    if (isComplete(file) && Math.min(share, shareOf(all[file])) > least) continue;
-    if (isComplete(file)) {
-      const failed = Object.groupBy(Object.keys(all[file].passes).filter(test => !all[file].passes[test]), test => test.split('/').slice(0, 2).join('/'));
-      const most = Object.entries(failed).map(([ folder, tests ]) => [ folder, tests.length ]).sort((a, b) => b[1] - a[1]).slice(0, 12);
-      console.error(`${engine}: its latest release passes ${(100 * shareOf(all[file])).toFixed(1)} %, far less than at test262.fyi, whose results stay. Most failures: ${most.map(x => x.join(' ')).join(', ')}`);
-    }
+    if (isComplete(file) && [ more[file], all[file] ].every(result => shareOf(result) > least || shareOf(ofLanguage(result)) > least)) continue;
     delete all[file];
     if (share > least) results[file] = more[file];
       else {
