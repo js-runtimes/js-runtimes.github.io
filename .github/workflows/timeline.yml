@@ -1,0 +1,101 @@
+name: timeline of earlier results
+
+# Builds the page's data of earlier times from the results that are still kept, for 90 days, and puts them in front of the
+# timeline. Publish the page afterwards. Needed only if the timeline is lost, or to count earlier results in a new way.
+on:
+  workflow_dispatch:
+    inputs:
+      moments:
+        description: 'JSON: [{ at, run }], run being that of "test262 results" where the page kept no run.json yet'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  figures:
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        moment: ${{ fromJSON(inputs.moments) }}
+    runs-on: ubuntu-latest
+    env:
+      BEFORE: ${{ matrix.moment.at }}
+      RUN: ${{ matrix.moment.run }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: run
+        run: |
+          # without a run.json of then, the oldest one, with the run of then
+          BEFORE=${RUN:+2026-12-27T15:00:00Z}
+          BEFORE=${BEFORE:-${{ matrix.moment.at }}} bash fork/newest.sh published "$RUNNER_TEMP/published"
+          about=$(jq -c --arg run "$RUN" 'if $run == "" then . else .runUrl = "https://github.com/js-runtimes/js-runtimes.github.io/actions/runs/" + $run end' "$RUNNER_TEMP/published/run.json")
+          {
+            jq -r '"revision=\(.test262Revision)", "official=\(.official)", "every=\(.every // 1)", "id=\(.runUrl | split("/") | last)"' <<< "$about"
+            echo "about=$(jq -c '{js2Commit, test262Revision, official, runUrl, defaultBuild}' <<< "$about")"
+          } | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        with:
+          repository: tc39/test262
+          ref: ${{ steps.run.outputs.revision }}
+          path: .test262-fyi/test262
+      - uses: actions/checkout@v5
+        with:
+          repository: test262-fyi/data
+          ref: ${{ steps.run.outputs.official }}
+          path: .test262-fyi/official
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: part-*
+          path: parts
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+      - env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ABOUT: ${{ steps.run.outputs.about }}
+        run: |
+          bash fork/build-page.sh ${{ steps.run.outputs.every }} "$ABOUT"
+          mkdir figures
+          node fork/timeline.mjs figures .test262-fyi/page/view "$BEFORE" "figures/$(date -d "$BEFORE" +%s).json"
+          ls -l figures
+      - uses: actions/upload-artifact@v6
+        with:
+          name: figures-${{ strategy.job-index }}
+          path: figures
+
+  join:
+    needs: figures
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 25
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: figures-*
+          path: figures
+      - run: |
+          bash fork/newest.sh timeline timeline
+          mkdir -p timeline
+          node fork/timeline.mjs join timeline/timeline.json figures
+          node -e 'for (const { at, changes } of JSON.parse(require("fs").readFileSync("timeline/timeline.json"))) console.log(new Date(at).toISOString(), Object.keys(changes).length)'
+      - uses: actions/upload-artifact@v6
+        with:
+          name: timeline
+          path: timeline

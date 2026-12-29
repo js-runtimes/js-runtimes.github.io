@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       js2:
-        description: Commit or branch of loopdive/js2 (empty takes fork/run.json)
+        description: Commit or branch of loopdive/js2, or release for its latest one (empty takes fork/run.json)
       every:
         description: Run every n-th test, 1 is all of them (empty takes fork/run.json)
 
@@ -29,6 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       js2: ${{ steps.plan.outputs.js2 }}
+      version: ${{ steps.plan.outputs.version }}
       every: ${{ steps.plan.outputs.every }}
       official: ${{ steps.plan.outputs.official }}
       test262: ${{ steps.plan.outputs.test262 }}
@@ -41,10 +42,9 @@ jobs:
           EVERY: ${{ inputs.every }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          js2=${JS2:-$(jq -r .js2 fork/run.json)}
           every=${EVERY:-$(jq -r .every fork/run.json)}
           [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
-          versions=$(bash fork/versions.sh "$js2")
+          versions=$(bash fork/versions.sh "$JS2")
           # A job may take 6 hours. All tests take js2 up to 60 hours: with many more parts than machines, no machine waits long for the last one.
           {
             echo "$versions"
@@ -70,7 +70,7 @@ jobs:
         run: |
           pnpm install --frozen-lockfile --ignore-scripts
           commit=$(git rev-parse HEAD)
-          JS2_BUILD_VERSION="$(jq -r .version package.json)-${commit:0:9}" node scripts/build-js2-executable.mjs js2
+          JS2_BUILD_VERSION="${{ needs.plan.outputs.version }}" node scripts/build-js2-executable.mjs js2
           cp scripts/test262-fyi-runtime.js runtime.js # what js2 gives a test as the host, the same as in its own CI
           echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v6

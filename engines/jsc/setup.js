@@ -1,41 +1,17 @@
-import fs from 'node:fs';
-import { Readable } from 'node:stream';
-import { finished } from 'node:stream/promises';
+// Only on this branch: the latest release of WebKitGTK, not the newest build of its main branch. There is no finished
+// program of a release, so the shell is built from the release's tag.
+import fromSource, { step } from '../../fork/from-source.mjs';
 import { $ } from '../../util.js';
-import platform from '../platform.js';
 
-const latestMacBuild = async () => {
-  const body = await (await fetch('https://webkit.org/build-archives/')).text();
-  const builds = Array.from(body.matchAll(new RegExp(`href="(https://s3-us-west-2\\.amazonaws\\.com/minified-archives\\.webkit\\.org/mac-${platform.jsc}-release/(\\d+)@main\\.zip)"`, 'g')));
-  const latest = builds.toSorted((a, b) => Number(b[2]) - Number(a[2]))[0];
-  if (latest) return { url: latest[1], version: latest[2] };
-
-  throw new Error('Could not find a downloadable macOS JavaScriptCore build.');
-};
-
-const latestLinuxBuild = async () => {
-  const base = `https://webkitgtk.org/jsc-built-products/${platform.jsc}/release`;
-  const body = await (await fetch(`${base}/LAST-IS`)).text();
-  const version = /(\d+)@main\.zip/.exec(body)[1];
-  return {
-    version,
-    url: `${base}/${version}@main.zip`
-  };
-};
+const build = fromSource('jsc', 'WebKit/WebKit', (source, folder) => {
+  step(folder, `cmake -S ${source} -B ${folder}/build -G Ninja -DPORT=JSCOnly -DCMAKE_BUILD_TYPE=Release -DDEVELOPER_MODE=ON -DENABLE_STATIC_JSC=ON && cmake --build ${folder}/build --target jsc`);
+  // its libraries and their loader come along, as in the builds that test262.fyi takes
+  $(`mkdir ${folder}/bin ${folder}/lib && mv ${folder}/build/bin/jsc ${folder}/bin/jsc && strip ${folder}/bin/jsc`);
+  $(`ldd ${folder}/bin/jsc | grep -o '/[^ ]*' | xargs -I{} cp -L {} ${folder}/lib/ && rm -rf ${source} ${folder}/build`);
+}, { refOf: version => `refs/tags/webkitgtk-${version}`, only: [ 'Source', 'Tools' ] });
 
 export default async () => {
-  const { version, url } = process.platform === 'linux' ? await latestLinuxBuild() : await latestMacBuild();
-
-  const { body } = await fetch(url);
-  await finished(Readable.fromWeb(body).pipe(fs.createWriteStream('jsc.zip')));
-
-  fs.rmSync('jsc', { recursive: true, force: true });
-  if (process.platform === 'linux') {
-    $('unzip -oq jsc.zip -d jsc');
-  } else {
-    $('unzip -oq jsc.zip "Release/*" -d jsc');
-  }
-  fs.rmSync('jsc.zip');
-
-  return { version };
+  const about = await build();
+  $('ln -sfn tools/jsc jsc');
+  return about;
 };

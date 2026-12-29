@@ -11,8 +11,13 @@ const { compile, run } = engines[engine];
 
 /** A native program may use files, the network and the variables of its environment. A program in Wasmtime gets the same. */
 const ALLOWED = [ '--dir', '/', '-S', 'inherit-env,inherit-network' ];
-/** Bun runs programs with `node:test` only by this command. */
-const starting = (program, source) => (engine === 'bun' && /["']node:test["']/.test(readFileSync(source, 'utf8')) ? [ run(program, source)[0], 'test', source ] : run(program, source));
+const starting = (program, source) => {
+  // see js2-command.mjs
+  if (/^js2(_linear)?$/.test(engine)) return [ 'node', '--no-warnings', join(import.meta.dirname, 'js2-command.mjs'), `${program}.wasm`, 'tools/js2/node_modules/@loopdive/js2/dist/threads.js' ];
+  // Bun runs programs with `node:test` only by this command
+  if (engine === 'bun' && /["']node:test["']/.test(readFileSync(source, 'utf8'))) return [ run(program, source)[0], 'test', source ];
+  return run(program, source);
+};
 const command = (program, source) => {
   // the tests start in their own folder, not in the one with the engines
   const [ first, ...rest ] = starting(program, source).map(part => (existsSync(part) ? resolve(part) : part));
@@ -24,5 +29,5 @@ const isWanted = (test, i) => (Number.isNaN(count) ? process.env.TESTS.split(' '
 const tests = all.filter(isWanted).filter((_, i) => i % parts === Number(part));
 const before = existsSync(resultsFile) ? JSON.parse(readFileSync(resultsFile, 'utf8')) : {};
 const keep = results => writeFileSync(resultsFile, JSON.stringify(results)), log = (...line) => console.log(engine, ...line);
-const results = await runTests(resolve(folder, 'test'), tests, { compile, run: command }, { before, keep, log });
+const results = await runTests(resolve(folder, 'test'), tests, { compile, run: command }, { before, keep, log, show: process.env.TESTS ? output => console.log(output.slice(0, 3000)) : undefined });
 console.log(engine, Object.values(results).filter(([ status ]) => status === 'works').length, 'of', tests.length, 'work');

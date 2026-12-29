@@ -5,8 +5,9 @@ const platform = process.platform === 'darwin' ? 'mac' : 'lin';
 export default async () => {
   console.log('building xs... (this will take a while)');
   $(`rm -rf ${buildDir}`);
-  $(`git clone https://github.com/Moddable-OpenSource/moddable.git ${buildDir} --depth=1`);
-  const version = $(`git -C ${buildDir} rev-parse HEAD`).trim().slice(0, 7);
+  // Only on this branch: the release in ENGINE_VERSION, not the newest commit
+  const version = process.env.ENGINE_VERSION;
+  $(`git -c advice.detachedHead=false clone --branch ${version} https://github.com/Moddable-OpenSource/moddable.git ${buildDir} --depth=1`);
 
   $(`make -C ${buildDir}/xs/makefiles/${platform} release MODDABLE=${buildDir}`);
   $(`cp -rf ${buildDir}/build/bin/${platform}/release/xst ./xs`);

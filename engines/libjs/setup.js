@@ -6,10 +6,22 @@ import platform from '../platform.js';
 
 export default async () => {
   const headers = process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
-  const url = `https://api.github.com/repos/ladybirdbrowser/ladybird/actions/artifacts?name=${platform.libjs}`;
+  const api = async path => (await fetch(`https://api.github.com/repos/LadybirdBrowser/ladybird/${path}`, { headers })).json();
 
-  const artifact = (await (await fetch(url, { headers })).json()).artifacts[0];
-  const version = artifact.workflow_run.head_sha.slice(0, 7);
+  // Only on this branch: not the newest build of Ladybird. Its releases don't have the command and nobody builds it for them, so this
+  // is the build of the main branch that is closest to where the release in ENGINE_VERSION branched off, and the version names its commit.
+  const { merge_base_commit: { commit } } = await api(`compare/master...${process.env.ENGINE_VERSION}`);
+  const distance = ({ created_at }) => Math.abs(Date.parse(created_at) - Date.parse(commit.committer.date));
+  const builds = [];
+  for (let page = 1, more = true; more; page++) {
+    const { artifacts = [] } = await api(`actions/artifacts?name=${platform.libjs}&per_page=100&page=${page}`);
+    builds.push(...artifacts.filter(x => !x.expired));
+    more = artifacts.length === 100 && Date.parse(artifacts.at(-1).created_at) > Date.parse(commit.committer.date);
+  }
+  const [ artifact ] = builds.sort((a, b) => distance(a) - distance(b));
+  if (!artifact) throw new Error(`no ${platform.libjs} among the builds of Ladybird`);
+  console.log(`Ladybird ${process.env.ENGINE_VERSION} branched off ${commit.committer.date}, this build is of ${artifact.created_at}`);
+  const version = `${process.env.ENGINE_VERSION} (${artifact.workflow_run.head_sha.slice(0, 7)})`;
 
   const { body } = await fetch(artifact.archive_download_url, { headers });
   await finished(Readable.fromWeb(body).pipe(fs.createWriteStream('libjs.zip')));

@@ -28,8 +28,21 @@ None of this belongs in a proposal:
   fresh start, and only they count for the speed. A test that takes over 5 seconds with a warm compiler runs again with a
   fresh start, because only that tells whether it stays within the 10 seconds. Tests of Temporal and Intl are that slow
   mostly, so they always start fresh (`engines/js2/run.js`). With another `every` than 1 all tests do.
-- js2 is built from a commit instead of downloaded from a release, by default from the newest of its main branch. Its
-  host file (`runtime.js`, with `$262`) comes from the same commit, so that a test gets the same as in js2's own CI.
+- js2 is what `fork/run.json` says: the latest release on npm (`release`), or a commit, which counts until a release contains it (`fork/js2-version.sh`). Its host file (`runtime.js`, with
+  `$262`) comes from the same version, so that a test gets the same as in js2's own CI.
+
+## Versions
+
+Every engine is measured in its latest release, and in an alpha only if there is nothing else. Since 28 December 2026 js2 is
+measured at a commit of its main branch until its next release. Porffor releases every change of its main branch.
+`fork/engine-versions.sh` finds the version: from npm (`npm` in `fork/engines.json`), from the releases on GitHub
+(`github`), or by `fork/releases.mjs` for projects that publish theirs elsewhere (`release`): V8 is the one in Chrome, SpiderMonkey the
+one in Firefox, JavaScriptCore the one in WebKitGTK. Zena and Static Hermes have no release (`weekly`): they are taken as they were at
+the start of the week, and the page says so (`unreleased` in `site/js/engines.js`).
+
+`fork/from-source.mjs` builds what has no finished program for its release: JavaScriptCore, Kiesel, Nova, Static Hermes and
+Zena. `.github/actions/sources` keeps the result, so that each version is built once. LibJS is the build of Ladybird's main branch
+closest to where the release branched off (`engines/libjs/setup.js`), as its releases come without the command.
 
 ## The other engines
 
@@ -39,9 +52,9 @@ workflow looks once a day and runs an engine only if its newest version, test262
 artifact `engine-<name>` for 90 days. Every publishing takes the newest ones. "Run workflow" with another `every` is a
 trial: nothing is kept or published. With names of `engines` it runs only those, beside a run that is still going.
 
-The entries with `official` are engines of test262.fyi. They run when test262.fyi has a new version of them, only for the
-speed charts: their results
-stay the official ones, and times are left out when an engine passes far less here than there. If an engine passes nothing
+The entries with `official` are engines of test262.fyi, which tests their newest builds. If the version here is a release
+(`github` or `release`), they run all tests as well as the sample, kept as the artifact `all-<engine>`, and these results take the place of the
+official ones. Otherwise the results stay the official ones, and times are left out when an engine passes far less here than there. If an engine passes nothing
 at test262.fyi, as LibJS since its download changed, the page shows our sample instead. Each engine is compared with V8 over the tests that both pass.
 
 Every job also runs V8 with the same tests (`reference.json`), because engines run on different days and machines. The
@@ -73,7 +86,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - **Node.js** runs a script with `node:vm`, which also gives it `$262.createRealm` (`engines/node`). It is the newest version that is not an alpha.
 - **Bun** runs a script through an indirect `eval`, so that its `var` is a global variable, and a module directly.
 - **js2** counts three times: with Wasm GC (`results.yml`, all tests), and with linear memory and as machine code
-  (`engines.yml`, the newest commit of loopdive/js2, compiled by `fork/js2-program.ts` with
+  (`engines.yml`, the source of its latest release, compiled by `fork/js2-program.ts` with
   the settings of the js2 executable and the same host file). It has no `$262.agent`: js2's own CI translates the agents of the
   tests that use it, which a program of a user does not get. So about 120 tests of Atomics fail here and not there.
 - With linear memory and as machine code js2 also runs all tests (`js2-all.yml`), in three groups that are started by hand:
@@ -99,7 +112,7 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 
 `.github/workflows/programs.yml` looks once a day which engines or programs changed (`fork/bench/plan.mjs`) and
 measures only those, with V8 on the same machine. All others keep their newest results (`fork/bench/merge.mjs`). The
-programs in `fork/bench/programs` are made of npm packages, and `fork/bench/octane.mjs` downloads eight parts of the benchmark Octane, whose geometric mean is the speed on the first tab. Measured is how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
+programs in `fork/bench/programs` are made of npm packages, and `fork/bench/octane.mjs` downloads eight parts of the benchmark Octane, which are microbenchmarks like those of Are We Fast Yet. The speeds of the page are medians of a kind of programs. Measured is how long it compiles, starts and runs, its peak memory and the size of the result. `fork/bench/bundle.mjs`
 bundles each into one file, the same for all engines, and the result must be V8's. V8 also runs with a lower tier as its
 highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a trial.
 
@@ -127,6 +140,8 @@ and the REPL.
 - One check of Node's is off for everyone: at its end, each test fails if there are global names that Node does not have.
 - Bun runs tests that use `node:test` with `bun test`, because it runs them no other way.
 - Programs in Wasmtime get the files, the network and the environment of the machine, as native programs have them.
+- JS²'s programs in WebAssembly run in Node.js as the host for WASI, with the `runCommand` that js2 documents, because Wasmtime
+  starts no threads and the helpers of all these tests name `worker_threads`. They still reach the system only through WASI.
 - JS² compiles Node's own JavaScript library, which its package brings along, with its own replacement for the parts in C++.
 
 The workflow `Node's own tests` runs each night the engines that changed. Its log has a line for every test with the reason why it does not work.
@@ -189,6 +204,11 @@ a run for named engines.
 A run also takes over the newest official results; between runs the figures of the page do not change. A change in
 `site/` is published right away with the same results. A sample replaces the figures
 of js2 until the next run. Only full runs of js2 enter the history chart.
+
+`fork/timeline.mjs` adds to `view/timeline.json` what changed on the page with each publishing, with the versions. The chart plays it.
+It goes from one publishing to the next as the artifact `timeline`. If it is lost, `timeline.yml` builds it again from the results that
+are kept for 90 days. That asks GitHub about 180 times for each moment, and all workflows together have 1,000 requests an hour, so
+five moments at a time.
 
 ## Run it on your own computer
 

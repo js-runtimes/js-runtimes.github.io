@@ -79,18 +79,13 @@ jobs:
       - env:
           GITHUB_TOKEN: ${{ github.token }}
           ABOUT: ${{ steps.run.outputs.about }}
-        # it opens all tests at once
         run: |
-          bash fork/newest-engines.sh sampled
-          for group in new old rest; do bash fork/newest.sh "full-$group" "full/$group"; done
-          ulimit -n "$(ulimit -Hn)"
-          node fork/publish.mjs parts ${{ steps.run.outputs.every }} "$ABOUT" "$RUNNER_TEMP/published" sampled full
-          bash fork/newest.sh programs .test262-fyi/page/view
-          bash fork/newest.sh packages .test262-fyi/page/view
-          bash fork/newest.sh node-tests .test262-fyi/page/view
-          bash fork/newest.sh wasi .test262-fyi/page/view
-          node fork/still-measured.mjs .test262-fyi/page/view
+          bash fork/build-page.sh ${{ steps.run.outputs.every }} "$ABOUT"
           node fork/projects.mjs .test262-fyi/page/view/projects.json
+          bash fork/newest.sh timeline timeline
+          mkdir -p timeline
+          node fork/timeline.mjs add timeline/timeline.json .test262-fyi/page/view
+          cp timeline/timeline.json .test262-fyi/page/view/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: .test262-fyi/page
@@ -103,3 +98,7 @@ jobs:
           path: |
             .test262-fyi/page/data/run.json
             .test262-fyi/page/data/history.json
+      - uses: actions/upload-artifact@v6
+        with:
+          name: timeline
+          path: timeline

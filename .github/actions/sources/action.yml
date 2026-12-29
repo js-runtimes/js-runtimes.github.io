@@ -1,0 +1,48 @@
+name: engines built from source
+description: Keeps what is built of engines that offer no finished program, so that each version is built once. See fork/from-source.mjs.
+inputs:
+  engines:
+    description: Names of the engines that will be installed
+    required: true
+  versions:
+    description: File with the version of each engine, as fork/engine-versions.sh writes it
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: versions
+      shell: bash
+      run: jq -r 'to_entries[] | "\(.key)=\(.value)"' '${{ inputs.versions }}' >> "$GITHUB_OUTPUT"
+    - if: contains(inputs.engines, 'static_hermes')
+      id: static_hermes
+      uses: actions/cache@v5
+      with:
+        path: .test262-fyi/tools/static_hermes
+        key: static_hermes-${{ steps.versions.outputs.static_hermes }}-${{ hashFiles('engines/static_hermes/setup.js') }}
+    - if: contains(inputs.engines, 'zena')
+      id: zena
+      uses: actions/cache@v5
+      with:
+        path: .test262-fyi/tools/zena
+        key: zena-${{ steps.versions.outputs.zena }}-${{ hashFiles('engines/zena/setup.js') }}
+    - if: contains(inputs.engines, 'nova')
+      id: nova
+      uses: actions/cache@v5
+      with:
+        path: .test262-fyi/tools/nova
+        key: nova-${{ steps.versions.outputs.nova }}-${{ hashFiles('engines/nova/setup.js') }}
+    - if: contains(inputs.engines, 'kiesel')
+      id: kiesel
+      uses: actions/cache@v5
+      with:
+        path: .test262-fyi/tools/kiesel
+        key: kiesel-${{ steps.versions.outputs.kiesel }}-${{ hashFiles('engines/kiesel/setup.js') }}
+    - if: contains(inputs.engines, 'jsc')
+      id: jsc
+      uses: actions/cache@v5
+      with:
+        path: .test262-fyi/tools/jsc
+        key: jsc-${{ steps.versions.outputs.jsc }}-${{ hashFiles('engines/jsc/setup.js') }}
+    - if: contains(inputs.engines, 'jsc') && steps.jsc.outputs.cache-hit != 'true'
+      shell: bash
+      run: sudo apt-get update -qq && sudo apt-get install -qq -y libicu-dev ninja-build ruby

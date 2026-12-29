@@ -2,33 +2,37 @@
 import { compact, duration, el, limitOf, percent, REFERENCE, shareOfV8, size, starred } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
-import { comparesPorted, countsHost, countsRuntime, isInLanguages, ONE_LINE, programNames, sizedProgram, speedPrograms } from './benchmarks.js';
+import { comparesPorted, countsHost, countsRuntime, isInLanguages, KINDS_OF_CODE, sizedPrograms, speedPrograms, withPrograms } from './benchmarks.js';
 import { isWasm } from './engines.js';
 import { HOSTS } from './hosts.js';
 import { wasiShare } from './wasi.js';
-import { isPorted, resultOf, speedOf } from './results.js';
+import { isPorted, sizedBy, speedOf } from './results.js';
 
 /** What stands for TypeScript at one without a number. */
 const typeScriptOf = ({ groups: { accepts } }) => (accepts?.includes('new') ? 'new language' : 'not measured');
 
 export const columnsBy = (state, { programs, packages, node, wasi }) => {
-  const { ran, parts, time } = speedOf(programs), { measures } = state;
+  const { ran, parts, time, shares } = speedOf(programs), { measures } = state;
   /** Whether a program does not exist in the language of an engine that we measure. */
   const isNotFor = e => program => isPorted(e.id) && state.isMeasured(e) && !isInLanguages(program);
-  const sized = e => resultOf(programs, sizedProgram(), e.id);
+  const hasNoneOf = programsFor => e => programsFor(isPorted(e.id)).ids.every(isNotFor(e));
+  const sized = sizedBy(programs), lacksSize = e => sized(e).ran.length < sized(e).are;
   /** Whether only the source is left of a program, as its engine does not count. */
-  const isSource = e => !countsRuntime(e) && !!sized(e) && !sized(e).compile;
-  const triedSize = e => programs.programs.find(x => x.program === sizedProgram())?.engines[e.id];
-  const sizeNote = e => (!sized(e) ? triedSize(e) && 'fails' : isSource(e) ? 'its source' : !isWasm(e) && !countsRuntime(e) ? 'runtime inside' : isWasm(e) && countsRuntime(e) ? `with ${HOSTS[state.host()]}` : undefined);
+  const isSource = e => !countsRuntime(e) && sized(e).ran.some(({ compile }) => !compile);
+  const sizeNote = e => {
+    const { ran: right, are, tried } = sized(e);
+    if (!right.length) return tried ? 'fails' : undefined;
+    return [lacksSize(e) && `${right.length} of ${are} programs`, isSource(e) ? 'its source' : !isWasm(e) && !countsRuntime(e) ? 'runtime inside' : isWasm(e) && countsRuntime(e) && `with ${HOSTS[state.host()]}`].filter(Boolean).join(', ') || undefined;
+  };
   const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && (parts(e.id) === 1 ? 'fails' : `${ran(e.id)} of ${parts(e.id)} programs`), ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
   const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   const notOnNpm = e => ({ v8: 'inside Node.js' })[e.id] ?? 'not on npm';
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better,
    *  whether an engine was tried, what stands there if there is `none`, a `note` below it, what the title of a cell says `about` it, a `limit` behind an asterisk, and what makes a part of a whole out of the value, which gets a colour. Other values get a bar.
-   *  `runs` says which programs the number comes from, and stands with the name; `results` is where they are shown one by one. `logo` stands above the name. `scale` is how a chart shows it: from the smallest to the largest value that is there, up to a `limit`. With `ticks` of its own it can be a `log` or show the `whole` from 0 to 1. `edges` are the values in the middle and at the corner of the triangle, with steps of ten between them if they are `logEdges`. Most runtimes have small values where it is `crowded`, and a chart can show a close-up of these. `fair` is the value where it is only good to show if it can be compared. */
+   *  `runs` says which programs the number comes from, and stands with the name; `results` is where they are shown one by one. `logo` stands above the name. `scale` is how a chart shows it: from the smallest to the largest value that is there, up to a `limit`, or the `whole` from 0 to 1. With `log` it has steps of ten where the reader did not choose linear axes, and these `ticks`. `edges` are the values in the middle and at the corner of the triangle. `fair` is the value where it is only good to show if it can be compared. */
   const columns = {
     typescript: { name: 'TypeScript', logo: 'typescript', value: measures.typescript, tried: () => true, none: typeScriptOf, text: x => percent(x, 1), title: 'Programs made of the TypeScript compiler’s own tests that run right as they are. This is our own method, there is no official one. “New language” is one that comes from TypeScript and can’t run its programs', more: true, scale: { whole: true, ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(100 * x)}%` }, part: x => x || undefined, note: e => e.groups.accepts?.includes('ts-subset') && 'subset' },
-    conformance: { name: 'ECMAScript', runs: 'test262', results: '#conformance', logo: 'javascript', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass, and below it the newest edition that it supports: it passes at least 90% of the tests for this edition, and of those for every edition before', more: true, scale: { limit: 1, label: x => `${+(100 * x).toFixed(1)}%`, edges: [0, 1] }, part: x => x, limit: e => limitOf(e, state.scope()),
+    conformance: { name: 'ECMAScript', runs: 'test262', results: '#conformance', logo: 'javascript', ofJavaScript: true, value: measures.conformance, tried: e => e.index !== undefined, text: x => percent(x, 1), title: 'Tests of test262 that pass, and below it the newest edition that it supports: it passes at least 90% of the tests for this edition, and of those for every edition before', more: true, scale: { limit: 1, label: x => `${+(100 * x).toFixed(2)}%`, edges: [0, 1] }, part: x => x, limit: e => limitOf(e, state.scope()),
       note: e => { const { edition, open } = measures.supports(e) ?? {}; return e.index === undefined ? undefined : edition ? `${edition.name}${open ? ' or newer' : ''}` : open ? 'not known' : 'below ES5'; },
       about: e => { const { open, next, share } = measures.supports(e) ?? {}; return open ? `Too few tests of ${open.name} were run to tell` : next && `${next.name}: ${percent(share, 1)} of its tests`; } },
     ...(node && { node: { name: 'Node compatibility', runs: 'Node.js unit tests', results: '#node', ofJavaScript: true, value: measures.node, tried: e => node.engines[e.id], text: x => percent(x, 1), title: `A sample of the tests of Node.js ${node.node.slice(1)} itself, those that Node.js passes without options: how many of them work. Many runtimes do not aim at the modules of Node.js`, more: true, scale: { whole: true, ticks: [0, .2, .4, .6, .8, 1], label: x => `${Math.round(100 * x)}%` }, part: x => x, note: e => e.id === 'node' && 'its own tests' } }),
@@ -37,17 +41,17 @@ export const columnsBy = (state, { programs, packages, node, wasi }) => {
     ...(packages && { frees: { name: 'Frees memory', ofJavaScript: true, value: e => { const x = measures.features(e); return x && x.includes('collection') + x.includes('cycles'); }, tried: e => packages.engines[e.id], text: x => ['no', 'not cycles', 'yes'][x], title: 'Whether it frees the memory of objects that are no longer used, tried with a program that makes many', more: true, part: x => x / 2 } }),
     ...(programs && {
       ...(parts('v8') && { speed: {
-        name: 'Speed', results: '#programs', value: measures.speed, text: shareOfV8, more: true, part: x => Math.min(1, x), note: partial,
+        name: 'Speed', results: '#programs', value: measures.speed, shares: e => shares(e.id), parts: e => parts(e.id), text: shareOfV8, more: true, part: x => Math.min(1, x), note: partial,
         get runs() { const { name, one } = speedPrograms(); return one ? name : `${name}, ${parts('v8')} programs`; },
-        get title() { return `Speed at ${speedPrograms().name} as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast${speedPrograms().one ? '' : `: the geometric mean of ${parts('v8')} programs`}. Derivatives of TypeScript run ported programs, and only those of Are We Fast Yet`; },
-        tried: e => ran(e.id) !== undefined, none: e => (speedPrograms(isPorted(e.id)).ids.every(isNotFor(e)) ? 'not ported' : undefined),
-        fair: e => ((isPorted(e.id) && !comparesPorted()) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { label: x => `${+(100 * x).toFixed(2)}%`, edges: [.01, 1], logEdges: true, crowded: true } } }),
+        get title() { return `Speed at ${speedPrograms().name} as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast${speedPrograms().one ? '' : `: the median of ${parts('v8')} programs`}. Derivatives of TypeScript run ported programs, and only those of Are We Fast Yet`; },
+        tried: e => ran(e.id) !== undefined, none: e => (hasNoneOf(speedPrograms)(e) ? 'not ported' : undefined),
+        fair: e => ((isPorted(e.id) && !comparesPorted()) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.0001, .001, .003, .01, .03, .1, .3, 1, 3, 10], label: x => `${+(100 * x).toFixed(2)}%`, edges: [.01, 1] } } }),
       size: {
         name: 'Size', value: measures.size, text: size, note: sizeNote,
-        get runs() { return `${sizedProgram() === ONE_LINE ? 'one-line program' : programNames[sizedProgram()]}${countsHost() ? ', with the host' : countsRuntime(state.engine(REFERENCE)) ? '' : ', without the runtime'}`; },
-        get title() { return `${sizedProgram() === ONE_LINE ? 'A program of one line' : `The program ${programNames[sizedProgram()]}`}, ${countsRuntime(state.engine(REFERENCE)) ? `with the runtime it needs, for WebAssembly ${countsHost() ? 'with' : 'without'} the host` : 'without the runtime beside it. Where the runtime is inside the program, it can’t be left out'}`; },
-        tried: e => triedSize(e) || isNotFor(e)(sizedProgram()), none: e => (isNotFor(e)(sizedProgram()) ? 'not ported' : undefined),
-        fair: e => (isSource(e) ? undefined : measures.size(e)), scale: { label: size, edges: [1e8, 1e5], logEdges: true, crowded: true } },
+        get runs() { const { name, one } = sizedPrograms(); return `${one ? name : `${name}, ${sized(state.engine(REFERENCE)).are} programs`}${countsHost() ? ', with the host' : countsRuntime(state.engine(REFERENCE)) ? '' : ', without the runtime'}`; },
+        get title() { const { name, one } = sizedPrograms(); return `${one ? `The size of: ${name}` : `The median of the sizes of ${sized(state.engine(REFERENCE)).are} programs, ${name}`}, ${countsRuntime(state.engine(REFERENCE)) ? `with the runtime that each needs, for WebAssembly ${countsHost() ? 'with' : 'without'} the host` : 'without the runtime beside it. Where the runtime is inside the program, it can’t be left out'}`; },
+        tried: e => sized(e).tried || hasNoneOf(sizedPrograms)(e), none: e => (hasNoneOf(sizedPrograms)(e) ? 'not ported' : undefined),
+        fair: e => (isSource(e) || lacksSize(e) || (isPorted(e.id) && !sizedPrograms().one && !comparesPorted()) ? undefined : measures.size(e)), scale: { log: true, ticks: [1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9], label: size, edges: [1e8, 1e5] } },
     }),
     stars: { name: 'GitHub stars', value: measures.stars, tried: () => true, text: starred, title: 'Stars of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6], label: compact } },
     downloads: { name: 'npm downloads', value: e => state.project(e.id).downloads, tried: () => true, none: notOnNpm, text: x => compact(x), title: 'Downloads from npm in the last week, of the whole project', more: true, scale: { log: true, ticks: [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7], label: compact } },
@@ -62,6 +66,23 @@ export const columnsBy = (state, { programs, packages, node, wasi }) => {
   return columns;
 };
 
+const deviation = values => { const mean = values.reduce((a, b) => a + b) / values.length; return Math.sqrt(values.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (values.length - 1)); };
+const asShare = x => `${100 * x < 9.95 ? +(100 * x).toPrecision(2) : Math.round(100 * x)}%`;
+/** The columns of the table: in place of the speed at the chosen programs one for each kind of code. Below it stands how much the programs differ, and `tip` says it in words. */
+export const tableColumns = ({ speed, ...columns }) => {
+  if (!speed) return columns;
+  const kinds = Object.entries(KINDS_OF_CODE).map(([kind, { all, title }]) => {
+    const within = f => withPrograms(all, f), asked = f => (...args) => within(() => f(...args));
+    const spread = asked(e => { const known = speed.shares(e); return known.length > 2 ? deviation(known) : 0; });
+    return [`speed_${kind}`, { ...within(() => ({ ...speed })), name: `Speed, ${title.toLowerCase()}`, runs: within(() => `median of ${speed.parts({ id: REFERENCE })} programs`), ...Object.fromEntries(['value', 'fair', 'tried', 'none'].map(name => [name, asked(speed[name])])),
+      note: asked(e => { const known = speed.shares(e).length, all = speed.parts(e); return [known >= all / 2 && spread(e) > 0 && `± ${asShare(spread(e))}`, known < all && speed.tried(e) && `${known} of ${all} programs`].filter(Boolean).join(', ') || undefined; }),
+      tip: asked(e => {
+        const known = speed.shares(e), all = speed.parts(e);
+        return known.length ? [`Slowest ${asShare(Math.min(...known))}, fastest ${asShare(Math.max(...known))} of V8’s speed`, `${all} programs${known.length < all ? `, ${all - known.length} failed` : ''}`, ...(speed.note(e)?.includes('ported') ? ['Its own versions of the programs'] : [])] : undefined;
+      }) }];
+  });
+  return Object.fromEntries(Object.entries(columns).flatMap(entry => (entry[0] === 'size' ? [...kinds, entry] : [entry])));
+};
 /** The name of a column with the programs that its numbers come from. */
 export const nameWithRuns = ({ name, runs }) => (runs ? `${name} (${runs})` : name);
 

@@ -1,6 +1,6 @@
 // What the engines need to compile and run programs made of npm packages: view/programs.json, from fork/bench.
 import { $, categories, date, duration, el, fadeColumns, figure, meter, ofV8, processor, REFERENCE, rowsOf, segmented, rated, size, speedFigure, shareOfV8, swatch, when } from './ui.js';
-import { isPorted, meanOf, running, speedAt, timeOf } from './results.js';
+import { isPorted, middleOf, running, speedAt, timeOf } from './results.js';
 import { byName, describe } from './engines.js';
 import { benchmarks, programNames as names } from './benchmarks.js';
 
@@ -27,10 +27,10 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   let chosen = (list.find(x => x.program === 'acorn') ?? list[0]).program, sortBy = 2;
   const engines = () => [...new Set(list.flatMap(x => Object.keys(x.engines)))].map(describe).filter(({ id }) => state.visible(id));
 
-  /** The benchmarks that are there, and which of them are folded to their mean. */
+  /** The benchmarks that are there, and which of them are folded to their median. */
   const suites = benchmarks.map(suite => ({ ...suite, programs: suite.programs.map(x => ({ ...x, ...list.find(({ program }) => program === x.program) })).filter(x => x.engines) })).filter(({ programs }) => programs.length);
   const folded = new Set();
-  /** What the table is sorted by: a program, or the title of a benchmark for its mean. */
+  /** What the table is sorted by: a program, or the title of a benchmark for its median. */
   let sortedBy = suites[0].title;
   const find = $('programs-find'), only = $('programs-only');
   /** A cell is found if every word of the search is in its runtime or its program, such as “zena json”. A row or a column misses if none of its cells is found. */
@@ -44,7 +44,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
   /** Which program works with which engine, and how fast it runs. */
   const overview = () => {
     const all = suites.flatMap(({ title, programs }) => [
-      { id: title, suite: title, name: 'All', title: `The geometric mean of ${title}`, text: `${title} all`, value: e => meanOf(programs, e.id).mean, cell: e => meanCell(programs, e) },
+      { id: title, suite: title, name: 'All', title: `The median of ${title}`, text: `${title} all`, value: e => middleOf(programs, e.id).middle, cell: e => middleCell(programs, e) },
       ...(folded.has(title) ? [] : programs).map(x => ({ id: x.program, suite: title, name: x.name, title: x.full, text: x.full, value: e => { const result = x.engines[e.id]; return result?.status === 'right' ? speedAt(result) : undefined; }, cell: e => programCell(x, e) })),
     ]).map(column => ({ ...column, text: column.text.toLowerCase() }));
     const missed = search(engines().map(textOf), all.map(({ text }) => text));
@@ -55,7 +55,7 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
     $('programs-overview').replaceChildren(
       el('thead', {},
         el('tr', { class: 'groups' }, el('td'), ...[...Map.groupBy(shown, ({ suite }) => suite)].map(([title, columns]) => el('th', { scope: 'colgroup', colspan: columns.length },
-          el('button', { type: 'button', class: 'fold', 'aria-expanded': String(!folded.has(title)), title: folded.has(title) ? 'Show its programs' : 'Show only the mean', onclick: () => { if (!folded.delete(title)) folded.add(title); overview(); } }, title)))),
+          el('button', { type: 'button', class: 'fold', 'aria-expanded': String(!folded.has(title)), title: folded.has(title) ? 'Show its programs' : 'Show only the median', onclick: () => { if (!folded.delete(title)) folded.add(title); overview(); } }, title)))),
         el('tr', {}, el('th', { scope: 'col', text: 'Speed, compared with V8' }), ...shown.map(({ id, name, title }) => el('th', { scope: 'col', 'aria-sort': id === by.id && 'descending' },
           el('button', { type: 'button', title: `${title}. Fastest first.`, text: name, onclick: () => sort(id) }))))),
       el('tbody', {}, ...rowsOf(state.arrange(rows, known), shown.length, (e, place) => el('tr', { class: [place === 'ref' && 'gold', missed.row(textOf(e)) && 'faded'].filter(Boolean).join(' ') },
@@ -63,9 +63,9 @@ export const programs = (state, { programs: { programs: list, wasmtime, generate
     fadeColumns($('programs-overview'), shown.map(({ text }) => missed.column(text)));
   };
   const speedCell = (share, small, title) => el('td', { ...rated(Math.min(1, share)), title }, ...speedFigure(share, small));
-  const meanCell = (programs, { id, name }) => {
-    const { ran, mean } = meanOf(programs, id), some = `${ran.length} of ${programs.length}`;
-    return mean === undefined ? el('td', { class: 'unknown', title: `${name}: too few programs for a mean`, text: ran.length ? some : '–' }) : speedCell(mean, ran.length < programs.length ? some : duration(timeOf(ran)), `${name}, ${some} programs`);
+  const middleCell = (programs, { id, name }) => {
+    const { ran, middle } = middleOf(programs, id), some = `${ran.length} of ${programs.length}`;
+    return middle === undefined ? el('td', { class: 'unknown', title: `${name}: too few programs for a median`, text: ran.length ? some : '–' }) : speedCell(middle, ran.length < programs.length ? some : duration(timeOf(ran)), `${name}, ${some} programs`);
   };
   const programCell = ({ program, engines: results }, { id, name }) => {
     const result = results[id];

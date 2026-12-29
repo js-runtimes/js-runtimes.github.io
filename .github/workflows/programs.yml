@@ -13,7 +13,7 @@ on:
       engines:
         description: Names of engines of fork/bench/engines.mjs, separated by spaces. The run then measures only these, if they changed.
       js2:
-        description: Optional commit or branch of loopdive/js2 for trials with named programs only
+        description: Commit or branch of loopdive/js2, or release for the latest release (only for named programs)
         type: string
       machines:
         description: How many machines to use, fewer while another run holds some (empty takes 7)
@@ -42,14 +42,6 @@ jobs:
       jobs: ${{ steps.plan.outputs.jobs }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
-        with:
-          repository: loopdive/js2
-          ref: ${{ inputs.programs && inputs.js2 || 'main' }}
-          path: js2
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: js2/package.json
       - uses: actions/setup-node@v6
         with:
           node-version: 25
@@ -57,17 +49,17 @@ jobs:
         env:
           PROGRAMS: ${{ inputs.programs }}
           ENGINES: ${{ inputs.engines }}
+          JS2: ${{ inputs.programs && inputs.js2 || '' }}
         run: |
           (cd fork/bench && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared" $PROGRAMS)
-          engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => name !== 'js2' && x.installedAs(name) === name).join(' ')))")
-          bash fork/engine-versions.sh $engines | jq -c --arg js2 "$(git -C js2 rev-parse HEAD)" \
-            --arg wasmtime "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '. + {js2: $js2, wasmtime: $wasmtime}' | tee prepared/versions.json
+          engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => x.installedAs(name) === name).join(' ')))")
+          bash fork/engine-versions.sh $engines wasmtime | tee prepared/versions.json
           bash fork/newest.sh programs newest
           echo "jobs=$(node fork/bench/plan.mjs prepared prepared/versions.json newest/programs.json ${PROGRAMS:+all})" | tee -a "$GITHUB_OUTPUT"
       - if: contains(steps.plan.outputs.jobs, 'js2')
-        # A trial requesting a specific js2 build needs that build to succeed.
+        # A trial requesting a specific JS2 version needs its package to build successfully.
         continue-on-error: ${{ !inputs.programs || !inputs.js2 }}
-        run: bash fork/build-js2.sh js2 prepared/js2.tgz
+        run: bash fork/js2-package.sh "$(jq -r .js2 prepared/versions.json)" prepared/js2.tgz
       - uses: actions/upload-artifact@v6
         with:
           name: prepared
@@ -104,18 +96,10 @@ jobs:
           mkdir "$RUNNER_TEMP/wasmtime"
           curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$version/wasmtime-$version-x86_64-linux.tar.xz" | tar -xJ --strip-components=1 -C "$RUNNER_TEMP/wasmtime"
           echo "$RUNNER_TEMP/wasmtime" >> "$GITHUB_PATH"
-      - id: versions
-        run: jq -r '"static_hermes=\(.static_hermes)", "zena=\(.zena)"' prepared/versions.json >> "$GITHUB_OUTPUT"
-      - if: contains(matrix.engines, 'static_hermes')
-        uses: actions/cache@v5
+      - uses: ./.github/actions/sources
         with:
-          path: .test262-fyi/tools/static_hermes
-          key: static_hermes-${{ steps.versions.outputs.static_hermes }}
-      - if: contains(matrix.engines, 'zena')
-        uses: actions/cache@v5
-        with:
-          path: .test262-fyi/tools/zena
-          key: zena-${{ steps.versions.outputs.zena }}-${{ hashFiles('engines/zena/setup.js') }}
+          engines: ${{ matrix.engines }}
+          versions: prepared/versions.json
       - env:
           GITHUB_TOKEN: ${{ github.token }} # for the downloads of Boa and Nova
         run: |

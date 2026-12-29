@@ -10,7 +10,7 @@ on:
       engines:
         description: Names of engines of fork/wasi/engines.mjs, separated by spaces (empty takes all)
       js2:
-        description: Commit of js2, for when its newest one can't be built (empty takes that)
+        description: Commit of js2 for a trial (empty takes fork/run.json)
 
 permissions:
   contents: read
@@ -34,28 +34,20 @@ jobs:
       engines: ${{ steps.plan.outputs.engines }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/checkout@v5
-        with:
-          repository: loopdive/js2
-          ref: ${{ inputs.js2 }}
-          path: js2
-      - uses: pnpm/action-setup@v4
-        with:
-          package_json_file: js2/package.json
       - uses: actions/setup-node@v6
         with:
           node-version: 25
       - id: plan
         env:
           ENGINES: ${{ inputs.engines }}
+          JS2: ${{ inputs.js2 }}
         run: |
           mkdir prepared
           engines=${ENGINES:-$(node -e "import('./fork/wasi/engines.mjs').then(x => console.log(Object.keys(x.default).join(' ')))")}
-          bash fork/engine-versions.sh v8 $(tr ' ' '\n' <<< "$engines" | grep -v '^js2') | jq -c --arg js2 "$(git -C js2 rev-parse HEAD)" \
-            --arg wasmtime "$(gh api repos/bytecodealliance/wasmtime/releases/latest --jq .tag_name)" '. + {js2: $js2, wasmtime: $wasmtime}' | tee prepared/versions.json
+          bash fork/engine-versions.sh v8 wasmtime js2 $(tr ' ' '\n' <<< "$engines" | grep -v '^js2') | tee prepared/versions.json
           echo "engines=$(jq -nc '$ARGS.positional' --args $engines)" | tee -a "$GITHUB_OUTPUT"
       - if: contains(steps.plan.outputs.engines, 'js2')
-        run: bash fork/build-js2.sh js2 prepared/js2.tgz
+        run: bash fork/js2-package.sh "$(jq -r .js2 prepared/versions.json)" prepared/js2.tgz
       - uses: actions/upload-artifact@v6
         with:
           name: prepared

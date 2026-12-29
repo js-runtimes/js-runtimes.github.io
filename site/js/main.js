@@ -1,5 +1,5 @@
 import { $, date, drawScale, el, number, REFERENCE, search, segmented, setAddress, share, sumOf } from './ui.js';
-import { arrange, byName, groupings, compared, describe, isWasm, projects } from './engines.js';
+import { arrange, byName, groupings, compared, describe, isWasm, projects, unreleased } from './engines.js';
 import { filters } from './filters.js';
 import { keepHeads } from './heads.js';
 import { moving } from './motion.js';
@@ -20,10 +20,13 @@ import { historyChart } from './history.js';
 import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
 import { feedbackLinks, openDetails, reportOf } from './details.js';
-import { columnsBy, figuresOf } from './columns.js';
+import { columnsBy, figuresOf, tableColumns } from './columns.js';
+import { momentsOf } from './timeline.js';
 import { drawChoices } from './benchmarks.js';
+import { isPorted } from './results.js';
 import { tops } from './tops.js';
 import { dots } from './dots.js';
+import { focusing } from './focus.js';
 import { sides } from './sides.js';
 import { editions, testFeatures } from './coverage.js';
 import { onePerCompiler } from './variants.js';
@@ -36,8 +39,8 @@ const get = async name => {
 };
 
 const orNull = promise => promise.catch(() => null); // there may be no such file yet
-const [summary, history, measured, checked, tested, wasi, known] = await Promise.all([get('summary'), get('history'), orNull(get('programs')), orNull(get('packages')), orNull(get('node')), orNull(get('wasi')), orNull(get('projects'))]);
-const data = { summary, history, programs: measured, packages: checked, node: tested, wasi };
+const [summary, history, measured, checked, tested, wasi, known, timeline] = await Promise.all([get('summary'), get('history'), orNull(get('programs')), orNull(get('packages')), orNull(get('node')), orNull(get('wasi')), orNull(get('projects')), orNull(get('timeline'))]);
+const data = { summary, history, programs: measured, packages: checked, node: tested, wasi, timeline };
 const hosts = hostsOf(measured);
 
 // Which engines the whole page shows. An engine that passed nothing did not run.
@@ -63,7 +66,7 @@ let scope = scopeNow();
 const measures = measuresOf(data, id => project.about(id), () => scope);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { draw: drawFilters, shows, side, showSide } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
+const { draw: drawFilters, shows, side, showSide, turnTo } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
 
 /** Whether an engine is on a side. Programs in WebAssembly and native ones can't be compared, so the lists, the chart and the ranking show one of the two. */
 const isOn = (e, which) => e.id === REFERENCE || isWasm(e) === (which === 'wasm');
@@ -84,8 +87,10 @@ let onlyTicked = asked.get('rows') === 'ticked';
 const drawWith = e => { if (e && !isOn(e, sideNow())) showSide(isWasm(e) ? 'wasm' : 'native'); else moving(drawAll); };
 const testedWithProgram = id => {
   const result = measured?.programs.find(x => x.program === 'hello')?.engines[id];
-  return result?.version && { how: 'measured with our programs', version: result.version.slice(0, 9), at: result.measuredAt };
+  return result?.version && { how: 'measured with our programs', version: result.version, at: result.measuredAt };
 };
+/** A version as the page shows it: commits are shortened, and say that they are no release. */
+const versionText = (id, version) => version.replace(/\b[0-9a-f]{40}\b/, commit => commit.slice(0, 9)) + (unreleased.has(id) ? ' (no release)' : /^[0-9a-f]{7,40}$/.test(version) ? ' (main)' : '');
 const state = {
   picked: () => picked,
   /** Takes a runtime into the comparison or out of it. A fourth one takes the place of the first. */
@@ -106,8 +111,8 @@ const state = {
   showOnlyTicked: (on, e) => { onlyTicked = on; setAddress('rows', on && 'ticked'); drawWith(e); },
   untick: () => { ticked.clear(); setAddress('only', ''); state.showOnlyTicked(false); },
   engine: id => [...engines, ...planned].find(e => e.id === id),
-  open: e => openDetails(e, project.about(e.id), figuresOf(columns, e), state.tested(e)),
-  report: e => reportOf(e, figuresOf(columns, e), state.tested(e)),
+  open: e => openDetails(e, project.about(e.id), figuresOf(inTable, e), state.tested(e), timeline ? momentsOf(state, data) : []),
+  report: e => reportOf(e, figuresOf(inTable, e), state.tested(e)),
   /** Whether the lists of the best and the ranking show each compiler only once. */
   onlyBest: () => layout.onlyBest,
   /** Sorted engines in the groups that the switches at the top ask for. */
@@ -127,8 +132,11 @@ const state = {
   /** Where the programs in WebAssembly ran. */
   host: hosts.host,
   /** The version that was tested last, how and when: with test262, or else with a program of ours. */
-  tested: ({ id, version, run, index }) => (index === undefined ? testedWithProgram(id)
-    : { how: 'tested with test262', version: version.replace(/[0-9a-f]{40}/, commit => commit.slice(0, 9)), at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt }),
+  tested: ({ id, version, run, index }) => {
+    const tested = index === undefined ? testedWithProgram(id)
+      : { how: 'tested with test262', version, at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt };
+    return tested && { ...tested, version: versionText(id, tested.version) };
+  },
   /** For an engine that has other results than those of test262. */
   visible: id => { const of = id.startsWith(REFERENCE) ? REFERENCE : id; return shows([...engines, ...planned].find(e => e.id === of) ?? describe(of)); },
   counts, scope: () => scope,
@@ -149,8 +157,10 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 const hasHistory = history.days.length > 1;
 for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, node: tested, wasi, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
-const columns = columnsBy(state, data);
-const sections = [overview(state, columns), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(wasi ? [wasiTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
+const columns = columnsBy(state, data), inTable = tableColumns(columns);
+state.focus = focusing({ engine: state.engine, columns, hosts, side: { now: sideNow, show: turnTo }, changed: () => { drawFilters(); moving(drawAll); } });
+if (measured) state.focus.start(asked.get('focus'));
+const sections = [overview(state, inTable), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns, data), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(wasi ? [wasiTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
 const drawAll = () => {
   $('conformance-note').textContent = `${number(scope.total)} tests · ${date(summary.generatedAt)}`;
   for (const node of document.querySelectorAll('.side')) segmented(node, [['native', 'Native'], ['wasm', 'WebAssembly']], sideNow(), showSide);
@@ -159,7 +169,7 @@ const drawAll = () => {
     node.parentElement.hidden = !measured || (node.dataset.with === 'side' && sideNow() !== 'wasm');
   }
   $('choices').hidden = !measured;
-  if (measured) drawChoices(data.programs.programs, { wasm: () => sideNow() === 'wasm', host: () => HOSTS[hosts.host()] }, () => { drawFilters(); drawAll(); });
+  if (measured) drawChoices(data.programs.programs, { wasm: () => sideNow() === 'wasm', host: () => HOSTS[hosts.host()], ported: () => state.ofSide(state.listed()).filter(e => isPorted(e.id) && measured.programs.some(({ engines }) => engines[e.id])).map(({ name }) => name) }, () => { drawFilters(); drawAll(); });
   sections.forEach(draw => draw());
 };
 
