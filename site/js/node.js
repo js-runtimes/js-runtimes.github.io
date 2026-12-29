@@ -25,13 +25,18 @@ export const nodeTests = (state, { node }) => {
     { name: 'all others', tests: counted - sum(large.map(area => node.areas[area]))[1], of: areas => sum(Object.entries(areas).filter(([area]) => !large.includes(area)).map(([, x]) => x)) }];
 
   $('node-note').textContent = `${counted} tests of Node.js ${node.node.slice(1)} · newest results of ${date(node.generatedAt)}`;
+  /** js2 can be newer here than in the other measurements. */
+  const newer = ({ id }) => {
+    const { version } = node.engines[id], commit = /^[0-9a-f]{40}$/.test(version) && version.slice(0, 9);
+    return commit && !state.engine(id)?.version.startsWith(commit) ? `, main ${commit}` : '';
+  };
   return () => {
     const groups = state.arrange([...ranked, ...waiting].filter(({ id }) => state.visible(id)), e => !waiting.includes(e)), { engines, head } = columnsOf(groups, 'Part of Node.js, most tests first');
     $('node-board').replaceChildren(...boardOf(groups, (e, place) => {
       if (waiting.includes(e)) return el('li', {}, ...engineCells(e, place), el('span', { class: 'none', text: 'measuring, no result yet' }));
       const bar = el('i', { colour: e.colour });
       bar.style.width = `${100 * e.share}%`;
-      return el('li', {}, ...engineCells(e, place), el('span', { class: 'bar' }, bar), el('span', { class: 'v' }, figure(percent(e.share, 1)), el('small', {}, el('a', { href: node.engines[e.id].runUrl, text: `${e.counts[0]} of ${e.counts[1]}`, title: 'The run, whose log says why the others do not work' }))));
+      return el('li', {}, ...engineCells(e, place), el('span', { class: 'bar' }, bar), el('span', { class: 'v' }, figure(percent(e.share, 1)), el('small', {}, el('a', { href: node.engines[e.id].runUrl, text: `${e.counts[0]} of ${e.counts[1]}`, title: `The run with version ${node.engines[e.id].version}, whose log says why the others do not work` }), newer(e))));
     }));
     $('node-table').replaceChildren(head, el('tbody', {}, ...rows.map(({ name, tests, of }) => el('tr', {}, el('th', { scope: 'row' }, name, el('small', { text: `${tests} tests` })),
       ...engines.map(e => {

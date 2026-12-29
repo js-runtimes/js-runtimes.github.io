@@ -19,7 +19,7 @@ const plan = Object.fromEntries((wanted.length ? wanted : Object.keys(engines).f
 writeFileSync(join(folder, 'plan.json'), JSON.stringify(plan));
 
 /** Machines for an engine that takes longer than the 6 hours that a job may have. */
-const machinesFor = name => (name.startsWith('js2') ? 6 : 1);
+const machinesFor = name => (name.startsWith('js2') ? 12 : 1);
 console.log(JSON.stringify(Object.keys(plan).flatMap(engine => {
   const parts = machinesFor(engine);
   return Array.from({ length: parts }, (_, part) => ({ engine, part, parts, name: parts === 1 ? engine : `${engine}.${part}` }));
