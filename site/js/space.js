@@ -44,6 +44,7 @@ export const space = (root, turned) => {
     const sides = [[nearX, farZ], [farX, nearZ]].sort((a, b) => project([a[0], 0, a[1]]).x - project([b[0], 0, b[1]]).x);
     const edges = [t => [t, 0, nearZ], t => [sides[0][0], t, sides[0][1]], t => [nearX, 0, t]];
     const middle = project([.5, 0, .5]);
+    const numbers = [];
     axes.forEach(({ ticks, title }, i) => {
       const [from, to] = [edges[i](0), edges[i](1)].map(project);
       // away from the box, and softly from one side to the other when the edge passes the middle
@@ -53,9 +54,12 @@ export const space = (root, turned) => {
         const p = project(edges[i](at));
         // numbers that would touch the one before are left out
         const fits = !shown || Math.abs(p.x - shown.x) > 58 || Math.abs(p.y - shown.y) > 16;
-        place(node, i === 1 ? { x: p.x - 10, y: p.y + 4, 'text-anchor': 'end' } : { x: p.x + aside * 24, y: p.y + 16, 'text-anchor': 'middle' });
+        const [x, y] = i === 1 ? [p.x - 10, p.y + 4] : [p.x + aside * 24, p.y + 16], width = node.textContent.length * 7, left = i === 1 ? x - width : x - width / 2;
+        place(node, { x, y, 'text-anchor': i === 1 ? 'end' : 'middle' });
         node.style.opacity = fits ? 1 : 0;
-        if (fits) shown = p;
+        if (!fits) continue;
+        shown = p;
+        numbers.push([left, y - 11, left + width, y + 2]);
       }
       const p = project(edges[i](i === 1 ? 1 : .5)), left = p.x < middle.x;
       place(title, i === 1 ? { x: Math.max(0, p.x - 60), y: p.y - 16, 'text-anchor': 'start' } : { x: p.x + (left ? -48 : 48), y: p.y + 42, 'text-anchor': left ? 'end' : 'start' });
@@ -75,7 +79,7 @@ export const space = (root, turned) => {
       dot.style.opacity = on ? 1 : Math.min(1, .62 + (p.k - .82) * 1.1) * (isMarked ? .4 : 1) * seen;
     }
     // names of what is picked or near come first, and one that has its place keeps it against others
-    const taken = nearest.map(({ p }) => [p.x - 9, p.y - 9, p.x + 9, p.y + 9]), title = project([sides[0][0], 1, sides[0][1]]);
+    const taken = [...nearest.map(({ p }) => [p.x - 9, p.y - 9, p.x + 9, p.y + 9]), ...numbers], title = project([sides[0][0], 1, sides[0][1]]);
     taken.push([title.x - 60, title.y - 30, title.x - 60 + axes[1].name.length * 7.6 + 16, title.y - 10]);
     for (const { point, p } of [...nearest].reverse().sort((a, b) => b.point.on - a.point.on)) {
       const { name, leader, beyond, width } = point, r = RADIUS * p.k + 6 + beyond;

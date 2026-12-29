@@ -50,7 +50,7 @@ export const dots = (state, columns, data) => {
   const measures = Object.keys(columns).filter(id => columns[id].scale), asked = new URLSearchParams(location.search);
   const axis = (name, first) => (measures.includes(asked.get(name)) ? asked.get(name) : measures.includes(first) ? first : measures[0]);
   const axes = { x: axis('x', 'speed'), y: axis('y', 'conformance'), z: axis('z', 'size') };
-  let flat = asked.get('chart') === 'flat', onlyBest = asked.get('dots') === 'best', isLinear = asked.get('scale') === 'linear';
+  let flat = asked.get('chart') === 'flat', onlyBest = asked.get('dots') === 'best', isLinear = asked.get('scale') !== 'log';
   const turns = on => { $('dots-turn').textContent = on ? 'Stop' : 'Turn'; $('dots-turn').onclick = () => { turns(!on); solid.run(!on); }; };
   const solid = space($('dots'), () => { turns(false); solid.run(false); });
 
@@ -226,7 +226,7 @@ export const dots = (state, columns, data) => {
   $('dots-best').checked = onlyBest;
   $('dots-best').onchange = ({ target }) => { onlyBest = target.checked; setAddress('dots', onlyBest && 'best'); draw(); };
   $('dots-flat').onclick = () => { flat = !flat; setAddress('chart', flat && 'flat'); draw(); start(); };
-  segmented($('dots-scale'), [[false, 'Logarithmic'], [true, 'Linear']], isLinear, on => { isLinear = on; setAddress('scale', on && 'linear'); draw(); });
+  segmented($('dots-scale'), [[true, 'Linear'], [false, 'Logarithmic']], isLinear, on => { isLinear = on; setAddress('scale', !on && 'log'); draw(); });
   for (const [id, name] of LIMITS) {
     $(name).value = asked.get(name) ?? '';
     $(name).parentElement.hidden = !columns[id];
