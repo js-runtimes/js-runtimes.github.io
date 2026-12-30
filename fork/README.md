@@ -117,6 +117,28 @@ programs in `fork/bench/programs` are made of npm packages, and `fork/bench/octa
 bundles each into one file, the same for all engines, and the result must be V8's. V8 also runs with a lower tier as its
 highest (`fork/bench/engines.mjs`). "Run workflow" with names of programs is a trial.
 
+### Cold and warm calls
+
+Each sample starts a new process and runs the same workload twice on the same input. A call includes all the
+program’s configured rounds. The first call gets no warm-up. The second reuses the loaded code and any caches or
+JIT work from the first. It measures one repeat, without assuming the engine has reached steady state. Both calls
+must finish in 240 seconds together and give V8’s answer. A missing, malformed or incorrect pair fails the sample.
+
+We take the median for each phase across up to five processes (we stop at three or four if the runs together
+already took over a minute). **Cold + load** adds the medians of runtime loading and first-call work, as before.
+**Cold execution** counts the first call alone. **Warm execution** counts only the second. Each speed is relative
+to the same timing for V8 on the same machine. A missing or zero duration on either side gives no speed.
+Older results have only cold times. Process startup and ahead-of-time builds are separate. Peak memory covers the
+whole process.
+
+For StarlingMonkey, ComponentizeJS evaluates the bundle’s top level and registers the entry point during the
+build. NightMonkey can analyze the functions in that snapshot before the host invokes the workload. This uses
+plain JavaScript. If the two-phase build fails, we report it and give no speed. We also exclude earlier
+StarlingMonkey speeds whose setup cannot be verified. Test262 and package compatibility checks have separate
+entry points and do not supply these timings.
+
+Run the timing checks with `node --test fork/bench/timing.test.mjs` from the repository root.
+
 ## npm packages
 
 `fork/npm/uses.mjs` has a short program for each of the 50 most downloaded packages. `fork/npm/bundle.mjs` puts each

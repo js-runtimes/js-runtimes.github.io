@@ -41,6 +41,9 @@ int main(int count, char **arguments) {
   kill(watch, SIGKILL);
   FILE *out = fopen(arguments[1], "w");
   if (!out) return 2;
+#ifdef __APPLE__
+  used.ru_maxrss /= 1024; // macOS reports bytes, Linux reports KiB
+#endif
   fprintf(out, "%.3f %.3f %ld %d\n", start, end - start, used.ru_maxrss, WIFEXITED(status) ? WEXITSTATUS(status) : -WTERMSIG(status));
   return fclose(out) ? 2 : 0;
 }

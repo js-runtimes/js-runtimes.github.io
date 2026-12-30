@@ -1,9 +1,10 @@
 // Puts each program and its packages into one file that every engine gets: node bundle.mjs <output folder> [program ...]
-// A file prints the length and a checksum of the program's result, and then three times: when its first line ran, when
+// For each call a file prints the length and a checksum of the program's result, and then three times: when its first line ran, when
 // the packages were loaded, and when the work was done.
 import { build } from 'esbuild';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
+import { pair } from './pair.mjs';
 import { awfy, awfyBundle } from './awfy.mjs';
 import { octane, octaneScript } from './octane.mjs';
 
@@ -14,25 +15,20 @@ mkdirSync(out, { recursive: true });
 
 const main = name => `
   import work, { rounds } from './${name}.js';
-  let loaded = Date.now();
-  const checksum = text => {
+  function answer(value) {
+    const text = String(value);
     let sum = 0;
     for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) | 0;
     return text.length + ' ' + sum;
-  };
-  const finish = result => {
-    const done = Date.now();
-    console.log('result ' + checksum(String(result)));
-    console.log('times ' + started + ' ' + loaded + ' ' + done);
-  };
-  const program = () => {
-    let result;
-    for (let round = 0; round < rounds; round++) result = work();
-    if (result && typeof result.then === 'function') return result.then(finish);
-    finish(result);
-  };
-  // NightMonkey loads the packages while it compiles and keeps the memory that they filled, so only the work is left
-  if (globalThis.onlyLoad) globalThis.program = () => { started = loaded = Date.now(); return program(); }; else program();
+  }
+  function workOnce(round = 0) {
+    for (; round < rounds; round++) {
+      const result = work();
+      if (round + 1 === rounds) return result;
+      if (result && typeof result.then === 'function') return result.then(() => workOnce(round + 1));
+    }
+  }
+  ${pair}
 `;
 
 const bundle = name => build({

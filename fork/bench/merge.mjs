@@ -21,10 +21,10 @@ const programs = Object.keys(plan).map(program => {
   if (!now) return had; // nothing changed, or its job failed and the next run tries again
 
   // V8 runs along with every engine. What each is compared with is V8 on the same machine.
-  const { start, load, work, memory } = now.engines.v8;
+  const { start, load, work, warm, memory } = now.engines.v8;
   const fresh = Object.fromEntries(Object.entries(now.engines).map(([ name, result ]) => [ name, {
     ...result, version: versions[installedAs(name)], key: plan[program][name] ?? had?.engines[name]?.key,
-    v8: { start, load, work, memory }, system: now.system, measuredAt, runUrl,
+    v8: { start, load, work, warm, memory }, system: now.system, measuredAt, runUrl,
   } ]));
   const all = { ...had?.engines, ...fresh };
   return { program, source: now.source, engines: Object.fromEntries(Object.keys(engines).filter(name => name in all).map(name => [ name, all[name] ])) };
