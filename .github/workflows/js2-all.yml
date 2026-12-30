@@ -15,9 +15,9 @@ on:
 permissions:
   contents: read
 
-# JS² alone takes hours for all of test262: it waits only for itself and leaves most machines to the others
+# waits only for itself, so that it takes the machines that other runs leave free
 concurrency:
-  group: js2-test262
+  group: js2-all
   queue: max
 
 defaults:
@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 20
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: ${{ inputs.group }} ${{ matrix.part }}

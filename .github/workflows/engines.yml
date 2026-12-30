@@ -77,7 +77,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 7
+      max-parallel: 20
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: ${{ matrix.engine }} ${{ matrix.part }}
