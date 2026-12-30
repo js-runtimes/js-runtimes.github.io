@@ -12,6 +12,9 @@ on:
         description: Names of programs, separated by spaces (empty takes what changed in all of them). With names it is a trial of all engines, nothing is kept or published.
       engines:
         description: Names of engines of fork/bench/engines.mjs, separated by spaces. The run then measures only these, if they changed.
+      js2:
+        description: Commit or branch of loopdive/js2, or release for the latest release (only for named programs)
+        type: string
       machines:
         description: How many machines to use, fewer while another run holds some (empty takes 7)
 
@@ -46,6 +49,7 @@ jobs:
         env:
           PROGRAMS: ${{ inputs.programs }}
           ENGINES: ${{ inputs.engines }}
+          JS2: ${{ inputs.programs && inputs.js2 || '' }}
         run: |
           (cd fork/bench && npm ci --no-fund --no-audit && node bundle.mjs "$GITHUB_WORKSPACE/prepared" $PROGRAMS)
           engines=$(node -e "import('./fork/bench/engines.mjs').then(x => console.log(Object.keys(x.default).filter(name => x.installedAs(name) === name).join(' ')))")
@@ -53,8 +57,8 @@ jobs:
           bash fork/newest.sh programs newest
           echo "jobs=$(node fork/bench/plan.mjs prepared prepared/versions.json newest/programs.json ${PROGRAMS:+all})" | tee -a "$GITHUB_OUTPUT"
       - if: contains(steps.plan.outputs.jobs, 'js2')
-        # without its package js2 keeps its older results and does not hold up the others
-        continue-on-error: true
+        # A trial requesting a specific JS2 version needs its package to build successfully.
+        continue-on-error: ${{ !inputs.programs || !inputs.js2 }}
         run: bash fork/js2-package.sh "$(jq -r .js2 prepared/versions.json)" prepared/js2.tgz
       - uses: actions/upload-artifact@v6
         with:
