@@ -28,8 +28,7 @@ None of this belongs in a proposal:
   fresh start, and only they count for the speed. A test that takes over 5 seconds with a warm compiler runs again with a
   fresh start, because only that tells whether it stays within the 10 seconds. Tests of Temporal and Intl are that slow
   mostly, so they always start fresh (`engines/js2/run.js`). With another `every` than 1 all tests do.
-- js2 is what `fork/run.json` says: the latest release on npm (`release`), or a commit, which counts until a release contains it (`fork/js2-version.sh`). Its host file (`runtime.js`, with
-  `$262`) comes from the same version, so that a test gets the same as in js2's own CI.
+- js2 is what `fork/run.json` says: the latest release on npm (`release`), or a commit, which counts until a release contains it (`fork/js2-version.sh`). The Test262 host and fixture helpers come from the same checkout as the compiler.
 
 ## Versions
 
@@ -88,8 +87,11 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
 - **Bun** runs a script through an indirect `eval`, so that its `var` is a global variable, and a module directly.
 - **js2** counts three times: with Wasm GC (`results.yml`, all tests), and with linear memory and as machine code
   (`engines.yml`, the source of its latest release, compiled by `fork/js2-program.ts` with
-  the settings of the js2 executable and the same host file). It has no `$262.agent`: js2's own CI translates the agents of the
-  tests that use it, which a program of a user does not get. So about 120 tests of Atomics fail here and not there.
+  the settings of the js2 executable and the same host). Before compilation, `fork/js2-host.mjs` installs
+  `$262.agent` before the Atomics helpers, supplies module sources and registers lazy fixture imports.
+  JS² compiles supported agent texts ahead of time and schedules them cooperatively on one thread.
+  These tests exercise that scheduling model. They do not measure parallel execution. The runner still
+  selects tests, runs strict variants and decides each verdict.
 - With linear memory and as machine code js2 also runs all tests (`js2-all.yml`), in three groups that are started by hand:
   `new` (ES2016 and later), `old` (ES5 and ES2015) and `rest` (Intl, staging and proposals). Its compiler stays for the next
   test (`fork/js2-warm.mjs`), both outputs come from the same module, and machine code is made without the optimizer of LLVM.
@@ -247,7 +249,9 @@ git -C .test262-fyi/test262 checkout "$(jq -r .test262.revision .test262-fyi/off
 
 # js2 from the commit that is checked out in your clone of loopdive/js2
 (cd ../js2 && pnpm install --frozen-lockfile && node scripts/build-js2-executable.mjs "$OLDPWD/.test262-fyi/js2")
-cp ../js2/scripts/test262-fyi-runtime.js engines/js2/runtime.js
+bash fork/build-js2-host.sh ../js2
+cp .test262-fyi/runtime.js engines/js2/runtime.js
+(cd .test262-fyi && node --test ../fork/js2-host.test.mjs)
 
 for engine in v8 porffor js2; do
   node fork/run-part.mjs $engine 500
