@@ -3,6 +3,7 @@
 // of its own runs its port, which its setup brings along (engines/<name>). They are downloaded and never kept here.
 import { basename } from 'node:path';
 import { download } from './download.mjs';
+import { pair } from './pair.mjs';
 
 const COMMIT = '18be356';
 /** How often each program runs, and with which size. The programs check their results for these sizes. */
@@ -43,16 +44,14 @@ export const awfyBundle = async (program, outfile) => {
   return build({
     stdin: { contents: `
       const { newInstance } = require('./${file}');
-      let loaded = Date.now();
-      const program = () => {
+      function workOnce() {
         const benchmark = newInstance();
         let right = true;
         for (let round = 0; round < ${rounds}; round++) right = benchmark.innerBenchmarkLoop(${size}) && right;
-        const done = Date.now();
-        console.log('result ${name} ' + right);
-        console.log('times ' + started + ' ' + loaded + ' ' + done);
-      };
-      if (globalThis.onlyLoad) globalThis.program = () => { started = loaded = Date.now(); program(); }; else program();` },
+        return right;
+      }
+      function answer(right) { return '${name} ' + right; }
+      ${pair}` },
     bundle: true, format: 'iife', target: 'es2022', platform: 'neutral', legalComments: 'inline', charset: 'utf8',
     banner: { js: 'var started = Date.now();' }, plugins: [ suite ], outfile,
   });

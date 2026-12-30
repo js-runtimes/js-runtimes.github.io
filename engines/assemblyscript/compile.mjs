@@ -24,6 +24,11 @@ export function onAbort(message: string | null, fileName: string | null, line: u
 }
 
 export function _start(): void {
+  measure();
+  measure();
+}
+
+function measure(): void {
   // here and not among the global variables: in V8 those are set before a host can reach the memory
   const started = now();
   ${result ? `const right = '${result}';` : `const benchmark = newInstance();

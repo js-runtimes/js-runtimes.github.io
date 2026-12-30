@@ -7,11 +7,12 @@ import { cpus, tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import engines from './engines.mjs';
+import { sample } from './sample.mjs';
 
 const REPEATS = 5;
 /** A program that ran for so long in all is repeated only three times. */
 const LONG_RUNS = 60_000;
-const COMPILE_SECONDS = 600, RUN_SECONDS = 120;
+const COMPILE_SECONDS = 600, RUN_SECONDS = 240; // two full calls per process
 /** A program that compiles longer than this is compiled only once. */
 const LONG_COMPILATION = 30_000;
 
@@ -44,13 +45,13 @@ const reason = ({ timeout, code, stdout, stderr }, seconds) => {
 const which = name => (name.includes('/') ? name : process.env.PATH.split(delimiter).map(x => join(x, name)).find(existsSync));
 
 let right;
-const measure = (name, { compile, module = x => x, runtime = [], run: start }) => {
+const measure = (name, { compile, module = x => x, runtime = [], initialization, run: start }) => {
   const output = join(folder, name);
   const result = { runtime: runtime.reduce((sum, file) => sum + size(realpathSync(which(file))), 0) };
   if (compile) {
     // some build their runtime the first time, which is part of installing them
     const first = join(folder, 'first.js');
-    writeFileSync(first, 'console.log(1);\n');
+    writeFileSync(first, initialization === 'snapshot' ? 'globalThis.program = () => console.log(1);' : 'console.log(1);\n');
     run(compile(first, output), COMPILE_SECONDS);
     rmSync(output, { force: true });
 
@@ -60,9 +61,13 @@ const measure = (name, { compile, module = x => x, runtime = [], run: start }) =
       const copy = join(folder, `${program}-${times.length}.js`);
       writeFileSync(copy, `${readFileSync(source, 'utf8')}\n// ${folder} ${times.length}\n`);
       const compiled = run(compile(copy, output), COMPILE_SECONDS);
-      if (compiled.code !== 0 || !existsSync(output)) return { ...result, status: 'does not compile', reason: reason(compiled, COMPILE_SECONDS) };
+      if (compiled.code !== 0 || !existsSync(output)) {
+        const status = initialization === 'snapshot' ? 'two-phase build failed' : 'does not compile';
+        return { ...result, status, reason: reason(compiled, COMPILE_SECONDS) };
+      }
       times.push(compiled.ms);
     } while (times.length < 3 && times[0] < LONG_COMPILATION);
+    if (initialization) result.initialization = initialization;
     result.compile = Math.round(median(times));
   }
   const built = readFileSync(compile ? module(output) : source);
@@ -73,14 +78,14 @@ const measure = (name, { compile, module = x => x, runtime = [], run: start }) =
   while (runs.length < (spent > LONG_RUNS ? 3 : REPEATS)) {
     const ran = run(start(output, source), RUN_SECONDS);
     spent += ran.ms;
-    const [ , answer ] = /^result (.*)$/m.exec(ran.stdout) ?? [];
-    const times = /^times (\d+) (\d+) (\d+)$/m.exec(ran.stdout)?.slice(1).map(Number);
-    if (!answer || !times) return { ...result, status: 'fails', reason: reason(ran, RUN_SECONDS) };
-    right ??= answer; // V8 comes first
-    if (answer !== right) return { ...result, status: 'wrong result', reason: `${answer} instead of ${right}` };
-    runs.push({ start: Math.max(0, times[0] - ran.start), load: times[1] - times[0], work: times[2] - times[1], memory: ran.memory });
+    if (ran.code !== 0 || ran.timeout || !/^result /m.test(ran.stdout)) return { ...result, status: 'fails', reason: reason(ran, RUN_SECONDS) };
+    const runSample = sample(ran, right);
+    if (runSample.status) return { ...result, ...runSample };
+    right ??= runSample.answer;
+    runs.push(runSample);
   }
-  for (const key of [ 'start', 'load', 'work', 'memory' ]) result[key] = round(median(runs.map(x => x[key])));
+  result.samples = runs.length;
+  for (const key of [ 'start', 'load', 'work', 'warm', 'memory' ]) result[key] = round(median(runs.map(x => x[key])));
   return { ...result, status: 'right' };
 };
 

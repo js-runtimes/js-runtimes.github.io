@@ -2,7 +2,7 @@
 import { compact, duration, el, limitOf, percent, REFERENCE, shareOfV8, size, starred } from './ui.js';
 import { originOf, startOf } from './about.js';
 import { abilities, usedIn } from './adoption.js';
-import { comparesPorted, countsHost, countsRuntime, isInLanguages, KINDS_OF_CODE, sizedPrograms, speedPrograms, withPrograms } from './benchmarks.js';
+import { comparesPorted, countsHost, countsRuntime, isInLanguages, KINDS_OF_CODE, sizedPrograms, speedPrograms, timingName, withPrograms } from './benchmarks.js';
 import { isWasm } from './engines.js';
 import { HOSTS } from './hosts.js';
 import { wasiShare } from './wasi.js';
@@ -24,7 +24,7 @@ export const columnsBy = (state, { programs, packages, node, wasi }) => {
     if (!right.length) return tried ? 'fails' : undefined;
     return [lacksSize(e) && `${right.length} of ${are} programs`, isSource(e) ? 'its source' : !isWasm(e) && !countsRuntime(e) ? 'runtime inside' : isWasm(e) && countsRuntime(e) && `with ${HOSTS[state.host()]}`].filter(Boolean).join(', ') || undefined;
   };
-  const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && (parts(e.id) === 1 ? 'fails' : `${ran(e.id)} of ${parts(e.id)} programs`), ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
+  const partial = e => [ran(e.id) && duration(time(e.id)), ran(e.id) < parts(e.id) && (parts(e.id) === 1 ? 'no timing' : `${ran(e.id)} of ${parts(e.id)} programs`), ran(e.id) && isPorted(e.id) && 'ported programs'].filter(Boolean).join(', ');
   const start = e => startOf(e.id, state.project(e.id).firstCommitAt);
   const notOnNpm = e => ({ v8: 'inside Node.js' })[e.id] ?? 'not on npm';
   /** What the table compares: name, value (undefined if not known), text, what the title says, whether more is better,
@@ -42,7 +42,7 @@ export const columnsBy = (state, { programs, packages, node, wasi }) => {
     ...(programs && {
       ...(parts('v8') && { speed: {
         name: 'Speed', results: '#programs', value: measures.speed, shares: e => shares(e.id), parts: e => parts(e.id), text: shareOfV8, more: true, part: x => Math.min(1, x), note: partial,
-        get runs() { const { name, one } = speedPrograms(); return one ? name : `${name}, ${parts('v8')} programs`; },
+        get runs() { const { name, one } = speedPrograms(); return `${timingName()}, ${one ? name : `${name}, ${parts('v8')} programs`}`; },
         get title() { return `Speed at ${speedPrograms().name} as a share of V8's on the same machine, so 200% is twice as fast as V8 and 50% half as fast${speedPrograms().one ? '' : `: the median of ${parts('v8')} programs`}. Derivatives of TypeScript run ported programs, and only those of Are We Fast Yet`; },
         tried: e => ran(e.id) !== undefined, none: e => (hasNoneOf(speedPrograms)(e) ? 'not ported' : undefined),
         fair: e => ((isPorted(e.id) && !comparesPorted()) || ran(e.id) < parts(e.id) ? undefined : measures.speed(e)), scale: { log: true, ticks: [.0001, .001, .003, .01, .03, .1, .3, 1, 3, 10], label: x => `${+(100 * x).toFixed(2)}%`, edges: [.01, 1] } } }),
@@ -74,11 +74,11 @@ export const tableColumns = ({ speed, ...columns }) => {
   const kinds = Object.entries(KINDS_OF_CODE).map(([kind, { all, title }]) => {
     const within = f => withPrograms(all, f), asked = f => (...args) => within(() => f(...args));
     const spread = asked(e => { const known = speed.shares(e); return known.length > 2 ? deviation(known) : 0; });
-    return [`speed_${kind}`, { ...within(() => ({ ...speed })), name: `Speed, ${title.toLowerCase()}`, runs: within(() => `median of ${speed.parts({ id: REFERENCE })} programs`), ...Object.fromEntries(['value', 'fair', 'tried', 'none'].map(name => [name, asked(speed[name])])),
+    return [`speed_${kind}`, { ...within(() => ({ ...speed })), name: `Speed, ${title.toLowerCase()}`, get runs() { return within(() => `${timingName()}, median of ${speed.parts({ id: REFERENCE })} programs`); }, ...Object.fromEntries(['value', 'fair', 'tried', 'none'].map(name => [name, asked(speed[name])])),
       note: asked(e => { const known = speed.shares(e).length, all = speed.parts(e); return [known >= all / 2 && spread(e) > 0 && `± ${asShare(spread(e))}`, known < all && speed.tried(e) && `${known} of ${all} programs`].filter(Boolean).join(', ') || undefined; }),
       tip: asked(e => {
         const known = speed.shares(e), all = speed.parts(e);
-        return known.length ? [`Slowest ${asShare(Math.min(...known))}, fastest ${asShare(Math.max(...known))} of V8’s speed`, `${all} programs${known.length < all ? `, ${all - known.length} failed` : ''}`, ...(speed.note(e)?.includes('ported') ? ['Its own versions of the programs'] : [])] : undefined;
+        return known.length ? [`Slowest ${asShare(Math.min(...known))}, fastest ${asShare(Math.max(...known))} of V8’s speed`, `${all} programs${known.length < all ? `, ${all - known.length} without a comparable time` : ''}`, ...(speed.note(e)?.includes('ported') ? ['Its own versions of the programs'] : [])] : undefined;
       }) }];
   });
   return Object.fromEntries(Object.entries(columns).flatMap(entry => (entry[0] === 'size' ? [...kinds, entry] : [entry])));
