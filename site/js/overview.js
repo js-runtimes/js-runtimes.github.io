@@ -64,7 +64,7 @@ export const overview = (state, columns) => {
     return el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, ...tickOf(e, place), logo(e), el('span', {},
       el('button', { type: 'button', class: 'name', title: 'All about it', text: e.name, onclick: () => state.open(e) }),
       el('small', { title: e.about, text: place === 'ref' ? 'Gold standard' : e.about }),
-      ...(tested ? [el('small', { class: 'tested', title: `Version ${tested.version}, ${tested.how} on ${date(tested.at)}`, text: `${tested.version} · ${date(tested.at)}` })] : []),
+      ...(tested ? [el('small', { class: 'tested', title: `Version ${tested.version}, ${tested.how} on ${date(tested.at)}`, text: `${tested.version} · ${date(tested.at)}` }), ...(tested.older ? [el('small', { class: 'tested', text: tested.older })] : [])] : []),
       el('span', { class: 'tags' }, ...tagsOf(e), el('button', { type: 'button', class: 'tag', 'aria-pressed': String(isPicked), title: 'Marks it here and in the chart, and compares up to three side by side', text: isPicked ? '✓ Compare' : '+ Compare', onclick: () => state.pick(e.id) }),
         el('a', { class: 'tag', href: state.report(e), title: 'Something wrong here? Tell us on GitHub', 'aria-label': `Report a wrong measurement of ${e.name}`, text: '⚑ Report' })), ...(limits ? [el('small', { class: 'limit', title: limits, text: limits })] : []))));
   };

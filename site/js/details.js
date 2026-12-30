@@ -14,7 +14,7 @@ export const feedbackLinks = () => {
   for (const node of document.querySelectorAll('a.feedback')) node.href = issue('', 'What looks wrong, or what is missing?', '', '', `Seen on ${location.origin}${location.pathname}`);
 };
 
-const testedText = tested => (tested ? `Version ${tested.version}, ${tested.how} on ${date(tested.at)}` : 'Not tested yet');
+const testedText = tested => (tested ? `Version ${tested.version}, ${tested.how} on ${date(tested.at)}${tested.older ? `, ${tested.older}` : ''}` : 'Not tested yet');
 
 /** The address of a new issue about a runtime. `figures` are [ name, text ] and `tested` is what `state.tested` answers. */
 export const reportOf = (engine, figures, tested) => issue(`${engine.name}: wrong measurement`, 'What is wrong, and what would be right?', '', '', 'What the page shows:', '', `- ${engine.name}: ${testedText(tested)}`, ...figures.map(([name, text]) => `- ${name}: ${text}`), '', location.href);

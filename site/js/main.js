@@ -135,7 +135,11 @@ const state = {
   tested: ({ id, version, run, index }) => {
     const tested = index === undefined ? testedWithProgram(id)
       : { how: 'tested with test262', version, at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt };
-    return tested && { ...tested, version: versionText(id, tested.version) };
+    if (!tested) return undefined;
+    // the programs can be further than test262, which takes hours: then the page names both
+    const programs = testedWithProgram(id), isNewer = /^[0-9a-f]{40}$/.test(programs?.version) && programs.at > tested.at && !programs.version.startsWith(tested.version.slice(0, 9));
+    if (!isNewer) return { ...tested, version: versionText(id, tested.version) };
+    return { ...programs, version: versionText(id, programs.version), older: `test262 still ${versionText(id, tested.version)} · ${date(tested.at)}` };
   },
   /** For an engine that has other results than those of test262. */
   visible: id => { const of = id.startsWith(REFERENCE) ? REFERENCE : id; return shows([...engines, ...planned].find(e => e.id === of) ?? describe(of)); },
