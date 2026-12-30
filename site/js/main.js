@@ -157,7 +157,7 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 const hasHistory = history.days.length > 1;
 for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, node: tested, wasi, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
-const columns = columnsBy(state, data), inTable = tableColumns(columns);
+const columns = columnsBy(state, data), inTable = tableColumns(columns, data.programs);
 state.focus = focusing({ engine: state.engine, columns, hosts, side: { now: sideNow, show: turnTo }, changed: () => { drawFilters(); moving(drawAll); } });
 if (measured) state.focus.start(asked.get('focus'));
 const sections = [overview(state, inTable), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns, data), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(wasi ? [wasiTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];
