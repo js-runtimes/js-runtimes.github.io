@@ -29,7 +29,15 @@ const asked = new URLSearchParams(location.search);
 const known = (name, values, usual) => (values.includes(asked.get(name)) ? asked.get(name) : usual);
 /** What stands for a group of programs, with their median. */
 const groups = Object.fromEntries([...benchmarks, ...categories.map(({ all, ...x }) => ({ ...x, id: all }))].map(x => [x.id, x]));
+const timings = {
+  load: ['Cold + load', 'First call in a fresh process, including runtime initialization.'],
+  cold: ['Cold execution', 'First call after loading, with no warm-up.'],
+  warm: ['Warm execution', 'Second call in the same process, with the same input.'],
+};
+export const timing = () => choice.timing;
+export const timingName = () => timings[timing()][0];
 const choice = {
+  timing: known('timing', Object.keys(timings), 'load'),
   benchmark: known('benchmark', [...Object.keys(groups), ...Object.keys(programNames).filter(x => x !== ONE_LINE)], REAL.all),
   sized: known('sized', Object.keys(programNames), ''), // the same as for the speed
   runtime: known('runtime', ['with', 'without'], ''),
@@ -77,6 +85,11 @@ export const drawChoices = (measured, { wasm, host, ported }, onchange) => {
   const category = categoryNow(), own = suites.filter(({ id }) => category.suites.includes(id)), count = some => some.reduce((sum, { programs }) => sum + programs.length, 0);
   const singles = some => some.map(({ title, programs }) => el('optgroup', { label: title }, ...programs.map(({ program, full }) => option(program, full))));
   segmented($('category'), categories.map(({ all, title }) => [all, title]), category.all, all => set('benchmark', all, REAL.all));
+  for (const id of ['timing', 'programs-timing']) {
+    menu(id, 'timing', 'load', Object.entries(timings).map(([key, [name]]) => option(key, name)));
+  }
+  const pending = timing() === 'warm' && !measured.some(({ engines }) => engines.v8?.warm > 0);
+  $('timing-note').textContent = timings[timing()][1] + (pending ? ' Warm results have not been published yet.' : '');
   menu('benchmark', 'benchmark', REAL.all, [option(category.all, `the median of all ${count(own)}`), ...(own.length > 1 ? own.map(suite => option(suite.id, `the median of ${suite.title}, ${suite.programs.length}`)) : []), ...singles(own)]);
   menu('sized', 'sized', '', [option('', 'the same'), option(ONE_LINE, 'a one-line program'), ...singles(suites)]);
   const usual = wasm() ? 'without' : 'with', box = $('with-runtime');

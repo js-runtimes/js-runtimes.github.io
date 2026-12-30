@@ -33,6 +33,7 @@ export const openDetails = (engine, project, figures, tested, moments) => {
     el('dl', {}, ...figures.flatMap(([name, text]) => [el('dt', { text: name }), el('dd', { text })])),
     ...drawTrends(engine, moments),
     el('p', { class: 'by', text: testedText(tested) }),
+    ...(engine.id === 'nightmonkey' ? [el('p', {}, 'NightMonkey analyzes the functions in StarlingMonkey’s snapshot. We load the plain JavaScript bundle and register its entry point at build time, then call it twice at runtime. Only verified two-phase builds count toward speed. ', el('a', { href: '#timings', text: 'How we time programs', onclick: () => window.close() }))] : []),
     ...buildsOf(engine.id).map(text => el('p', { class: 'by', text })),
     el('p', { class: 'actions' }, el('a', { href: reportOf(engine, figures, tested), text: 'Report a wrong measurement' }), el('button', { type: 'button', text: 'Close', onclick: () => window.close() })));
   window.replaceChildren(card);

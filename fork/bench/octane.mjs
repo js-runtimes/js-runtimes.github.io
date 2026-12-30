@@ -3,6 +3,7 @@
 // `eval` or megabytes of generated code.
 import { createHash } from 'node:crypto';
 import { download } from './download.mjs';
+import { pair } from './pair.mjs';
 
 const COMMIT = '570ad1ccfe86e3eecba0636c8f932ac08edec517';
 const files = {
@@ -39,8 +40,7 @@ const forStrictMode = {
 
 /** What Octane does with a part, in its order. Each part checks its own results and throws if they are wrong. */
 const main = name => `
-var loaded = Date.now();
-function program() {
+function workOnce() {
   var benchmarks = BenchmarkSuite.suites[0].benchmarks;
   BenchmarkSuite.ResetRNG();
   for (var i = 0; i < benchmarks.length; i++) {
@@ -49,11 +49,10 @@ function program() {
     for (var round = 0; round < rounds; round++) benchmark.run();
     benchmark.TearDown();
   }
-  var done = Date.now();
-  console.log('result ${name} ' + benchmarks.length);
-  console.log('times ' + started + ' ' + loaded + ' ' + done);
+  return benchmarks.length;
 }
-if (globalThis.onlyLoad) globalThis.program = function () { started = loaded = Date.now(); program(); }; else program();
+function answer(count) { return '${name} ' + count; }
+${pair}
 `;
 
 export const octane = Object.keys(files).filter(name => name !== 'base').map(name => `octane-${name}`);

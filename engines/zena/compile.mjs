@@ -35,6 +35,11 @@ ${result ? '' : `import { ${name} } from './${file}.zena';
 let millis = () => now().epochMilliseconds;
 
 export function main() {
+  measure();
+  measure();
+}
+
+function measure() {
   let started = millis();
   let loaded = started;
 ${body}
@@ -63,10 +68,14 @@ const instance = new WebAssembly.Instance(mod, {
   'zena:host:time': { wall_now_ms: () => Date.now() },
   'zena:host:number': { String: x => String(x) },
 });
-const started = Date.now();
-instance.exports.main();
-const done = Date.now();
-print('times ' + started + ' ' + started + ' ' + done);
+function measure() {
+  const started = Date.now();
+  instance.exports.main();
+  const done = Date.now();
+  print('times ' + started + ' ' + started + ' ' + done);
+}
+measure();
+measure();
 `);
   } else {
     step(zena, [ '-O2', 'build', '--dispatch', 'table', relMain, '-o', wasmOut ], { cwd: zenaRoot });

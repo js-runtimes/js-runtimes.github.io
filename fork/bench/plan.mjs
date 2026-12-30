@@ -15,7 +15,7 @@ const json = file => JSON.parse(readFileSync(file, 'utf8'));
 
 const versions = json(versionsFile);
 const newest = !all && existsSync(newestFile) ? json(newestFile).programs : [];
-const measuring = hash(...[ 'measure.mjs', 'peak.c' ].map(file => readFileSync(join(import.meta.dirname, file))));
+const measuring = hash(...[ 'measure.mjs', 'sample.mjs', 'peak.c' ].map(file => readFileSync(join(import.meta.dirname, file))));
 
 const names = process.env.ENGINES ? process.env.ENGINES.split(' ') : Object.keys(engines);
 const plan = {}, jobs = [];

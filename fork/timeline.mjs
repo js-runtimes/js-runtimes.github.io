@@ -28,9 +28,9 @@ const figuresOf = folder => {
     }
     figures[`test262 ${id}`] = { version, counts };
   });
-  for (const { program, engines } of programs?.programs ?? []) for (const [ id, { status, version, module, runtime, compile, load, work, v8 } ] of Object.entries(engines)) {
+  for (const { program, engines } of programs?.programs ?? []) for (const [ id, { status, version, module, runtime, compile, load, work, warm, initialization, v8 } ] of Object.entries(engines)) {
     // what the speed and the size are made of, see site/js/results.js
-    figures[`program ${program} ${id}`] = status === 'right' ? { status, version, module, runtime, load, work, v8: v8 && { load: v8.load, work: v8.work }, ...(compile && { compile: true }) } : { status, version };
+    figures[`program ${program} ${id}`] = status === 'right' ? { status, version, module, runtime, load, work, warm, initialization, v8: v8 && { load: v8.load, work: v8.work, warm: v8.warm }, ...(compile && { compile: true }) } : { status, version };
   }
   for (const [ id, { version, results } ] of Object.entries(packages?.engines ?? {})) {
     const typescript = Object.entries(results).filter(([ name ]) => name.startsWith('typescript-')).map(([ , result ]) => result);

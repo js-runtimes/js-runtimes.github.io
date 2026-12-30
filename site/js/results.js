@@ -1,6 +1,6 @@
 // Our measurements with real programs, by engine.
 import { describe } from './engines.js';
-import { countsRuntime, sizedPrograms, speedPrograms } from './benchmarks.js';
+import { countsRuntime, sizedPrograms, speedPrograms, timing } from './benchmarks.js';
 
 /** What an engine needed for a program, if the result was right. One with flags on is the same program as without them. */
 export const resultOf = (programs, program, id) => {
@@ -10,9 +10,15 @@ export const resultOf = (programs, program, id) => {
 /** Whether a language of its own ran a port of the programs, in place of the JavaScript that the others get. */
 export const isPorted = id => !!describe(id).groups.accepts?.includes('new');
 
-export const running = ({ load, work }) => load + work;
-/** The speed of a right result as a share of V8's on the same machine. */
-export const speedAt = result => running(result.v8) / running(result);
+/** Legacy results contain only the first call. Startup and compilation are separate. */
+export const running = ({ load, work, warm }) => timing() === 'warm' ? warm : timing() === 'cold' ? work : load + work;
+export const unverified = (result, id) => id === 'nightmonkey' && result.initialization !== 'snapshot';
+/** A missing or sub-clock timing on either side cannot give a speed. */
+export const speedAt = (result, id) => {
+  if (!result?.v8 || result.status !== 'right' || unverified(result, id)) return;
+  const time = running(result), reference = running(result.v8);
+  if (time > 0 && reference > 0 && Number.isFinite(time) && Number.isFinite(reference)) return reference / time;
+};
 /** The programs whose size counts for an engine: how many there `are`, and the right results of those that it `ran`. */
 export const sizedBy = programs => e => {
   const { ids } = sizedPrograms(isPorted(e.id)), are = programs?.programs.filter(({ program }) => ids.includes(program)) ?? [];
@@ -26,8 +32,14 @@ export const shippedBy = programs => e => {
 const median = values => { const sorted = values.toSorted((a, b) => a - b), at = sorted.length / 2; return (sorted[Math.ceil(at) - 1] + sorted[Math.floor(at)]) / 2; };
 /** An engine at some `programs`: those that it `ran` right, and the `middle` one of its speeds as shares of V8's, which is their median, if these are at least half of them. */
 export const middleOf = (programs, id) => {
-  const ran = programs.map(({ program }) => resultOf({ programs }, program, id)).filter(Boolean);
-  return { ran, middle: ran.length && ran.length >= programs.length / 2 ? median(ran.map(speedAt)) : undefined };
+  const ran = [], shares = [];
+  for (const { engines } of programs) {
+    const result = engines[id.replace(/_exp$/, '')], speed = speedAt(result, id);
+    if (speed === undefined) continue;
+    ran.push(result);
+    shares.push(speed);
+  }
+  return { ran, shares, middle: ran.length && ran.length >= programs.length / 2 ? median(shares) : undefined };
 };
 /** What some programs took together, in milliseconds. */
 export const timeOf = ran => ran.reduce((sum, x) => sum + running(x), 0);
@@ -43,6 +55,6 @@ export const speedOf = programs => {
     time: id => timeOf(middleOf(partsOf(id), id).ran),
     ran: id => (partsOf(id).some(({ engines }) => engines[id]) ? middleOf(partsOf(id), id).ran.length : undefined),
     /** The speed at each of them that it runs. */
-    shares: id => middleOf(partsOf(id), id).ran.map(speedAt),
+    shares: id => middleOf(partsOf(id), id).shares,
   };
 };

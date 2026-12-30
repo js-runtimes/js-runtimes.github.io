@@ -48,7 +48,7 @@ const toWasm = {
   js2: wasm(js2('gc')),
   js2_linear: wasm(js2('linear')),
   scriptc_wasm: wasm((source, program) => withOwnRandom(source, 'node', adapter('scriptc_wasm'), source, program)),
-  nightmonkey: wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'packages', program ], '--invoke', 'run()'),
+  nightmonkey: { initialization: 'snapshot', ...wasm((source, program) => [ 'node', adapter('nightmonkey'), source, 'benchmark', program ], '--invoke', 'run()') },
   assemblyscript: wasm((source, program) => [ 'node', adapter('assemblyscript'), source, program ]),
   // its programs import from its own runner, not from WASI
   zena: { ...wasm((source, program) => [ 'node', adapter('zena'), source, program ]),
