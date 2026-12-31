@@ -134,7 +134,7 @@ const state = {
   /** The version that was tested last, how and when: with test262, or else with a program of ours. */
   tested: ({ id, version, run, index }) => {
     const tested = index === undefined ? testedWithProgram(id)
-      : { how: 'tested with test262', version, at: summary.runs[run] ? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt };
+      : { how: 'tested with test262', version, at: summary.runs[run] ? summary.runs[run].engines?.[id]?.at ?? summary.times?.engines[id]?.measured.at ?? summary.runs[run].generatedAt : summary.generatedAt };
     if (!tested) return undefined;
     // the programs can be further than test262, which takes hours: then the page names both
     const programs = testedWithProgram(id), isNewer = /^[0-9a-f]{40}$/.test(programs?.version) && programs.at > tested.at && !programs.version.startsWith(tested.version.slice(0, 9));
