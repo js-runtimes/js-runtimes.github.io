@@ -35,6 +35,6 @@ for (const [ name, parts ] of Object.entries(foldersOf)) {
     console.log(`${name} has only ${results.length} of ${tests.length} tests, its older results stay: re-run the failed jobs of the run`);
     continue;
   }
-  engines[name] = { version: json(join(folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt, runUrl, areas: areasOf(results) };
+  engines[name] = { version: json(join(folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt, runUrl, node: about.node, every: about.every, areas: areasOf(results) };
 }
 writeFileSync(file, JSON.stringify({ ...about, areas: areasOf(tests.map(test => [ test, [ 'works' ] ])), generatedAt: measuredAt, engines }));
