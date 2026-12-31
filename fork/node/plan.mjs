@@ -18,9 +18,9 @@ const plan = Object.fromEntries((wanted.length ? wanted : Object.keys(engines).f
   .map(name => [ name, keyOf(name, versions, `${node} ${every}`, hash(...measuring)) ]).filter(([ name, key ]) => wanted.length || key !== newest[name]?.key));
 writeFileSync(join(folder, 'plan.json'), JSON.stringify(plan));
 
-/** Machines for an engine that takes longer than the 6 hours that a job may have. */
-const machinesFor = name => (name.startsWith('js2') ? 12 : 1);
+/** Machines for the engines that take longer than the 6 hours that a job may have, so that each works for about 4. GitHub allows 256 jobs in all. */
+const MACHINES = { js2: 40, js2_linear: 40, js2_native: 50, tsn: 12, visaljs: 7, porffor: 6, chamois: 4, maligator: 3, perry: 2 };
 console.log(JSON.stringify(Object.keys(plan).flatMap(engine => {
-  const parts = machinesFor(engine);
+  const parts = MACHINES[engine] ?? 1;
   return Array.from({ length: parts }, (_, part) => ({ engine, part, parts, name: parts === 1 ? engine : `${engine}.${part}` }));
 })));

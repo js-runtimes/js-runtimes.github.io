@@ -153,9 +153,9 @@ Their names and texts are in `site/js/features.js`. The engines that say they ta
 ## Node's own tests
 
 `fork/node` runs tests of Node.js itself, `test/parallel` and `test/es-module` of version 24.24.0. `bundle.mjs` packs each into
-one file, as most compilers take only one, and takes every fifth. The rule for which of them count is the same for all: Node
-itself has to pass the file twice, started without options, because a test that asks for an option is about the program
-`node` or its internals. That leaves about 700 of 5,024 tests, among them those of `cluster`, `worker_threads`, the debugger
+one file, as most compilers take only one. The rule for which of them count is the same for all: Node itself has to pass the
+file twice, started without options, because a test that only works with an option is about the program `node` or its
+internals. That leaves about 3,600 of 5,024 tests, among them those of `cluster`, `worker_threads`, the debugger
 and the REPL.
 
 - A test works if the program ends by itself with exit code 0 within 60 seconds. One that the runtime skips does not work.
@@ -168,7 +168,7 @@ and the REPL.
 - JS² compiles Node's own JavaScript library, which its package brings along, with its own replacement for the parts in C++.
 
 The workflow `Node's own tests` runs each night the engines that changed. Its log has a line for every test with the reason why it does not work.
-JS² needs about 18 hours for them and runs on as many machines as are free. A job that hits its limit of 6 hours keeps what it has: "Re-run failed
+JS² needs about 150 hours of machine time for each of its three targets, which 20 machines at once share (`plan.mjs` has the number of jobs). A job that hits its limit of 6 hours keeps what it has: "Re-run failed
 jobs" goes on from there.
 
     cd .test262-fyi && TESTS=parallel/test-path-join.js node ../fork/node/check.mjs <folder of bundle.mjs> results.json bun

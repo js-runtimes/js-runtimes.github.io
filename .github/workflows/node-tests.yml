@@ -1,6 +1,6 @@
 name: Node's own tests
 
-# Runs a sample of the tests of Node.js (fork/node) with every engine that builds or runs programs, and publishes the page
+# Runs the tests of Node.js (fork/node) with every engine that builds or runs programs, and publishes the page
 # again with the results. An engine runs them again only if it or the scripts changed. See fork/README.md.
 on:
   schedule:
@@ -46,6 +46,7 @@ jobs:
           node-version: 24.24.0 # whose tests these are, see bundle.mjs
       - run: |
           (cd fork/npm && npm ci --no-fund --no-audit)
+          . fork/group.sh # some of the tests use all the memory that they get
           node fork/node/bundle.mjs prepared
           tar -czf prepared/test.tar.gz -C prepared test # an artifact keeps no links
           rm -rf prepared/node prepared/test prepared/tmp
