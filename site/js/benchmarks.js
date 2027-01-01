@@ -36,6 +36,7 @@ const timings = {
 };
 export const timing = () => choice.timing;
 export const timingName = () => timings[timing()][0];
+export const timingTitle = () => timings[timing()][1];
 const choice = {
   timing: known('timing', Object.keys(timings), 'load'),
   benchmark: known('benchmark', [...Object.keys(groups), ...Object.keys(programNames).filter(x => x !== ONE_LINE)], REAL.all),
@@ -62,10 +63,10 @@ export const speedPrograms = ported => {
 };
 /** The same for the size. */
 export const sizedPrograms = ported => (choice.sized ? { ids: [choice.sized], name: choice.sized === ONE_LINE ? 'one-line program' : programNames[choice.sized], one: true } : speedPrograms(ported));
-/** Answers what `f` does while the speed stands for a `benchmark` or a program, and the size for the same or for `sized`, whatever is chosen. */
-export const withPrograms = (benchmark, f, sized = '') => {
-  const before = chosen();
-  choose({ benchmark, sized });
+/** Answers what `f` does while the speed stands for a `benchmark` or a program with a `timing`, and the size for the same or for `sized`, whatever is chosen. */
+export const withPrograms = (benchmark, f, sized = '', timing = choice.timing) => {
+  const before = { ...choice };
+  choose({ benchmark, sized, timing });
   try { return f(); } finally { choose(before); }
 };
 /** Whether ported programs stand beside the same ones in JavaScript. */

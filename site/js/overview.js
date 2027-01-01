@@ -6,14 +6,14 @@ import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 
 /** The columns that are there even if the window is too narrow for more, the width of the names, at least and at best, and the edge of the window. */
-const FIRST = ['typescript', 'conformance', 'node', 'packages', 'speed_real', 'speed_micro', 'size', 'stars'];
+const FIRST = ['typescript', 'conformance', 'node', 'packages', 'compile', 'start', 'load', 'cold_real', 'warm_real', 'size'];
 
 const NAMES = [410, 430], EDGE = 24;
 
 export const overview = (state, columns) => {
   const asked = new URLSearchParams(location.search);
   /** Older links name a column that is part of another one now. */
-  const known = names => (names ?? '').split(',').flatMap(id => ({ edition: ['conformance'], speed: ['speed_real', 'speed_micro'] })[id] ?? [id]).filter(id => Object.hasOwn(columns, id));
+  const known = names => (names ?? '').split(',').flatMap(id => ({ edition: ['conformance'], speed: ['cold_real', 'cold_micro'], speed_real: ['cold_real'], speed_micro: ['cold_micro'] })[id] ?? [id]).filter(id => Object.hasOwn(columns, id));
   let [sortBy = 'conformance'] = known(asked.get('sort'));
   const all = Object.keys(columns), first = FIRST.filter(id => columns[id]);
   /** Until the visitor chooses columns, there are as many as fit into the window. */
@@ -64,7 +64,7 @@ export const overview = (state, columns) => {
     return el('th', { scope: 'row', class: place === '↳' && 'member' }, el('div', { class: 'pick' }, ...tickOf(e, place), logo(e), el('span', {},
       el('button', { type: 'button', class: 'name', title: 'All about it', text: e.name, onclick: () => state.open(e) }),
       el('small', { title: e.about, text: place === 'ref' ? 'Gold standard' : e.about }),
-      ...(tested ? [el('small', { class: 'tested', title: `Version ${tested.version}, ${tested.how} on ${date(tested.at)}`, text: `${tested.version} · ${date(tested.at)}` })] : []),
+      ...(tested ? [el('small', { class: 'tested', title: `Version ${tested.version}, ${tested.how} on ${date(tested.at)}`, text: `${tested.version} · ${date(tested.at)}` }), ...(tested.older ? [el('small', { class: 'tested', text: tested.older })] : [])] : []),
       el('span', { class: 'tags' }, ...tagsOf(e), el('button', { type: 'button', class: 'tag', 'aria-pressed': String(isPicked), title: 'Marks it here and in the chart, and compares up to three side by side', text: isPicked ? '✓ Compare' : '+ Compare', onclick: () => state.pick(e.id) }),
         el('a', { class: 'tag', href: state.report(e), title: 'Something wrong here? Tell us on GitHub', 'aria-label': `Report a wrong measurement of ${e.name}`, text: '⚑ Report' })), ...(limits ? [el('small', { class: 'limit', title: limits, text: limits })] : []))));
   };

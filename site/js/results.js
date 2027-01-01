@@ -41,6 +41,12 @@ export const middleOf = (programs, id) => {
   }
   return { ran, shares, middle: ran.length && ran.length >= programs.length / 2 ? median(shares) : undefined };
 };
+/** The median of a time in milliseconds, `compile`, `start` or `load`, over the chosen programs that an engine ran right, if these are at least half: how many `ran`, of how many there `are`. */
+export const stepOf = (programs, step) => id => {
+  const { ids } = speedPrograms(isPorted(id)), some = programs.programs.filter(({ program }) => ids.includes(program));
+  const known = some.map(({ program }) => resultOf(programs, program, id)?.[step]).filter(x => x !== undefined);
+  return { are: some.length, ran: known.length, middle: known.length && known.length >= some.length / 2 ? median(known) : undefined, least: Math.min(...known), most: Math.max(...known) };
+};
 /** What some programs took together, in milliseconds. */
 export const timeOf = ran => ran.reduce((sum, x) => sum + running(x), 0);
 /**

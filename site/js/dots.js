@@ -24,16 +24,17 @@ const rangeAround = (values, limit = Infinity) => {
 const axisOf = ({ scale, more, ...column }, values, isLinear, middle) => {
   const isLog = scale.log && !isLinear, f = isLog ? Math.log10 : Number;
   let { low, high, ticks } = scale.whole ? { low: 0, high: 1, ticks: scale.ticks } : rangeAround(values, scale.limit);
+  const least = Math.min(...values), most = Math.max(...values);
   if (isLog) {
-    const least = Math.min(...values), most = Math.max(...values), room = Math.max(f(most / least) * 0.06, 0.02), within = scale.ticks.filter(x => x >= least && x <= most);
+    const room = Math.max(f(most / least) * 0.06, 0.02), within = scale.ticks.filter(x => x >= least && x <= most);
     if (within.length > 1) ({ ticks } = scale); // else the values are so close that the ticks of a linear axis fit
     low = f(least) - room;
-    high = f(most) + room;
-  }
+    high = f(most);
+  } else if (scale.log && most > low) high = most; // what has no natural end ends at the outermost runtime
   if (middle !== undefined) {
-    const most = Math.max(...values.map(x => Math.abs(f(x) - f(middle)))) * 1.08 || .1;
+    const far = Math.max(...values.map(x => Math.abs(f(x) - f(middle)))) * 1.08 || .1;
     if (!isLog) ({ ticks } = rangeAround(values, scale.limit ?? (scale.whole ? 1 : undefined)));
-    [low, high] = [f(middle) - most, f(middle) + most];
+    [low, high] = [f(middle) - far, f(middle) + far];
   }
   const place = x => { const at = (f(x) - low) / (high - low); return more ? at : 1 - at; };
   return { name: nameWithRuns(column), short: column.name, place, ticks: ticks.map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };

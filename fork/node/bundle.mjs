@@ -1,7 +1,7 @@
 // Puts Node's own tests into one file each, which every engine gets, and finds out which of them count:
 //   node fork/node/bundle.mjs <output folder>
-// Those count that Node itself passes as such a file, started without options. A test that needs an option asks for a part
-// of the program `node` or for its internals. Node must have the version of NODE_VERSION, whose tests these are.
+// Those count that Node itself passes as such a file, started without options. A test that only works with an option asks for a
+// part of the program `node` or for its internals. Node must have the version of NODE_VERSION, whose tests these are.
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { builtinModules, createRequire } from 'node:module';
@@ -10,8 +10,10 @@ import { runTests, SUITES } from './run-tests.mjs';
 
 /** The release whose library js2 brings along, and which Bun and Deno name as the one that they are compatible with. */
 const NODE_VERSION = 'v24.24.0', COMMIT = '5ce7963b998f5e944b6f18def1dbe23e7e2e164d';
-/** Every so many tests one is taken, the same for all engines: a compiler can need ten seconds for each. */
-const EVERY = 5;
+/** Every so many tests one is taken, the same for all engines. */
+const EVERY = 1;
+/** Bundles made at the same time, as those of all tests at once need too much memory. */
+const AT_ONCE = 50;
 if (process.version !== NODE_VERSION) throw new Error(`needs Node ${NODE_VERSION}, not ${process.version}`);
 
 const { build } = createRequire(import.meta.resolve('../npm/package.json'))('esbuild');
@@ -48,10 +50,9 @@ const internals = { name: 'internals', setup({ onLoad, onResolve }) {
 } };
 
 const all = SUITES.flatMap(suite => readdirSync(join(theirs, suite)).filter(file => /^test-.*\.[cm]?js$/.test(file)).map(file => `${suite}/${file}`));
-const plain = all.filter(file => !/\/\/ Flags:\s+--/.test(readFileSync(join(theirs, file), 'utf8')));
-const bundled = [];
-await Promise.all(plain.filter((_, i) => i % EVERY === 0).map(async file => {
-  try {
+const taken = all.filter((_, i) => i % EVERY === 0), waiting = [ ...taken ], bundled = [];
+await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+  for (let file; (file = waiting.shift());) try {
     await build({ entryPoints: [ join(theirs, file) ], outfile: join(ours, file), bundle: true, platform: 'node', format: file.endsWith('.mjs') ? 'esm' : 'cjs',
       external: [ ...builtinModules, 'node:*', '*.node' ], plugins: [ internals ], logLevel: 'silent' });
     bundled.push(file);
@@ -66,6 +67,7 @@ for (let time = 0; time < 2; time++) {
   const results = await runTests(ours, counted, { run: test => [ process.execPath, test ] });
   counted = counted.filter(file => results[file][0] === 'works');
 }
-console.log(`${all.length} tests, ${plain.length} without options, ${bundled.length} of these taken, ${counted.length} pass in Node`);
-if (counted.length < 0.8 * bundled.length) throw new Error('Node passes too few of its own tests here');
+console.log(`${all.length} tests, ${taken.length} taken, ${bundled.length} work as one file, ${counted.length} pass in Node`);
+// about a quarter needs an option
+if (counted.length < 0.65 * bundled.length) throw new Error('Node passes too few of its own tests here');
 writeFileSync(join(out, 'tests.json'), JSON.stringify({ node: NODE_VERSION, every: EVERY, all: all.length, tests: counted }));

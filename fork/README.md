@@ -92,6 +92,9 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   JS² compiles supported agent texts ahead of time and schedules them cooperatively on one thread.
   These tests exercise that scheduling model. They do not measure parallel execution. The runner still
   selects tests, runs strict variants and decides each verdict.
+  Two things of this only js2 gets, and the page says so under "How we measure". The 112 tests of Atomics with agents are
+  one. The other are 15 tests with the helper `sm/non262-strict-shell.js`: the runner puts `"use strict"` in front of all
+  files, so the helper's own evals are strict too. js2 gets the helper as a script of its own. V8 fails 13 of the 15.
 - With linear memory and as machine code js2 also runs all tests (`js2-all.yml`), in three groups that are started by hand:
   `new` (ES2016 and later), `old` (ES5 and ES2015) and `rest` (Intl, staging and proposals). Its compiler stays for the next
   test (`fork/js2-warm.mjs`), both outputs come from the same module, and machine code is made without the optimizer of LLVM.
@@ -155,9 +158,9 @@ Their names and texts are in `site/js/features.js`. The engines that say they ta
 ## Node's own tests
 
 `fork/node` runs tests of Node.js itself, `test/parallel` and `test/es-module` of version 24.24.0. `bundle.mjs` packs each into
-one file, as most compilers take only one, and takes every fifth. The rule for which of them count is the same for all: Node
-itself has to pass the file twice, started without options, because a test that asks for an option is about the program
-`node` or its internals. That leaves about 700 of 5,024 tests, among them those of `cluster`, `worker_threads`, the debugger
+one file, as most compilers take only one. The rule for which of them count is the same for all: Node itself has to pass the
+file twice, started without options, because a test that only works with an option is about the program `node` or its
+internals. That leaves about 3,600 of 5,024 tests, among them those of `cluster`, `worker_threads`, the debugger
 and the REPL.
 
 - A test works if the program ends by itself with exit code 0 within 60 seconds. One that the runtime skips does not work.
@@ -170,7 +173,8 @@ and the REPL.
 - JS² compiles Node's own JavaScript library, which its package brings along, with its own replacement for the parts in C++.
 
 The workflow `Node's own tests` runs each night the engines that changed. Its log has a line for every test with the reason why it does not work.
-JS² needs about 18 hours for them and runs on six machines at once. A job that hits its limit of 6 hours keeps what it has: "Re-run failed
+JS² as native programs reaches the limit of 10 minutes for compiling in most tests. It takes every fifth until it compiles faster (`sampled.mjs`),
+and the page calls that a sample. JS² needs about 150 hours of machine time for each of its targets, which 20 machines at once share (`plan.mjs` has the number of jobs). A job that hits its limit of 6 hours keeps what it has: "Re-run failed
 jobs" goes on from there.
 
     cd .test262-fyi && TESTS=parallel/test-path-join.js node ../fork/node/check.mjs <folder of bundle.mjs> results.json bun
@@ -220,8 +224,8 @@ still going, but looks again when a run that somebody started ends during the ni
   with a commit or branch of loopdive/js2.
 - Change `fork/run.json` on this branch and push. Node's own tests have a commit of their own in `fork/node/js2.json`, as js2's port of Node's modules still changes fast.
 
-`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. At most five jobs run
-at a time, of the 20 that the organization has for all workflows: JS² must not hold up the other runtimes.
+`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. A run may take all 20 machines
+that the organization has for all workflows. Jobs get them in the order they were asked for.
 
 Each kind of measurement has one line, in the order the runs were asked for. No runtime goes ahead of another, also not by
 a run for named engines.

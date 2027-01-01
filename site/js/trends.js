@@ -1,6 +1,6 @@
 // How the figures of one runtime changed over time, in its window: a small graph for each measure, and all values as a table.
 import { el, svg, when } from './ui.js';
-import { anyValue, nameWithRuns, tableColumns } from './columns.js';
+import { anyValue, columnsByKind, nameWithRuns } from './columns.js';
 
 const MEASURES = ['conformance', 'speed_real', 'speed_micro', 'size'];
 const WIDTH = 260, HEIGHT = 76, LEFT = 6, RIGHT = 254, TOP = 8, BOTTOM = 68;
@@ -42,7 +42,7 @@ const graph = (points, start, end) => {
 
 /** The nodes for the window of a runtime, none while there is nothing to compare. */
 export const drawTrends = (e, moments) => {
-  const then = moments.map(moment => ({ ...moment, columns: tableColumns(moment.columns) }));
+  const then = moments.map(moment => ({ ...moment, columns: columnsByKind(moment.columns) }));
   const lines = MEASURES.filter(id => then.at(-1)?.columns[id]).map(id => ({ id, column: then.at(-1).columns[id], points: pointsOf(id, e, then) })).filter(({ points }) => points.filter(({ x }) => x !== undefined).length > 1);
   if (!lines.length) return [];
   const [start, end] = [then[0].at, then.at(-1).at];

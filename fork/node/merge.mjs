@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { installedAs } from '../bench/engines.mjs';
+import { everyOf, testsFor } from './sampled.mjs';
 
 const [ prepared, checked, file, runUrl, ...wanted ] = process.argv.slice(2);
 const json = path => JSON.parse(readFileSync(path, 'utf8'));
@@ -31,10 +32,11 @@ for (const [ name, parts ] of Object.entries(foldersOf)) {
   const done = parts.map(part => join(checked, part)).filter(folder => existsSync(join(folder, 'results.json')));
   if (!done.length) continue; // the engine can't be installed now, its older results stay
   const [ folder ] = done, results = done.flatMap(part => Object.entries(json(join(part, 'results.json'))));
-  if (results.length < tests.length) {
-    console.log(`${name} has only ${results.length} of ${tests.length} tests, its older results stay: re-run the failed jobs of the run`);
+  const wantedTests = testsFor(name, tests.length);
+  if (results.length < wantedTests) {
+    console.log(`${name} has only ${results.length} of ${wantedTests} tests, its older results stay: re-run the failed jobs of the run`);
     continue;
   }
-  engines[name] = { version: json(join(folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt, runUrl, areas: areasOf(results) };
+  engines[name] = { version: json(join(folder, 'versions.json'))[installedAs(name)], key: plan[name], measuredAt, runUrl, node: about.node, every: everyOf(name, about.every), areas: areasOf(results) };
 }
 writeFileSync(file, JSON.stringify({ ...about, areas: areasOf(tests.map(test => [ test, [ 'works' ] ])), generatedAt: measuredAt, engines }));

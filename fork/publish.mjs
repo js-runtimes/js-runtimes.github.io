@@ -165,7 +165,7 @@ if (engines.length) {
   if (complete.length) {
     const ran = complete.map(engine => all[`${engine}.json`]);
     const files = keep(file => ran.every(({ passes }) => file in passes));
-    generate(Object.fromEntries(complete.map((engine, i) => [ `${engine}.json`, ran[i] ])), 'full', { every: 1, files, engines: Object.fromEntries(complete.map(engine => [ engine, abouts[engine] ])) }, fullTimes);
+    generate(Object.fromEntries(complete.map((engine, i) => [ `${engine}.json`, ran[i] ])), 'full', { every: 1, files, engines: Object.fromEntries(complete.map(engine => [ engine, { ...abouts[engine], at: Math.max(...fullTimes[engine].measured.map(x => x.at)) } ])) }, fullTimes);
   }
   sample(everyNth);
 
