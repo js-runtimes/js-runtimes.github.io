@@ -17,7 +17,8 @@ line in `controller/index.js`.
 None of this belongs in a proposal:
 
 - **Limits:** each step of a test may take 120 seconds and 3 GB, not 10 seconds and 1 GB (`fork/times.mjs`,
-  `fork/memory.mjs`, one line in `util.js`).
+  `fork/memory.mjs`, one line in `util.js`). Several tests run at once, so one that runs into the 120 seconds gets them again, alone on
+  the machine (`fork/run-part.mjs`). If more than ten tests of a run do that, none gets them again, as then the engine is slow.
 - **All tests count, for every runtime.** test262 asks for nine of them only in some hosts: seven where the main thread may wait for another one
   (`CanBlockIsTrue`), and two where it may not, as that of a browser's page (`CanBlockIsFalse`), so that `Atomics.wait` has to throw. Our runs set up
   js2, V8, Node.js and JavaScriptCore for both (`mayNotBlock`). We know of no such switch in the other shells. They fail the two, or the
