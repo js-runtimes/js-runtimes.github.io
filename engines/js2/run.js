@@ -1,11 +1,13 @@
 // Only on this branch: with the times of the test, see fork/README.md.
 import { withHost } from '../../fork/js2-host.mjs';
 import { keepOutput } from '../../fork/outputs.mjs';
-import { THEIR_LIMIT, recordTimes, timed } from '../../fork/times.mjs';
+import { recordTimes, timed } from '../../fork/times.mjs';
 import { $$ } from '../../util.js';
 
-/** These take long also with a warm compiler, and what may be over the limit needs a fresh start to tell. */
+/** These take long also with a warm compiler. */
 const SLOW = /Temporal|intl402/;
+/** What takes longer, in ms, may be among the slowest tests, whose times on the page come from a fresh start. */
+const LONG = 5000;
 const TIMES = /^js2: compiled in ([\d.]+) ms, ran in ([\d.]+) ms\n/m;
 
 export default withHost((file, module) => {
@@ -19,8 +21,7 @@ export default withHost((file, module) => {
 
   if (process.env.FYI_KEEP_WARM && !SLOW.test(file)) {
     const { result, ms, run } = measure('--keep-warm', '60');
-    // a test that takes longer could be over the limit of test262.fyi with a fresh start, so that has to be tried
-    if (ms <= THEIR_LIMIT / 2) {
+    if (ms <= LONG) {
       recordTimes(file, null, run ?? 0);
       return keepOutput(file, result);
     }

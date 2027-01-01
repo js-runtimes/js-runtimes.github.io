@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync, writeFileSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { agentProgramsSource, moduleSourceHarness, supplyModuleSource, computedFixtureSpecifiers, dynamicFixtureSpecifiers } from '../.test262-fyi/js2-host.mjs';
+import { mayNotBlock } from './test-editions.mjs';
 
 const read = path => readFileSync(path, 'utf8');
 const runtime = read('runtime.js');
@@ -11,6 +12,8 @@ const harness = name => read(join('test262/harness', name + '.js'));
 const prefix = runtime + harness('assert') + harness('sta');
 const strictShell = harness('sm/non262-strict-shell');
 const directive = '"use strict";\n';
+/** JS² reads this name as: the main thread of this program may not wait. */
+const cannotBlock = '__js2wasm_agent_cannot_block();\n';
 
 // A compiled import() can only find modules the host has made available. Register loaders without
 // evaluating the modules. In particular importValue and computed specifiers need no literal import().
@@ -37,6 +40,7 @@ export function prepare(source, directory, module) {
     includes = runtime + agents + agentProgramsSource(body) + includes;
     host = '';
   }
+  if (mayNotBlock(body)) includes = cannotBlock + includes;
   if (strict && includes.includes(strictShell)) {
     // Includes are separate Scripts. A strict test must not make their own direct eval strict.
     includes = includes.replace(strictShell, () => `((text) => (0, eval)(text))(${JSON.stringify(strictShell)});\n`);

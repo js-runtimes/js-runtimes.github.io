@@ -17,16 +17,17 @@ line in `controller/index.js`.
 None of this belongs in a proposal:
 
 - **Limits:** each step of a test may take 120 seconds and 3 GB, not 10 seconds and 1 GB (`fork/times.mjs`,
-  `fork/memory.mjs`, one line in `util.js`). The page also says what would pass within the limits of test262.fyi.
-- **Tests that depend on the host** count for no runtime. test262 asks for nine tests only in hosts that can block their
-  main thread, or only in those that can't (`CanBlockIsTrue`, `CanBlockIsFalse`). test262.fyi runs all of them in every
-  engine, so none can pass them all. `fork/build-data.mjs` takes them out of the official results and ours alike.
+  `fork/memory.mjs`, one line in `util.js`).
+- **All tests count, for every runtime.** test262 asks for nine of them only in some hosts: seven where the main thread may wait for another one
+  (`CanBlockIsTrue`), and two where it may not, as that of a browser's page (`CanBlockIsFalse`), so that `Atomics.wait` has to throw. Our runs set up
+  js2, V8, Node.js and JavaScriptCore for both (`mayNotBlock`). We know of no such switch in the other shells. They fail the two, or the
+  seven if their main thread never waits, as in XS.
 - **Times:** `engines/*/run.js` record how long compiling and running took. Porffor therefore compiles and runs in two
   steps, js2 reports both itself (`--times`; the rest is the start of its executable), and V8 compiles while it runs, so it has only one time.
 - **A full run of js2 keeps its compiler for the next test** (`--keep-warm`), which takes about a fifth less time. The
   times on the page don't come from that: the tests that the other engines run too (every 40th) go first, each with a
   fresh start, and only they count for the speed. A test that takes over 5 seconds with a warm compiler runs again with a
-  fresh start, because only that tells whether it stays within the 10 seconds. Tests of Temporal and Intl are that slow
+  fresh start, because the page lists the slowest tests with their times. Tests of Temporal and Intl are that slow
   mostly, so they always start fresh (`engines/js2/run.js`). With another `every` than 1 all tests do.
 - js2 is what `fork/run.json` says: the latest release on npm (`release`), or a commit, which counts until a release contains it (`fork/js2-version.sh`). The Test262 host and fixture helpers come from the same checkout as the compiler.
 

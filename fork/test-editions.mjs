@@ -22,10 +22,10 @@ const featuresIn = header => {
 const headerOf = text => /\/\*---([\s\S]*?)---\*\//.exec(text)?.[1] ?? '';
 
 /** The features of a test, each with the edition under which test262.fyi counts it. */
-export const featuresOf = text => featuresIn(headerOf(text)).map(name => [name, editionOf.get(name) ?? PROPOSAL]);
+const featuresOf = text => featuresIn(headerOf(text)).map(name => [name, editionOf.get(name) ?? PROPOSAL]);
 
-/** Whether test262 asks for a test only in some hosts: those whose main thread can wait for another one, or those where it can't. */
-export const dependsOnHost = text => /^flags:.*\bCanBlockIs(?:True|False)\b/m.test(headerOf(text));
+/** Whether a test, also with the harness before it, is for a host whose main thread may not wait for another one, as that of a browser's page. */
+export const mayNotBlock = text => /^flags:.*\bCanBlockIsFalse\b/m.test(text);
 
 /** The number of the edition, such as 5 or 16 for ES2025, or 99 for a proposal. */
 export default text => {

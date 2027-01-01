@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { mayNotBlock } from '../../fork/test-editions.mjs';
 import { timesRuns } from '../../fork/times.mjs';
 import { $, $$ } from '../../util.js';
 
@@ -15,10 +17,11 @@ const getExperimentalArgs = () => {
   return experimentalArgs;
 };
 
-// only on this branch: timesRuns, see fork/README.md
+// only on this branch: timesRuns and mayNotBlock, see fork/README.md
 export default timesRuns((file, module = false, experimental = false) => {
   const args = [ '--expose-gc', file ];
   if (module) args.unshift('--module');
+  if (mayNotBlock(readFileSync(file, 'utf8'))) args.unshift('--allow-natives-syntax', '-e', '%SetAllowAtomicsWait(false)');
   if (experimental) args.unshift(...(experimentalArgs ?? getExperimentalArgs()));
 
   return $$('./v8/d8', args);

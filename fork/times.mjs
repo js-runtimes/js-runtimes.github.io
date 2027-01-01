@@ -4,9 +4,7 @@ import { cpus } from 'node:os';
 
 const LOG = 'times.jsonl';
 const TESTS = 'test262/test/';
-/** The time that test262.fyi gives a test, in ms. */
-export const THEIR_LIMIT = 10_000;
-/** What our runs give each step of a test instead. */
+/** What our runs give each step of a test, in ms. test262.fyi gives it 10 seconds. */
 export const OUR_LIMIT = 120_000;
 
 export const startTimes = () => writeFileSync(LOG, '');
