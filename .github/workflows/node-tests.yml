@@ -109,7 +109,7 @@ jobs:
           versions: prepared/versions.json
       - env:
           GITHUB_TOKEN: ${{ github.token }} # for the downloads of Boa and Nova
-          TESTS: ${{ inputs.tests }}
+          TESTS: ${{ inputs.tests || matrix.tests }}
         run: |
           mkdir results
           # a job that runs again goes on where it stopped

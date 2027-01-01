@@ -168,7 +168,8 @@ and the REPL.
 - JS² compiles Node's own JavaScript library, which its package brings along, with its own replacement for the parts in C++.
 
 The workflow `Node's own tests` runs each night the engines that changed. Its log has a line for every test with the reason why it does not work.
-JS² needs about 150 hours of machine time for each of its three targets, which 20 machines at once share (`plan.mjs` has the number of jobs). A job that hits its limit of 6 hours keeps what it has: "Re-run failed
+JS² as native programs reaches the limit of 10 minutes for compiling in most tests. It takes every fifth until it compiles faster (`sampled.mjs`),
+and the page calls that a sample. JS² needs about 150 hours of machine time for each of its targets, which 20 machines at once share (`plan.mjs` has the number of jobs). A job that hits its limit of 6 hours keeps what it has: "Re-run failed
 jobs" goes on from there.
 
     cd .test262-fyi && TESTS=parallel/test-path-join.js node ../fork/node/check.mjs <folder of bundle.mjs> results.json bun
