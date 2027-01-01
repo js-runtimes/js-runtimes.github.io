@@ -36,6 +36,15 @@ test('agents exist before atomicsHelper reads them, also on the strict rerun', (
   }
 });
 
+test('only where test262 asks for it may the main thread not wait', () => {
+  const entry = '__js2wasm_agent_cannot_block();';
+  for (const goal of ['', strict]) {
+    const body = flag => `/*---\nflags: [${flag}]\n---*/\nAtomics.wait(a, 0, 0, 0);`;
+    assert.ok(prepare(goal + prefix + body('CanBlockIsFalse'), '.', false).text.startsWith(goal + entry));
+    assert.equal(prepare(goal + prefix + body('CanBlockIsTrue'), '.', false), undefined);
+  }
+});
+
 test('the strictness helper is a separate Script while the test stays strict', () => {
   const input = harness('sm/non262-strict-shell') + prefix + 'testLenientAndStrict("0");';
   assert.equal(prepare(input, '.', false), undefined);
