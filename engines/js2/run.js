@@ -1,4 +1,5 @@
 // Only on this branch: with the times of the test, see fork/README.md.
+import { withHost } from '../../fork/js2-host.mjs';
 import { keepOutput } from '../../fork/outputs.mjs';
 import { THEIR_LIMIT, recordTimes, timed } from '../../fork/times.mjs';
 import { $$ } from '../../util.js';
@@ -7,7 +8,7 @@ import { $$ } from '../../util.js';
 const SLOW = /Temporal|intl402/;
 const TIMES = /^js2: compiled in ([\d.]+) ms, ran in ([\d.]+) ms\n/m;
 
-export default (file, module = false) => {
+export default withHost((file, module) => {
   const args = [ '--times', ...(module ? [ '--module' ] : []), file ];
 
   const measure = (...more) => {
@@ -29,4 +30,4 @@ export default (file, module = false) => {
   if (run === undefined) recordTimes(file, ms, 0);
     else recordTimes(file, ms - run, run, Math.max(0, ms - compile - run)); // the rest is the start of the executable
   return keepOutput(file, result);
-};
+});

@@ -3,6 +3,7 @@ import { copyFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import compileFirst, { programPath } from './compile-first.mjs';
 import warmCompiler from './js2-warm.mjs';
+import { withHost } from './js2-host.mjs';
 import { keepOutput } from './outputs.mjs';
 import { OUR_LIMIT, recordTimes, timed } from './times.mjs';
 import { $$ } from '../util.js';
@@ -16,7 +17,7 @@ export const setup = target => () => {
   return { version: process.env.ENGINE_VERSION };
 };
 
-export default target => {
+const compiler = target => {
   const program = programPath(`js2-${target}`);
   const run = target === 'native' ? [ program, [] ] : [ 'wasmtime', [ 'run', '--allow-precompiled', program ] ];
   const fresh = (file, module) =>
@@ -36,3 +37,5 @@ export default target => {
     return keepOutput(file, result);
   };
 };
+
+export default target => withHost(compiler(target));
