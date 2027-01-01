@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 
-# JS² alone takes hours for all of test262: it waits only for itself and leaves most machines to the others
+# JS² alone takes hours for all of test262: it waits only for itself
 concurrency:
   group: js2-test262
   queue: max
@@ -45,7 +45,7 @@ jobs:
           every=${EVERY:-$(jq -r .every fork/run.json)}
           [[ $every =~ ^[1-9][0-9]*$ ]] || { echo "every must be a number from 1"; exit 1; }
           versions=$(bash fork/versions.sh "$JS2")
-          # A job may take 6 hours. All tests take js2 up to 60 hours: with many more parts than machines, no machine waits long for the last one.
+          # A job may take 6 hours. All tests take js2 up to 80 hours: with many more parts than machines, no machine waits long for the last one.
           {
             echo "$versions"
             echo "every=$every"
@@ -93,7 +93,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 20 # its share of the 60, see fork/README.md
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: js2 ${{ matrix.part }}

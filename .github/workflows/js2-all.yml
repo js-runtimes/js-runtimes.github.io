@@ -15,7 +15,7 @@ on:
 permissions:
   contents: read
 
-# waits only for itself, so that it takes the machines that other runs leave free
+# waits only for itself
 concurrency:
   group: js2-all
   queue: max
@@ -55,7 +55,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 20
+      max-parallel: 20 # on top of the shares, see fork/README.md
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: ${{ inputs.group }} ${{ matrix.part }}
