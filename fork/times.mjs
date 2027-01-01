@@ -17,6 +17,17 @@ export const startTimes = () => writeFileSync(LOG, '');
 export const recordTimes = (path, compile, run, start = null) =>
   appendFileSync(LOG, JSON.stringify([ path.slice(TESTS.length), compile, run, start ]) + '\n');
 
+const runsSoFar = () => readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
+
+/** Takes the tests out of the times that ran into our limit and that `counts` says, if there are not more than `most`. Answers them. */
+export const takeAtLimit = (counts, most) => {
+  const runs = runsSoFar();
+  const taken = new Set(runs.filter(([ file, compile, run ]) => Math.max(compile, run) >= OUR_LIMIT && counts(file)).map(([ file ]) => file));
+  if (taken.size > most) return new Set();
+  writeFileSync(LOG, runs.filter(([ file ]) => !taken.has(file)).map(run => JSON.stringify(run) + '\n').join(''));
+  return taken;
+};
+
 /** Calls `f` and answers its result and how many ms it took. */
 export const timed = f => {
   const start = performance.now();
@@ -41,10 +52,7 @@ const summarize = values => (known(values).length ? { median: median(known(value
 /** Adds to a results file: `times`, for each test [ compile, run, the longest run in all, start ], `timed`, the tests whose times count if not all do, the tests over 1 GB, and when and on what it ran. */
 export const addTimes = (resultsFile, large, timed) => {
   const runs = {};
-  for (const line of readFileSync(LOG, 'utf8').split('\n').filter(Boolean)) {
-    const [ file, ...steps ] = JSON.parse(line);
-    (runs[file] ??= []).push(steps);
-  }
+  for (const [ file, ...steps ] of runsSoFar()) (runs[file] ??= []).push(steps);
 
   const times = {};
   for (const [ file, all ] of Object.entries(runs)) { // most tests run twice, sloppy and strict
