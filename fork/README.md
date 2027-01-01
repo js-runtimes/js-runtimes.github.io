@@ -174,7 +174,7 @@ and the REPL.
 
 The workflow `Node's own tests` runs each night the engines that changed. Its log has a line for every test with the reason why it does not work.
 JS² as native programs reaches the limit of 10 minutes for compiling in most tests. It takes every fifth until it compiles faster (`sampled.mjs`),
-and the page calls that a sample. JS² needs about 150 hours of machine time for each of its targets, which 20 machines at once share (`plan.mjs` has the number of jobs). A job that hits its limit of 6 hours keeps what it has: "Re-run failed
+and the page calls that a sample. JS² needs about 150 hours of machine time for each of its targets, which 28 machines at once share (`plan.mjs` has the number of jobs). A job that hits its limit of 6 hours keeps what it has: "Re-run failed
 jobs" goes on from there.
 
     cd .test262-fyi && TESTS=parallel/test-path-join.js node ../fork/node/check.mjs <folder of bundle.mjs> results.json bun
@@ -224,8 +224,20 @@ still going, but looks again when a run that somebody started ends during the ni
   with a commit or branch of loopdive/js2.
 - Change `fork/run.json` on this branch and push. Node's own tests have a commit of their own in `fork/node/js2.json`, as js2's port of Node's modules still changes fast.
 
-`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them. A run may take all 20 machines
-that the organization has for all workflows. Jobs get them in the order they were asked for.
+`every` picks the tests: 50 runs every 50th test (1,083 of 54,111), 1 runs all of them.
+
+The organization has 60 machines for all workflows. Each kind of measurement takes at most its share (`max-parallel`), so that none
+waits for the jobs of another. The shares follow the hours that a run takes, and 2 machines stay free for publishing and preparing:
+
+| Workflow | Machines | Hours of all its jobs |
+| --- | --- | --- |
+| Node's own tests | 28 | about 350 when JS² changed |
+| test262 results | 20 | 80 |
+| other engines | 5 | 11 |
+| real programs | 3 | 5 |
+| npm packages | 2 | 4 |
+
+"js2 on all tests" is started by hand and has no share: its 20 machines come on top, so start it when the others are done.
 
 Each kind of measurement has one line, in the order the runs were asked for. No runtime goes ahead of another, also not by
 a run for named engines.
