@@ -16,7 +16,7 @@ const harness = preludes ?? Object.fromEntries(readdirSync('test262/harness', { 
   .filter(x => x.endsWith('.js')).map(x => [ x, readFileSync(`test262/harness/${x}`, 'utf8') ]));
 const runtime = readFileSync(join(root, 'engines', engine, 'runtime.js'), 'utf8');
 
-const failed = (await read('test262', harness, runtime)).filter(x => !passes[x.file] && !x.negative)
+const failed = (await read('test262', harness, runtime)).filter(x => passes[x.file] === false && !x.negative)
   .sort((a, b) => a.file.localeCompare(b.file));
 for (let i = 0; i < Math.min(count, failed.length); i++) {
   const { file, contents, flags } = failed[Math.floor(i * failed.length / count)];

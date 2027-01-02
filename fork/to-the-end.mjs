@@ -1,7 +1,8 @@
-// 52 tests reject a promise that they never handle, which test262 says nothing about. Whether that fails the test would
+// 74 tests reject a promise that they never handle, which test262 says nothing about. Whether that fails the test would
 // hang on what each runtime does then: V8's shell, Node.js and Bun exit with an error, QuickJS and JavaScriptCore don't.
 // So for every runtime such a test only has to run to its end. rejecting-tests.txt lists the ones that V8 passes with
 // `--ignore-unhandled-promises` and not without it; they are the same for Node.js with `--unhandled-rejections=none`.
+// 22 of them use `import source`, which V8 knows only with `--js-source-phase-imports`.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

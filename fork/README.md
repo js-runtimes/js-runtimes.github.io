@@ -23,7 +23,7 @@ None of this belongs in a proposal:
   (`CanBlockIsTrue`), and two where it may not, as that of a browser's page (`CanBlockIsFalse`), so that `Atomics.wait` has to throw. Our runs set up
   js2, V8, Node.js and JavaScriptCore for both (`mayNotBlock`). We know of no such switch in the other shells. They fail the two, or the
   seven if their main thread never waits, as in XS.
-- **A rejected promise fails no test.** 52 tests reject a promise that they never handle, which the standard allows. V8's shell, Node.js
+- **A rejected promise fails no test.** 74 tests reject a promise that they never handle, which the standard allows. V8's shell, Node.js
   and Bun end with an error then, and QuickJS and JavaScriptCore don't. The runner counts such an error as a failure, which says nothing about
   the language. So these tests only have to run to their end, with every runtime (`fork/to-the-end.mjs`, called in `util.js`; the list is in
   `fork/rejecting-tests.txt`). An asynchronous test still has to report that it passed.
