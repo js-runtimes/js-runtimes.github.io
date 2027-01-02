@@ -1,7 +1,7 @@
 // For .github/workflows/failures.yml, which finds out why js2 fails tests:
 //   node fork/failures.mjs list <folder with results> <engine> <file for the list>
 //   node fork/failures.mjs run <file with the list> <engine> <part> <parts> <file for the answers>
-// `list` writes the tests that an engine failed. `run` runs those of a part again, with any engine, and writes for each a
+// `list` writes the tests that an engine failed, and prints them with their times. `run` runs those of a part again, with any engine, and writes for each a
 // line with the verdict of the unchanged runner, the test and what the engine said.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -13,10 +13,11 @@ import { OUR_LIMIT } from './times.mjs';
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
 
 const list = (folder, engine, file) => {
-  const failed = readdirSync(folder, { recursive: true }).filter(x => x.endsWith(`${engine}.json`))
-    .flatMap(x => Object.entries(json(join(folder, x)).passes)).filter(([ , pass ]) => !pass).map(([ test ]) => test).sort();
-  writeFileSync(file, failed.join('\n'));
-  console.log(failed.join('\n'));
+  const failed = readdirSync(folder, { recursive: true }).filter(x => x.endsWith(`${engine}.json`)).map(x => json(join(folder, x)))
+    .flatMap(({ passes, times }) => Object.keys(passes).filter(test => !passes[test]).map(test => [ test, times[test] ])).sort();
+  writeFileSync(file, failed.map(([ test ]) => test).join('\n'));
+  console.log('test, [ compile, run, the longest run in all, start ] in ms');
+  for (const [ test, times ] of failed) console.log(test, JSON.stringify(times));
 };
 
 const run = (listFile, engine, part, parts, answersFile) => {
