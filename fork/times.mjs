@@ -19,10 +19,13 @@ export const recordTimes = (path, compile, run, start = null) =>
 
 const runsSoFar = () => readFileSync(LOG, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line));
 
-/** Takes the tests out of the times that ran into our limit and that `counts` says, if there are not more than `most`. Answers them. */
+/**
+ * Takes the tests out of the times that ran into our limit and that `counts` says, if there are not more than `most`.
+ * Answers them. The steps count together, because js2 does both in one process, which the limit ends as a whole.
+ */
 export const takeAtLimit = (counts, most) => {
   const runs = runsSoFar();
-  const taken = new Set(runs.filter(([ file, compile, run ]) => Math.max(compile, run) >= OUR_LIMIT && counts(file)).map(([ file ]) => file));
+  const taken = new Set(runs.filter(([ file, compile, run ]) => compile + run >= OUR_LIMIT && counts(file)).map(([ file ]) => file));
   if (taken.size > most) return new Set();
   writeFileSync(LOG, runs.filter(([ file ]) => !taken.has(file)).map(run => JSON.stringify(run) + '\n').join(''));
   return taken;

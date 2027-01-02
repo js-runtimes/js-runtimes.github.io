@@ -1,8 +1,8 @@
 // For .github/workflows/failures.yml, which finds out why js2 fails tests:
 //   node fork/failures.mjs list <folder with results> <engine> <file for the list>
 //   node fork/failures.mjs run <file with the list> <engine> <part> <parts> <file for the answers>
-// `list` writes the tests that an engine failed, and prints them with their times. `run` runs those of a part again, with any engine, and writes for each a
-// line with the verdict of the unchanged runner, the test and what the engine said.
+// `list` writes the tests that an engine failed, and prints them with their times. `run` runs those of a part again, with
+// any engine, and writes for each a line with the verdict of the unchanged runner, the test and what the engine said.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
