@@ -3,16 +3,16 @@ import { svg } from './ui.js';
 
 const RADIUS = 8, LEFT = 74, RIGHT = 26, TOP = 26, BOTTOM = 52;
 
-/** How solid a dot is, from its place by the third measure, if there is one. The faintest can still be seen. */
-export const solidity = (place = 1) => .2 + .8 * Math.min(Math.max(place, 0), 1);
+/** How solid a dot is, from its `place` on the axis of the third measure, if there is one: the better, the more. The faintest can still be seen. */
+export const solidity = (place, axis) => (axis ? .2 + .8 * Math.min(Math.max(axis.more ? place : 1 - place, 0), 1) : 1);
 
-/** Draws `points` of { at: [ x, y, third ], dot, label, ring }, where `ring` is the room that a ring around the dot takes, and `seen` is less than 1 for one that comes or goes, whose places are between 0 and 1, where 1 is best, on `axes` of { name, ticks: [ place, text ] }. */
-export const drawFlat = (root, points, [across, up], width, height) => {
+/** Draws `points` of { at: [ x, y, third ], dot, label, ring }, where `ring` is the room that a ring around the dot takes, and `seen` is less than 1 for one that comes or goes, whose places are between 0 and 1, on `axes` of { name, more, ticks: [ place, text ] }. */
+export const drawFlat = (root, points, [across, up, third], width, height) => {
   const atX = place => LEFT + place * (width - LEFT - RIGHT), atY = place => height - BOTTOM - place * (height - TOP - BOTTOM);
   const grid = [
     ...across.ticks.filter(([place], i, all) => all.slice(0, i).every(([other]) => Math.abs(atX(other) - atX(place)) > 60)).flatMap(([place, text]) => [svg('line', { class: 'grid', x1: atX(place), x2: atX(place), y1: TOP, y2: height - BOTTOM }), svg('text', { x: atX(place), y: height - BOTTOM + 20, 'text-anchor': 'middle' }, text)]),
     ...up.ticks.flatMap(([place, text]) => [svg('line', { class: 'grid', x1: LEFT, x2: width - RIGHT, y1: atY(place), y2: atY(place) }), svg('text', { x: LEFT - 10, y: atY(place) + 4, 'text-anchor': 'end' }, text)]),
-    svg('text', { class: 'axis', x: width - RIGHT, y: height - 8, 'text-anchor': 'end' }, `${across.name}${width > 480 ? ', better to the right' : ''} →`),
+    svg('text', { class: 'axis', x: width - RIGHT, y: height - 8, 'text-anchor': 'end' }, `${across.name} →`),
     svg('text', { class: 'axis', x: 0, y: 12 }, `↑ ${up.name}`),
   ];
 
@@ -33,7 +33,7 @@ export const drawFlat = (root, points, [across, up], width, height) => {
   for (const place of [...places].sort((a, b) => b.on - a.on)) {
     const { dot, cx, cy, seen = 1 } = place;
     dot.style.opacity = seen < 1 ? seen : '';
-    dot.append(svg('circle', { class: 'ring', cx, cy, r: RADIUS + 5 }), svg('circle', { class: 'seen', cx, cy, r: place.on ? RADIUS * 1.4 : RADIUS, opacity: solidity(place.at[2]) }), svg('circle', { cx, cy, r: 14, fill: 'transparent' }), ...label(place));
+    dot.append(svg('circle', { class: 'ring', cx, cy, r: RADIUS + 5 }), svg('circle', { class: 'seen', cx, cy, r: place.on ? RADIUS * 1.4 : RADIUS, opacity: solidity(place.at[2], third) }), svg('circle', { cx, cy, r: 14, fill: 'transparent' }), ...label(place));
   }
   root.replaceChildren(...grid, ...places.sort((a, b) => a.ring - b.ring).map(({ dot }) => dot));
 };

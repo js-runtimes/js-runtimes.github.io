@@ -12,18 +12,18 @@ import { onePerCompiler } from './variants.js';
 
 const HEIGHT = 440;
 
-/** From the smallest to the largest value, both rounded outwards to a tick, but not beyond the `limit`: `low`, `high` and the `ticks`, about five. */
-const rangeAround = (values, limit = Infinity) => {
-  const least = Math.min(...values), most = Math.max(...values), atLeast = (most - least || most || 1) / 5, power = 10 ** Math.floor(Math.log10(atLeast));
+/** From the smallest to the largest value, both rounded outwards to a tick, but not beyond the `limit`: `low`, `high` and the `ticks`, about five. `from` is where it starts instead of the smallest value. */
+const rangeAround = (values, { limit = Infinity, from: start = Math.min(...values) } = {}) => {
+  const least = start, most = Math.max(...values), atLeast = (most - least || most || 1) / 5, power = 10 ** Math.floor(Math.log10(atLeast));
   const step = [1, 2, 5, 10].map(x => x * power).find(x => x >= atLeast);
   const to = Math.min(Math.max(Math.ceil(most / step), Math.floor(least / step) + 1), Math.round(limit / step)), from = Math.min(Math.floor(least / step), to - 1);
   return { low: from * step, high: to * step, ticks: Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step) };
 };
 
-/** From a value to a place between 0 and 1, where 1 is best. `scale` says from which value to which, see columns.js. The value of `middle`, if there is one, is in the middle. */
+/** From a value to a place between 0 and 1, which grows with the value, also where less is better. `scale` says from which value to which, see columns.js. The value of `middle`, if there is one, is in the middle. */
 const axisOf = ({ scale, more, ...column }, values, isLinear, middle) => {
   const isLog = scale.log && !isLinear, f = isLog ? Math.log10 : Number;
-  let { low, high, ticks } = scale.whole ? { low: 0, high: 1, ticks: scale.ticks } : rangeAround(values, scale.limit);
+  let { low, high, ticks } = scale.whole ? { low: 0, high: 1, ticks: scale.ticks } : rangeAround(values, { limit: scale.limit, ...(scale.log && { from: 0 }) }); // amounts such as sizes start at nothing
   const least = Math.min(...values), most = Math.max(...values);
   if (isLog) {
     const room = Math.max(f(most / least) * 0.06, 0.02), within = scale.ticks.filter(x => x >= least && x <= most);
@@ -33,11 +33,11 @@ const axisOf = ({ scale, more, ...column }, values, isLinear, middle) => {
   } else if (scale.log && most > low) high = most; // what has no natural end ends at the outermost runtime
   if (middle !== undefined) {
     const far = Math.max(...values.map(x => Math.abs(f(x) - f(middle)))) * 1.08 || .1;
-    if (!isLog) ({ ticks } = rangeAround(values, scale.limit ?? (scale.whole ? 1 : undefined)));
+    if (!isLog) ({ ticks } = rangeAround(values, { limit: scale.limit ?? (scale.whole ? 1 : undefined) }));
     [low, high] = [f(middle) - far, f(middle) + far];
   }
-  const place = x => { const at = (f(x) - low) / (high - low); return more ? at : 1 - at; };
-  return { name: nameWithRuns(column), short: column.name, place, ticks: ticks.map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
+  const place = x => (f(x) - low) / (high - low);
+  return { name: nameWithRuns(column), short: column.name, more, place, ticks: ticks.map(x => [place(x), scale.label(x)]).filter(([at]) => at >= 0 && at <= 1) };
 };
 
 /** What the reader can ask for at least, or for the size at most: the measure, its name in the address and what one unit is. */
@@ -95,7 +95,12 @@ export const dots = (state, columns, data) => {
   /** Says what how solid a dot is stands for, if the flat chart has a third measure. */
   const drawSolidity = third => {
     $('dots-solid').hidden = !third;
-    if (third) $('dots-solid').replaceChildren(`${third.name}, more solid is better: `, ...third.ticks.map(([place, text]) => { const key = el('i', { class: 'key' }); key.style.opacity = solidity(place); return el('span', {}, key, text); }));
+    if (third) $('dots-solid').replaceChildren(`${third.name}, more solid is better: `, ...third.ticks.map(([place, text]) => { const key = el('i', { class: 'key' }); key.style.opacity = solidity(place, third); return el('span', {}, key, text); }));
+  };
+  /** Says for which measures a higher value is better, and for which a lower one. */
+  const drawBetter = scales => {
+    const { true: higher, false: lower } = Object.groupBy(scales, ({ more }) => !!more), list = some => new Intl.ListFormat('en').format(new Set(some.map(x => x.short)));
+    $('dots-better').textContent = `${[higher && `a higher value is better for ${list(higher)}`, lower && `a lower ${higher ? 'one' : 'value is better'} for ${list(lower)}`].filter(Boolean).join(', ')}.`.replace('a', 'A');
   };
   const drawPoints = (points, scales, width, isFlat = flat) => {
     $('dots').classList.toggle('some', points.some(({ on }) => on));
@@ -103,6 +108,7 @@ export const dots = (state, columns, data) => {
     const id = around?.id ?? onCard?.e.id ?? state.picked().at(-1), point = points.find(({ e }) => e.id === id);
     if (point) drawCard(point.e, point.texts); else drawCard();
     drawSolidity(isFlat && scales[2]);
+    drawBetter(scales);
     if (isFlat) drawFlat($('dots'), points, scales, width, HEIGHT);
     else size(width, solid.draw(points, scales, [...new Set(points.map(({ colour }) => colour))], width));
   };

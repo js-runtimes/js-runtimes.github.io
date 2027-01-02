@@ -4,7 +4,7 @@ import { svg } from './ui.js';
 const RADIUS = 9, TILT = 0.36, DISTANCE = 3.4, SECONDS_PER_TURN = 70;
 /** How high the box is, compared with its floor. */
 const HIGH = 0.78;
-/** The angle to start with, from where the best corner is at the back, so that the axes run away from the reader. */
+/** The angle to start with, so that the axes run away from the reader. */
 const START = -0.62;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
