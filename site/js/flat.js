@@ -1,9 +1,12 @@
-// The flat chart of the overview: one measure to the right, one upwards.
+// The flat chart of the overview: one measure to the right, one upwards, and the third as how solid a dot is.
 import { svg } from './ui.js';
 
 const RADIUS = 8, LEFT = 74, RIGHT = 26, TOP = 26, BOTTOM = 52;
 
-/** Draws `points` of { at: [ x, y ], dot, label, ring }, where `ring` is the room that a ring around the dot takes, and `seen` is less than 1 for one that comes or goes, whose places are between 0 and 1, where 1 is best, on `axes` of { name, ticks: [ place, text ] }. */
+/** How solid a dot is, from its place by the third measure, if there is one. The faintest can still be seen. */
+export const solidity = (place = 1) => .2 + .8 * Math.min(Math.max(place, 0), 1);
+
+/** Draws `points` of { at: [ x, y, third ], dot, label, ring }, where `ring` is the room that a ring around the dot takes, and `seen` is less than 1 for one that comes or goes, whose places are between 0 and 1, where 1 is best, on `axes` of { name, ticks: [ place, text ] }. */
 export const drawFlat = (root, points, [across, up], width, height) => {
   const atX = place => LEFT + place * (width - LEFT - RIGHT), atY = place => height - BOTTOM - place * (height - TOP - BOTTOM);
   const grid = [
@@ -21,7 +24,7 @@ export const drawFlat = (root, points, [across, up], width, height) => {
     const w = name.length * 7.2 + 4, r = RADIUS + ring;
     for (const [left, top] of [[cx + r + 5, cy - 8], [cx - r - 5 - w, cy - 8], [cx - w / 2, cy - r - 19], [cx - w / 2, cy + r + 4]]) {
       const box = [left, top, left + w, top + 16];
-      if (box[0] < LEFT - 20 || box[2] > width || box[3] > height - BOTTOM || taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
+      if (box[0] < LEFT - 6 || box[2] > width || box[3] > height - BOTTOM || taken.some(t => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
       taken.push(box);
       return [svg('text', { x: left, y: top + 13 }, name)];
     }
@@ -30,7 +33,7 @@ export const drawFlat = (root, points, [across, up], width, height) => {
   for (const place of [...places].sort((a, b) => b.on - a.on)) {
     const { dot, cx, cy, seen = 1 } = place;
     dot.style.opacity = seen < 1 ? seen : '';
-    dot.append(svg('circle', { class: 'ring', cx, cy, r: RADIUS + 5 }), svg('circle', { class: 'seen', cx, cy, r: place.on ? RADIUS * 1.4 : RADIUS }), svg('circle', { cx, cy, r: 14, fill: 'transparent' }), ...label(place));
+    dot.append(svg('circle', { class: 'ring', cx, cy, r: RADIUS + 5 }), svg('circle', { class: 'seen', cx, cy, r: place.on ? RADIUS * 1.4 : RADIUS, opacity: solidity(place.at[2]) }), svg('circle', { cx, cy, r: 14, fill: 'transparent' }), ...label(place));
   }
   root.replaceChildren(...grid, ...places.sort((a, b) => a.ring - b.ring).map(({ dot }) => dot));
 };

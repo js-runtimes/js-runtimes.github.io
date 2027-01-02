@@ -1,9 +1,9 @@
-// All runtimes in one chart, by three measures in space (space.js) or by two of them (flat.js).
+// All runtimes in one chart by three measures, flat with the third as how solid a dot is (flat.js), or in space (space.js).
 import { $, el, REFERENCE, search, segmented, setAddress, svg } from './ui.js';
 import { anyValue, fairValue, nameWithRuns } from './columns.js';
 import { relationsOf } from './focus.js';
 import { KINDS, byName, kindOf, projectOf } from './engines.js';
-import { drawFlat } from './flat.js';
+import { drawFlat, solidity } from './flat.js';
 import { space } from './space.js';
 import { playback } from './playback.js';
 import { showsOf, valuesOf } from './stages.js';
@@ -50,8 +50,8 @@ const colourOf = e => (e.id === REFERENCE ? REFERENCE_COLOUR : KINDS[kindOf(e)][
 export const dots = (state, columns, data) => {
   const measures = Object.keys(columns).filter(id => columns[id].scale), asked = new URLSearchParams(location.search);
   const axis = (name, first) => (measures.includes(asked.get(name)) ? asked.get(name) : measures.includes(first) ? first : measures[0]);
-  const axes = { x: axis('x', 'speed'), y: axis('y', 'conformance'), z: axis('z', 'size') };
-  let flat = asked.get('chart') === 'flat', onlyBest = asked.get('dots') === 'best', isLinear = asked.get('scale') !== 'log';
+  const axes = { x: axis('x', 'speed'), y: axis('y', 'size'), z: axis('z', 'conformance') };
+  let flat = asked.get('chart') !== '3d', onlyBest = asked.get('dots') === 'best', isLinear = asked.get('scale') !== 'log';
   const turns = on => { $('dots-turn').textContent = on ? 'Stop' : 'Turn'; $('dots-turn').onclick = () => { turns(!on); solid.run(!on); }; };
   const solid = space($('dots'), () => { turns(false); solid.run(false); });
 
@@ -92,15 +92,21 @@ export const dots = (state, columns, data) => {
   const size = (width, height) => { $('dots').setAttribute('viewBox', `0 0 ${width} ${height}`); $('dots').style.height = `${height}px`; };
   /** What the chart draws of a runtime, whose place is `at`. */
   const pointOf = (e, at, partial, texts) => { const on = state.picked().includes(e.id), isCentre = state.focus.now()?.e.id === e.id; return { e, on, at, dot: dotOf(e, on, partial, texts), texts, partial, colour: colourOf(e), label: e.id === REFERENCE ? `${e.name}, reference` : e.name, ring: e.id === REFERENCE || isCentre ? 6 : 0 }; };
+  /** Says what how solid a dot is stands for, if the flat chart has a third measure. */
+  const drawSolidity = third => {
+    $('dots-solid').hidden = !third;
+    if (third) $('dots-solid').replaceChildren(`${third.name}, more solid is better: `, ...third.ticks.map(([place, text]) => { const key = el('i', { class: 'key' }); key.style.opacity = solidity(place); return el('span', {}, key, text); }));
+  };
   const drawPoints = (points, scales, width, isFlat = flat) => {
     $('dots').classList.toggle('some', points.some(({ on }) => on));
     // the card tells what the chart shows now
     const id = around?.id ?? onCard?.e.id ?? state.picked().at(-1), point = points.find(({ e }) => e.id === id);
     if (point) drawCard(point.e, point.texts); else drawCard();
+    drawSolidity(isFlat && scales[2]);
     if (isFlat) drawFlat($('dots'), points, scales, width, HEIGHT);
     else size(width, solid.draw(points, scales, [...new Set(points.map(({ colour }) => colour))], width));
   };
-  const usedIn = of => ['x', 'y', ...(flat ? [] : ['z'])].map(id => of[axes[id]]);
+  const usedIn = of => ['x', 'y', 'z'].map(id => of[axes[id]]);
   const limitsIn = of => LIMITS.filter(([id, name]) => of[id] && Number($(name).value) > 0).map(([id, name, unit]) => ({ column: of[id], limit: $(name).value * unit }));
   /** Whether a runtime keeps the limits, undefined if a number is missing that would tell. */
   const keeps = (e, limits) => {
@@ -181,7 +187,9 @@ export const dots = (state, columns, data) => {
     drawFocus();
     const width = $('dots').clientWidth;
     if (!width) return; // another part of the page is open
-    for (const id of ['dots-deep', 'dots-turn', 'dots-hint']) $(id).hidden = flat;
+    for (const id of ['dots-turn', 'dots-hint']) $(id).hidden = flat;
+    $('dots-third').textContent = flat ? 'More solid' : 'To the back';
+    drawSolidity();
     $('dots-flat').textContent = flat ? '3D' : 'Flat';
     size(width, HEIGHT);
     player.refresh();
@@ -226,7 +234,7 @@ export const dots = (state, columns, data) => {
   const start = () => { const on = !flat && solid.startsRunning(); turns(on); solid.run(on); };
   $('dots-best').checked = onlyBest;
   $('dots-best').onchange = ({ target }) => { onlyBest = target.checked; setAddress('dots', onlyBest && 'best'); draw(); };
-  $('dots-flat').onclick = () => { flat = !flat; setAddress('chart', flat && 'flat'); draw(); start(); };
+  $('dots-flat').onclick = () => { flat = !flat; setAddress('chart', !flat && '3d'); draw(); start(); };
   segmented($('dots-scale'), [[true, 'Linear'], [false, 'Logarithmic']], isLinear, on => { isLinear = on; setAddress('scale', !on && 'log'); draw(); });
   for (const [id, name] of LIMITS) {
     $(name).value = asked.get(name) ?? '';

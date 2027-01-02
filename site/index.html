@@ -73,13 +73,13 @@
       <!-- The lists of the ten best by each measure, hidden because short benchmarks stood out too much. Without `hidden` they are back. -->
       <div class="tops" id="tops" hidden></div>
       <figure class="dots">
-        <div class="setting"><div class="axes"><label>Upwards <select id="dots-y"></select></label><label>To the right <select id="dots-x"></select></label><label id="dots-deep">To the back <select id="dots-z"></select></label></div>
+        <div class="setting"><div class="axes"><label>Upwards <select id="dots-y"></select></label><label>To the right <select id="dots-x"></select></label><label><span id="dots-third">More solid</span> <select id="dots-z"></select></label></div>
         <div class="kinds"><span id="dots-kinds"></span></div>
         <label class="focused" title="Puts one runtime in the middle of the chart, with settings under which it has figures">Focus on <select id="dots-focus"></select></label>
         <label class="check" title="Shows each compiler once, with the target that is better by more of the chosen measures, and if that is a draw, by the one upwards"><input type="checkbox" id="dots-best"> Best target per compiler</label>
         <div class="kinds"><button type="button" class="line" id="dots-turn"></button><button type="button" class="line" id="dots-flat"></button></div></div>
         <div class="stage"><div class="playback"><div id="play-shows"></div><div id="play-now" role="group" aria-label="Playback" hidden><button type="button" class="play" id="play-toggle"></button><input type="range" id="play-at" min="0" step="1" aria-label="What the chart shows"><output id="play-name"></output><button type="button" class="line" id="play-close">Back to the chart</button><p class="note" id="play-note"></p></div></div><p class="note" id="focus-note" role="status"></p>
-        <svg id="dots" role="group" aria-label="The runtimes by the chosen measures"></svg></div>
+        <svg id="dots" role="group" aria-label="The runtimes by the chosen measures"></svg><p class="note" id="dots-solid" hidden></p></div>
         <div id="dots-card" role="region" aria-label="A runtime in short"></div>
         <div class="note" id="dots-note"></div>
         <figcaption class="note"><p>Further along each axis is better. <span id="dots-hint">Drag to turn it.</span> Click up to three, here or in the table, to mark them and <a href="#compare">compare them</a>.</p><p id="dots-partial" hidden><i class="key hollow"></i> A ring instead of a dot: its speed or size is from fewer programs than the others’ or from its own version of them, or its size is that of the source alone.</p></figcaption>

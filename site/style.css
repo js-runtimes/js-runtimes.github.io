@@ -262,6 +262,8 @@ figure .axis { fill: var(--ink); font-weight: 500 }
 #dots .shadow { fill: var(--c); fill-opacity: .3 }
 #dots text { pointer-events: none; transition: opacity .3s }
 #dots .away { opacity: 0 }
+#dots-solid span { margin: 0 6px; white-space: nowrap }
+#dots-solid .key { --c: var(--ink) }
 #dots .leader { stroke: var(--faint); stroke-width: 1; pointer-events: none }
 #dots .tick { font-size: 12px }
 #dots.some :is(.dot, .stem, .shadow):not(.on) { opacity: .4 }
