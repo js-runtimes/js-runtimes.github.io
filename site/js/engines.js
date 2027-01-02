@@ -224,17 +224,21 @@ const grouped = (engines, by, top) => {
   const some = Map.groupBy(engines, e => groups.find(([, fits]) => fits(e))[0]);
   return order.filter(title => some.has(title)).sort((a, b) => (b === top) - (a === top)).map(title => [title, some.get(title)]);
 };
+/** The engines of the browsers that most people use. They had the most time and people, so they are measured apart from all others. */
+const BROWSERS = 'Browser engines';
+export const inBrowser = ({ id }) => ['v8', 'jsc', 'sm'].includes(id);
 /**
- * Puts sorted engines into the groups that the page shows, as [ { title, heads, places: [ engine, place ] } ]: `by` holds
- * up to two names of `groupings`, the second one divides the groups of the first. `heads` are the titles that begin with
- * this group. The `reference` stands above all groups, to compare with, and in none of them.
- * The group with the title `leads` comes first. Without `by` there is one group without a title. With `together`, the variants of a project stand at the place of the
- * best one and the others have ↳ instead of a number. Engines without a value (`known`) have no place.
+ * Puts sorted engines into the groups that the page shows, as [ { title, heads, places: [ engine, place ] } ]. Those of the
+ * browsers come first, led by the `reference`. `by` holds up to two names of `groupings` for the others, the second one
+ * divides the groups of the first, and without it they are one group. `heads` are the titles that begin with this group.
+ * The group with the title `leads` comes first among the others. With `together`, the variants of a project stand at the
+ * place of the best one and the others have ↳ instead of a number. Engines without a value (`known`) have no place.
  */
 export const arrange = (engines, { by: [first, second], together, reference, leads }, known = () => true) => {
-  const compareWith = engines.filter(({ id }) => id === reference), others = engines.filter(e => !compareWith.includes(e));
-  const top = compareWith.map(e => ({ title: 'Reference', heads: [], places: [[e, 'ref']] }));
-  if (!first) return [...top, { heads: [], places: placesOf(others, together, known) }];
+  const { true: browsers = [], false: others = [] } = Object.groupBy(engines, inBrowser), isReference = e => e.id === reference;
+  const compared = [...browsers.filter(isReference).map(e => [e, 'ref']), ...placesOf(browsers.filter(e => !isReference(e)), together, known)];
+  const top = compared.length ? [{ title: BROWSERS, heads: [BROWSERS], places: compared }] : [];
+  if (!first) return [...top, ...(others.length ? [{ title: 'All others', heads: ['All others'], places: placesOf(others, together, known) }] : [])];
   return [...top, ...grouped(others, first, leads).flatMap(([main, some]) => (second ? grouped(some, second) : [[undefined, some]]).map(([sub, members], i) => ({
     title: [main, sub].filter(Boolean).join(' · '), heads: [i ? undefined : main, sub],
     places: placesOf(members, together, known),

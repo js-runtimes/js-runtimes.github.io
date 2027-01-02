@@ -1,6 +1,6 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
 import { $, asterisk, date, drawNotes, el, figure, hideTip, markSorted, meter, showTip, rowsOf, setAddress, rated, tagsOf } from './ui.js';
-import { byName, isWasm } from './engines.js';
+import { byName, inBrowser, isWasm } from './engines.js';
 import { bestBy } from './columns.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
@@ -90,13 +90,13 @@ export const overview = (state, columns) => {
     const shown = groups.flatMap(x => x.places);
     drawTicked();
     const largest = Object.fromEntries(cells.map(([id, { value: of }]) => [id, Math.max(...listed.map(e => of(e) ?? 0))]));
-    const best = new Map(Object.values(Object.groupBy(listed, isWasm)).flatMap(some => [...bestBy(cells.map(([, column]) => column), some)]));
+    const best = new Map(Object.values(Object.groupBy(listed.filter(e => !inBrowser(e)), isWasm)).flatMap(some => [...bestBy(cells.map(([, column]) => column), some)]));
     /** Among the best by several columns, so that the whole row stands out. */
     const stands = e => (best.get(e.id)?.length ?? 0) > 1;
     $('overview-table').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...cells.map(([id, { name, title, runs, results, logo: language }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
         el('button', { type: 'button', title: `${title}. Sort by it.`, onclick: () => sortTo(id) }, ...(language ? [el('i', { class: `language ${language}` })] : []), name), ...(runs ? [el('small', {}, results ? el('a', { href: results, title: 'Shows each program', text: runs }) : runs)] : []))))),
-      el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: [place === 'ref' ? 'gold' : stands(e) && 'top-row', state.picked().includes(e.id) && 'chosen', !state.charts(e) && 'unticked'].filter(Boolean).join(' '), onclick: pickBy(e), title: stands(e) && `Among the three best ${isWasm(e) ? 'in WebAssembly' : 'of the native ones'} by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
+      el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: [place === 'ref' ? 'gold' : stands(e) && 'top-row', state.picked().includes(e.id) && 'chosen', !state.charts(e) && 'unticked'].filter(Boolean).join(' '), onclick: pickBy(e), title: stands(e) && `Among the three best ${isWasm(e) ? 'in WebAssembly' : 'of the native ones, without the engines of the browsers,'} by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
         ...cells.map(([id, column]) => {
           if (column.ofJavaScript && !e.runsJavaScript) return el('td', { title: `${e.name} does not claim to run JavaScript or npm packages` });
           const x = column.value(e);
