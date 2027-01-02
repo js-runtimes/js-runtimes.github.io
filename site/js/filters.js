@@ -2,7 +2,7 @@
 // by one. The address keeps all three, such as ?target=wasm&find=rust&hide=jz.
 import { $, el, pickedTags, REFERENCE, search, setAddress, swatch } from './ui.js';
 import { byCategory } from './engines.js';
-import { chosen, fits, questions, starts } from './questions.js';
+import { chosen, fits, prioritiesOf, questions, starts } from './questions.js';
 import { wordsOf } from './about.js';
 import { quickFilters } from './quick.js';
 
@@ -126,5 +126,5 @@ export const filters = (engines, measures, project, onchange) => {
   if (questions.some(({ id, more }) => more && given[id])) $('questions-more').parentElement.open = true;
   tidy();
   draw();
-  return { draw, showSide, turnTo, side: () => sideOf(given), shows: engine => !hidden.has(engine.id) && keeps(engine) && suits(engine, given) };
+  return { draw, showSide, turnTo, side: () => sideOf(given), priorities: () => prioritiesOf(withSide(given)), ask: () => { unfold(true); $('finder').scrollIntoView({ behavior: 'smooth' }); }, shows: engine => !hidden.has(engine.id) && keeps(engine) && suits(engine, given) };
 };

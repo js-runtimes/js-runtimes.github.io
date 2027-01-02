@@ -1,12 +1,15 @@
 // The first table: what decides most often, side by side, for the runtimes that fit.
-import { $, asterisk, date, drawNotes, el, figure, hideTip, meter, showTip, rowsOf, setAddress, rated, tagsOf } from './ui.js';
+import { $, asterisk, date, drawNotes, el, figure, hideTip, markSorted, meter, showTip, rowsOf, setAddress, rated, tagsOf } from './ui.js';
 import { byName, isWasm } from './engines.js';
 import { bestBy } from './columns.js';
 import { limitsOf } from './limits.js';
 import { logo } from './logos.js';
 
 /** The columns that are there even if the window is too narrow for more, the width of the names, at least and at best, and the edge of the window. */
-const FIRST = ['typescript', 'conformance', 'node', 'packages', 'compile', 'start', 'load', 'cold_real', 'warm_real', 'size'];
+const FIRST = ['score', 'typescript', 'conformance', 'node', 'packages', 'compile', 'start', 'load', 'cold_real', 'warm_real', 'size'];
+
+/** What the table is sorted by until the visitor chooses. */
+const DEFAULT = 'score';
 
 const NAMES = [410, 430], EDGE = 24;
 
@@ -14,7 +17,7 @@ export const overview = (state, columns) => {
   const asked = new URLSearchParams(location.search);
   /** Older links name a column that is part of another one now. */
   const known = names => (names ?? '').split(',').flatMap(id => ({ edition: ['conformance'], speed: ['cold_real', 'cold_micro'], speed_real: ['cold_real'], speed_micro: ['cold_micro'] })[id] ?? [id]).filter(id => Object.hasOwn(columns, id));
-  let [sortBy = 'conformance'] = known(asked.get('sort'));
+  let [sortBy = DEFAULT] = known(asked.get('sort'));
   const all = Object.keys(columns), first = FIRST.filter(id => columns[id]);
   /** Until the visitor chooses columns, there are as many as fit into the window. */
   let isChosen = asked.has('columns');
@@ -69,8 +72,18 @@ export const overview = (state, columns) => {
         el('a', { class: 'tag', href: state.report(e), title: 'Something wrong here? Tell us on GitHub', 'aria-label': `Report a wrong measurement of ${e.name}`, text: '⚑ Report' })), ...(limits ? [el('small', { class: 'limit', title: limits, text: limits })] : []))));
   };
 
+  const sortTo = id => { sortBy = id; setAddress('sort', id === DEFAULT ? '' : id); draw(); };
+  /** Says what the order means, and lets the visitor choose another one. */
+  const drawSorting = () => {
+    const { name, more, about } = columns[sortBy];
+    $('sorting').replaceChildren(el('label', {}, 'Sorted by ', el('select', { onchange: ({ target }) => sortTo(target.value) }, ...all.map(id => el('option', { value: id, selected: id === sortBy, text: columns[id].name })))),
+      el('span', { text: sortBy === 'started' ? 'oldest first' : sortBy === 'commit' ? 'newest first' : more ? '↓ highest first' : '↑ lowest first' }),
+      ...(sortBy === 'score' ? [el('p', {}, 'The mean of ', ...about().flatMap((text, i) => [...(i ? [' '] : []), el('b', { text })]), ' ', el('button', { type: 'button', class: 'line', text: 'Say what matters to you', onclick: state.ask }))] : [el('button', { type: 'button', class: 'line', text: `Sort by ${columns[DEFAULT].name.toLowerCase()} mark`, onclick: () => sortTo(DEFAULT) }), el('p', { text: `${name}: ${columns[sortBy].title}.` })]));
+  };
+
   const draw = () => {
-    const { value, more } = columns[sortBy], cells = Object.entries(columns).filter(([id]) => visible.has(id));
+    const { value, more } = columns[sortBy], cells = Object.entries(columns).filter(([id]) => visible.has(id) || id === sortBy);
+    drawSorting();
     const known = e => value(e) !== undefined;
     const listed = state.listed().sort((a, b) => known(b) - known(a) || (known(a) ? (value(b) - value(a)) * (more ? 1 : -1) : 0) || byName(a, b));
     const groups = state.arrange(state.onlyTicked() ? listed.filter(state.charts) : listed, known);
@@ -82,7 +95,7 @@ export const overview = (state, columns) => {
     const stands = e => (best.get(e.id)?.length ?? 0) > 1;
     $('overview-table').replaceChildren(
       el('thead', {}, el('tr', {}, el('th', { scope: 'col', text: 'Runtime' }), ...cells.map(([id, { name, title, runs, results, logo: language }]) => el('th', { scope: 'col', 'aria-sort': id === sortBy && (columns[id].more ? 'descending' : 'ascending') },
-        el('button', { type: 'button', title: `${title}. Sort by it.`, onclick: () => { sortBy = id; setAddress('sort', id === 'conformance' ? '' : id); draw(); } }, ...(language ? [el('i', { class: `language ${language}` })] : []), name), ...(runs ? [el('small', {}, results ? el('a', { href: results, title: 'Shows each program', text: runs }) : runs)] : []))))),
+        el('button', { type: 'button', title: `${title}. Sort by it.`, onclick: () => sortTo(id) }, ...(language ? [el('i', { class: `language ${language}` })] : []), name), ...(runs ? [el('small', {}, results ? el('a', { href: results, title: 'Shows each program', text: runs }) : runs)] : []))))),
       el('tbody', {}, ...rowsOf(groups, cells.length, (e, place) => el('tr', { class: [place === 'ref' ? 'gold' : stands(e) && 'top-row', state.picked().includes(e.id) && 'chosen', !state.charts(e) && 'unticked'].filter(Boolean).join(' '), onclick: pickBy(e), title: stands(e) && `Among the three best ${isWasm(e) ? 'in WebAssembly' : 'of the native ones'} by ${best.get(e.id).map(({ name }) => name).join(', ')}` }, nameCell(e, place),
         ...cells.map(([id, column]) => {
           if (column.ofJavaScript && !e.runsJavaScript) return el('td', { title: `${e.name} does not claim to run JavaScript or npm packages` });
@@ -98,6 +111,7 @@ export const overview = (state, columns) => {
           if (best.get(e.id)?.includes(column)) text.classList.add('best');
           return column.part ? el('td', { ...rated(column.part(x)), title: column.about?.(e), ...tipOf(column, e) }, text, ...(limit ? [asterisk(limit, $('overview-notes'))] : []), ...(note ? [el('small', { text: note })] : [])) : el('td', {}, text, meter(x / largest[id]), ...(note ? [el('small', { text: note })] : []));
         })))));
+    markSorted($('overview-table'));
     drawNotes($('overview-notes'), shown.map(([e]) => e), e => (!visible.has('conformance') || columns.conformance.value(e) === undefined ? undefined : columns.conformance.limit(e)));
     $('overview').style.setProperty('--table', `${Math.min(room(), needed([...visible], NAMES[1]))}px`);
     state.refreshSignals();

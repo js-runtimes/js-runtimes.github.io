@@ -21,6 +21,7 @@ import { loadTests, testViews } from './tests.js';
 import { drawSources } from './sources.js';
 import { feedbackLinks, openDetails, reportOf } from './details.js';
 import { columnsBy, figuresOf, tableColumns } from './columns.js';
+import { withScore } from './score.js';
 import { momentsOf } from './timeline.js';
 import { drawChoices } from './benchmarks.js';
 import { isPorted } from './results.js';
@@ -66,7 +67,7 @@ let scope = scopeNow();
 const measures = measuresOf(data, id => project.about(id), () => scope);
 let withFlags = false, redrawMap = () => {};
 const available = () => engines.filter(e => withFlags || !e.experimental);
-const { draw: drawFilters, shows, side, showSide, turnTo } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
+const { draw: drawFilters, priorities, ask, shows, side, showSide, turnTo } = filters(() => [...available(), ...planned], measures, id => project.about(id), () => moving(drawAll));
 
 /** Whether an engine is on a side. Programs in WebAssembly and native ones can't be compared, so the lists, the chart and the ranking show one of the two. */
 const isOn = (e, which) => e.id === REFERENCE || isWasm(e) === (which === 'wasm');
@@ -121,7 +122,7 @@ const state = {
   ofSide: some => { const now = sideNow(); return some.filter(e => isOn(e, now)); },
   /** Sorted engines of one side as one list, whatever the groups of the tables are, with each compiler once if the switch says so. */
   ranked: (some, known) => arrange(layout.onlyBest ? onePerCompiler(state.ofSide(some).map(e => ({ e })), () => false).map(({ e }) => e) : state.ofSide(some), { by: [], reference: REFERENCE }, known),
-  engines, measures,
+  engines, measures, ask,
   /** Whether our runs measure an engine, so that a number that is not there is on its way. */
   isMeasured: e => !!summary.measured?.includes(e.id),
   shown: () => available().filter(e => e.ran && shows(e)),
@@ -161,7 +162,7 @@ $('revision').href = `https://github.com/tc39/test262/commit/${summary.revision}
 const hasHistory = history.days.length > 1;
 for (const [id, there] of Object.entries({ history: hasHistory, programs: measured, packages: checked, node: tested, wasi, features: hasFeatures(checked), speed: summary.times })) for (const node of document.querySelectorAll(`#${id}, nav [href="#${id}"]`)) node.hidden = !there;
 
-const columns = columnsBy(state, data), inTable = tableColumns(columns, data.programs);
+const columns = columnsBy(state, data), inTable = withScore(tableColumns(columns, data.programs), priorities);
 state.focus = focusing({ engine: state.engine, columns, hosts, side: { now: sideNow, show: turnTo }, changed: () => { drawFilters(); moving(drawAll); } });
 if (measured) state.focus.start(asked.get('focus'));
 const sections = [overview(state, inTable), ...($('tops').hidden ? [] : [tops(state, columns)]), dots(state, columns, data), sides(state, columns), ranking(state, data), about(state), limits(state, data), ...(measured ? [programs(state, data)] : []), ...(checked ? [packages(state, data)] : []), ...(tested ? [nodeTests(state, data)] : []), ...(wasi ? [wasiTests(state, data)] : []), ...(hasFeatures(checked) ? [features(state, data)] : []), ...(summary.times ? [speed(state, data)] : []), ...(hasHistory ? [historyChart(state, data)] : []), editions(state, data), testFeatures(state, data)];

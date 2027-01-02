@@ -58,6 +58,11 @@ export const meter = part => {
 
 /** Colours what a cell says about a part of a whole: green above 90%, yellow above 50%, else red, and none without a part. */
 export const rated = part => ({ class: part === undefined ? 'rated' : `rated ${part > 0.9 ? 'good' : part > 0.5 ? 'fair' : 'poor'}` });
+/** Marks the cells of the column that a table is sorted by, as its head is. */
+export const markSorted = table => {
+  const at = [...table.querySelectorAll('thead tr:last-child > *')].findIndex(head => head.hasAttribute('aria-sort'));
+  if (at > 0) for (const row of table.tBodies[0].rows) if (row.cells[1]?.colSpan === 1) row.cells[at].classList.add('sorted');
+};
 /** What the colours mean, for a table with such cells. */
 export const drawScale = node => node.replaceChildren(...[[1, 'above 90%'], [0.7, 'above 50%'], [0.4, '50% and less']].map(([part, label]) => el('span', {}, el('i', rated(part)), label)));
 

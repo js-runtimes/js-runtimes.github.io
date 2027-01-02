@@ -1,5 +1,5 @@
 // The table with one column per engine, used for folders, editions and features.
-import { el, fadeColumns, figure, number, percent, ranIn, rated, search, share, swatch } from './ui.js';
+import { el, fadeColumns, figure, markSorted, number, percent, ranIn, rated, search, share, swatch } from './ui.js';
 
 const cell = (row, engine) => {
   const pass = row.pass[engine.index], total = ranIn(row, engine), label = engine.name;
@@ -32,6 +32,7 @@ export const matrix = (table, corner, engines, rows, sort) => {
       ...engines.map(e => cell(row, e))));
   }
   table.replaceChildren(el('thead', {}, header), el('tbody', {}, ...body));
+  markSorted(table);
   fadeColumns(table, engines.map(search.misses));
 };
 

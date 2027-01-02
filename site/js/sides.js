@@ -1,18 +1,12 @@
 // The runtimes that were picked, side by side: a table of all figures, and a triangle of the three that matter most.
 import { $, el, svg } from './ui.js';
-import { fairValue, nameWithRuns } from './columns.js';
+import { fairValue, nameWithRuns, reach } from './columns.js';
 
 const COLOURS = ['var(--blue)', 'var(--orange)', 'var(--aqua)'];
 /** What to show as long as nobody picked anything: the first three of these that have all figures of the triangle. */
 const KNOWN = ['v8', 'bun', 'qjs', 'sm', 'jsc', 'static_hermes', 'bun_aot', 'porffor'];
 const CORNERS = [['conformance', 0, -1], ['speed', Math.sqrt(3) / 2, 1 / 2], ['size', -Math.sqrt(3) / 2, 1 / 2]];
 const RADIUS = 130;
-
-/** Where a value is between the middle of the triangle (0) and its edge (1). */
-const reach = ({ scale: { log, edges } }, x) => {
-  const f = log ? Math.log : Number, [worst, best] = edges.map(f);
-  return Math.min(1, Math.max(0, (f(x) - worst) / (best - worst)));
-};
 
 const cornersOf = columns => CORNERS.filter(([id]) => columns[id]);
 const isComplete = (columns, e) => cornersOf(columns).every(([id]) => fairValue(columns[id], e) !== undefined);
