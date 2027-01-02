@@ -6,7 +6,7 @@ This branch is a fork of [test262.fyi](https://github.com/test262-fyi/data) with
 - **The official results** of all engines and their history as test262.fyi last published them (branch
   `gh-pages` of test262-fyi/data). Only the history leaves out days on which the run of an engine broke.
 - **js2** from our own run, with the same revision of test262. The page says so, and that a sample is a sample.
-- **Bun AOT, Chamois, Javy, Maligator, Node.js, StarlingMonkey, Perry, scriptc, tsn and visaljs** from our own runs of a sample, because test262.fyi does not have them.
+- **Bun AOT, Chamois, Javy, Maligator, Node.js, StarlingMonkey, Perry, scriptc, tsn and visaljs** from our own runs, because test262.fyi does not have them.
 - **Times** from our own runs of all engines on the same kind of machine, because test262.fyi publishes none per test.
 
 What a proposal to test262.fyi would contain is on branch `claude/project-thread-ksa3hx`: three `engines/js2` files and a
@@ -48,14 +48,15 @@ closest to where the release branched off (`engines/libjs/setup.js`), as its rel
 ## The other engines
 
 `.github/workflows/engines.yml` runs those in `fork/engines.json`, all on the same sample: every 40th test, and as
-many more as it takes for 40 of each edition (`perEdition`). Those only tell which edition an engine supports. The
+many more as it takes for 40 of each edition (`perEdition`). Those only tell which edition an engine supports. The times come from the
+sample. Then each engine runs all tests, kept as the artifact `all-<engine>`, and as soon as these results are there they take the place
+of the sample. Slow compilers are divided among more machines for it (`parts`), all engines together take about 500 hours. The
 workflow looks once a day and runs an engine only if its newest version, test262 or the sample changed since its newest results, which stay stored as the
 artifact `engine-<name>` for 90 days. Every publishing takes the newest ones. "Run workflow" with another `every` is a
 trial: nothing is kept or published. With names of `engines` it runs only those, beside a run that is still going.
 
-The entries with `official` are engines of test262.fyi, which tests their newest builds. If the version here is a release
-(`github` or `release`), they run all tests as well as the sample, kept as the artifact `all-<engine>`, and these results take the place of the
-official ones. Otherwise the results stay the official ones, and times are left out when an engine passes far less here than there. If an engine passes nothing
+The entries with `official` are engines of test262.fyi, which tests their newest builds. Our results of their latest release take the place of the
+official ones. Without them the results stay the official ones, and times are left out when an engine passes far less here than there. If an engine passes nothing
 at test262.fyi, as LibJS since its download changed, the page shows our sample instead. Each engine is compared with V8 over the tests that both pass.
 
 Every job also runs V8 with the same tests (`reference.json`), because engines run on different days and machines. The
@@ -235,7 +236,7 @@ waits for the jobs of another. The shares follow the hours that a run takes, and
 | --- | --- | --- |
 | Node's own tests | 28 | about 350 when JS² changed |
 | test262 results | 20 | 80 |
-| other engines | 5 | 11 |
+| other engines | 5 ("Run workflow" with `machines` takes more) | about 500 when all changed |
 | real programs | 3 | 5 |
 | npm packages | 2 | 4 |
 

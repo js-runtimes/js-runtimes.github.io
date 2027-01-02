@@ -1,6 +1,6 @@
 name: other engines
 
-# Runs the engines of fork/engines.json on a sample of test262, each only when its version, test262 or the sample changed
+# Runs the engines of fork/engines.json on a sample of test262, for the times, and then on all of it, each only when its version, test262 or the sample changed
 # since its newest results, and publishes the page again with them. See fork/README.md.
 on:
   schedule:
@@ -11,6 +11,8 @@ on:
         description: Run every n-th test (empty takes fork/engines.json). Another number than there is a trial, nothing is kept or published.
       engines:
         description: Names of engines, separated by spaces, to run even if nothing changed (empty takes all that changed)
+      machines:
+        description: How many machines at once (empty takes 5), more only while the others are idle
 
 permissions:
   contents: read
@@ -62,7 +64,7 @@ jobs:
             if [ "$now" = "$had" ] && [ -z "$ENGINES" ]; then echo "$engine $version: nothing changed"; continue; fi
             echo "$engine: $had -> $now"
             engines=$(jq -c --arg engine "$engine" --argjson now "$now" --argjson trial "$trial" --slurpfile all fork/engines.json \
-              '$all[0].engines[$engine] as $about | . + [$now + {engine: $engine, parts: (if $trial then 1 else $about.parts end), all: (($trial | not) and $about.official and ($about.github // $about.release) != null)}]' <<< "$engines")
+              '$all[0].engines[$engine] as $about | . + [$now + {engine: $engine, parts: (if $trial then 1 else $about.parts end), all: (($trial | not) and ($engine | startswith("js2_") | not))}]' <<< "$engines")
           done
           {
             echo "trial=$trial"
@@ -77,7 +79,7 @@ jobs:
     timeout-minutes: 350
     strategy:
       fail-fast: false
-      max-parallel: 5 # its share of the 60, see fork/README.md
+      max-parallel: ${{ fromJSON(inputs.machines || '5') }} # its share of the 60, see fork/README.md
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.parts) }}
     name: ${{ matrix.engine }} ${{ matrix.part }}
@@ -142,7 +144,7 @@ jobs:
           mkdir -p done/0
           mv .test262-fyi/results/*.json done/0/
           if [ -f "$RUNNER_TEMP/reference.json" ]; then mv "$RUNNER_TEMP/reference.json" done/0/; fi
-      # test262.fyi tests the newest builds of these, so their latest releases run all tests here
+      # js2's other targets do that in js2-all.yml, which compiles once for both
       - if: matrix.all
         env:
           ENGINE_VERSION: ${{ matrix.version }}
