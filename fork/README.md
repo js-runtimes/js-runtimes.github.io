@@ -87,7 +87,8 @@ Each gets test262's own harness, unchanged, and `fork/runtime.js` as the host. W
   during the compilation, by SpiderMonkey's interpreter.
 - **visaljs** and **tsn** take every file as a module, which is strict. tsn checks types first and refuses a program with
   a type error, which some of test262's own helper files have for it.
-- **Maligator** gets all optional parts of the language (`engines/maligator/setup.js`). It needs Clang 19.
+- **Maligator** gets all optional parts of the language (`engines/maligator/setup.js`). It needs Clang 19. It keeps every program it built for a day, about
+  150 MB for a test, so all tests need 140 machines one after the other: a machine has room for about 450 tests.
 - **Chamois** compiles a program to machine code and has an interpreter for the rest, such as `eval`.
 - **Javy** takes every file as a module. A script is handed to its QuickJS with an indirect `eval`.
 - **Node.js** runs a script with `node:vm`, which also gives it `$262.createRealm` (`engines/node`). It is the newest version that is not an alpha.

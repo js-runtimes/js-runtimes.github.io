@@ -13,7 +13,7 @@
     "jsc": { "official": true, "release": true, "parts": 1 },
     "kiesel": { "official": true, "release": true, "parts": 1 },
     "libjs": { "official": true, "github": "LadybirdBrowser/ladybird", "parts": 1 },
-    "maligator": { "npm": "@maligator/cli@alpha", "parts": 23 },
+    "maligator": { "npm": "@maligator/cli@alpha", "parts": 140 },
     "nightmonkey": { "npm": "@bytecodealliance/componentize-js", "parts": 50 },
     "njs": { "official": true, "github": "nginx/njs", "parts": 1 },
     "node": { "parts": 1 },
