@@ -23,6 +23,10 @@ None of this belongs in a proposal:
   (`CanBlockIsTrue`), and two where it may not, as that of a browser's page (`CanBlockIsFalse`), so that `Atomics.wait` has to throw. Our runs set up
   js2, V8, Node.js and JavaScriptCore for both (`mayNotBlock`). We know of no such switch in the other shells. They fail the two, or the
   seven if their main thread never waits, as in XS.
+- **A rejected promise fails no test.** 52 tests reject a promise that they never handle, which the standard allows. V8's shell, Node.js
+  and Bun end with an error then, and QuickJS and JavaScriptCore don't. The runner counts such an error as a failure, which says nothing about
+  the language. So these tests only have to run to their end, with every runtime (`fork/to-the-end.mjs`, called in `util.js`; the list is in
+  `fork/rejecting-tests.txt`). An asynchronous test still has to report that it passed.
 - **Times:** `engines/*/run.js` record how long compiling and running took. Porffor therefore compiles and runs in two
   steps, js2 reports both itself (`--times`; the rest is the start of its executable), and V8 compiles while it runs, so it has only one time.
 - **A full run of js2 keeps its compiler for the next test** (`--keep-warm`), which takes about a fifth less time. The
@@ -53,7 +57,8 @@ sample. Then each engine runs all tests, kept as the artifact `all-<engine>`, an
 of the sample. Slow compilers are divided among more machines for it (`parts`), all engines together take about 500 hours. The
 workflow looks once a day and runs an engine only if its newest version, test262 or the sample changed since its newest results, which stay stored as the
 artifact `engine-<name>` for 90 days. Every publishing takes the newest ones. "Run workflow" with another `every` is a
-trial: nothing is kept or published. With names of `engines` it runs only those, beside a run that is still going.
+trial: nothing is kept or published. With names of `engines` it runs only those, beside a run that is still going. With `rejecting` it
+runs only the tests of `fork/to-the-end.mjs` again and puts them into the results that are there.
 
 The entries with `official` are engines of test262.fyi, which tests their newest builds. Our results of their latest release take the place of the
 official ones. Without them the results stay the official ones, and times are left out when an engine passes far less here than there. If an engine passes nothing

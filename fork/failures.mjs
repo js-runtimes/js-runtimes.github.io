@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import { OUTPUTS } from './outputs.mjs';
 import { restoreImported } from './sample.mjs';
 import { OUR_LIMIT } from './times.mjs';
+import { sayEnds } from './to-the-end.mjs';
 
 const json = file => JSON.parse(readFileSync(file, 'utf8'));
 
@@ -27,6 +28,7 @@ const run = (listFile, engine, part, parts, answersFile) => {
     if (file.endsWith('.js') && !file.includes('_FIXTURE') && !wanted.has(file)) rmSync(join('test262/test', file));
   }
   const imported = restoreImported();
+  sayEnds('test262/test');
   writeFileSync(OUTPUTS, '');
   const { status } = spawnSync('node', [ join(import.meta.dirname, '../runner/index.js'), engine ], { stdio: 'inherit', env: { ...process.env, FYI_TIME_LIMIT: OUR_LIMIT, FYI_KEEP_OUTPUTS: 1 } });
   if (status !== 0) process.exit(status ?? 1);

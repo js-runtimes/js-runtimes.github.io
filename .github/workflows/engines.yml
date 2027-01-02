@@ -13,6 +13,9 @@ on:
         description: Names of engines, separated by spaces, to run even if nothing changed (empty takes all that changed)
       machines:
         description: How many machines at once (empty takes 5), more only while the others are idle
+      rejecting:
+        description: Run only the tests of fork/to-the-end.mjs, and put them into the newest results on all tests
+        type: boolean
 
 permissions:
   contents: read
@@ -44,6 +47,7 @@ jobs:
         env:
           EVERY: ${{ inputs.every }}
           ENGINES: ${{ inputs.engines }}
+          REJECTING: ${{ inputs.rejecting || false }}
         run: |
           kept=$(jq .every fork/engines.json)
           every=${EVERY:-$kept}
@@ -54,6 +58,15 @@ jobs:
           bash fork/newest-engines.sh newest
 
           wanted=${ENGINES:-$(jq -r '.engines | to_entries[] | select(.value.ported | not).key' fork/engines.json)}
+          if [ "$REJECTING" = true ]; then
+            # of the same version as the results that they go into
+            {
+              echo "trial=false"
+              echo "divided=[]"
+              echo "parts=$(for engine in $wanted; do jq -c --arg engine "$engine" 'select($engine | startswith("js2_") | not) | {version, test262, engine: $engine, parts: 1, part: 0, rejecting: true}' "newest/$engine/about.json"; done | jq -sc .)"
+            } | tee -a "$GITHUB_OUTPUT"
+            exit
+          fi
           versions=$(bash fork/engine-versions.sh $wanted)
           # an engine runs again also if its results are from before `reference` or `imports` (the tests that others import), or js2's from before `defaultBuild`
           engines='[]'
@@ -129,11 +142,21 @@ jobs:
           engines: ${{ matrix.engine }}
           versions: versions.json
       # V8 with the same tests on the same machine, which the times are compared with
-      - if: matrix.engine != 'v8'
+      - if: matrix.engine != 'v8' && !matrix.rejecting
         run: |
           node fork/run-part.mjs v8 ${{ matrix.every }} ${{ matrix.part }} ${{ matrix.parts }} ${{ matrix.perEdition }}
           mv .test262-fyi/results/v8.json "$RUNNER_TEMP/reference.json"
-      - env:
+      - if: matrix.rejecting
+        env:
+          ENGINE_VERSION: ${{ matrix.version }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          bash fork/within-memory.sh node fork/run-part.mjs ${{ matrix.engine }} rejecting
+          node fork/show-failures.mjs ${{ matrix.engine }}
+          bash fork/newest.sh all-${{ matrix.engine }} all
+          node fork/take-again.mjs all .test262-fyi/results/${{ matrix.engine }}.json
+      - if: ${{ !matrix.rejecting }}
+        env:
           ENGINE_VERSION: ${{ matrix.version }}
           GITHUB_TOKEN: ${{ github.token }}
           # three at a time, as the others run, need more memory than the machine has
@@ -153,17 +176,17 @@ jobs:
           mkdir all
           bash fork/within-memory.sh bash fork/within-disk.sh node fork/run-part.mjs ${{ matrix.engine }} 1 ${{ matrix.part }} ${{ matrix.parts }}
           mv .test262-fyi/results/${{ matrix.engine }}.json all/
-      - if: matrix.all
+      - if: matrix.all || matrix.rejecting
         uses: actions/upload-artifact@v6
         with:
           name: ${{ matrix.parts == 1 && format('all-{0}', matrix.engine) || format('tests-{0}-{1}', matrix.engine, matrix.part) }}
           path: all
       # an engine with one part is done here and does not wait for the others
-      - if: matrix.parts == 1 && needs.plan.outputs.trial == 'false'
+      - if: matrix.parts == 1 && !matrix.rejecting && needs.plan.outputs.trial == 'false'
         env:
           ABOUT: ${{ toJSON(matrix) }}
         run: bash fork/about-engine.sh done
-      - if: matrix.parts == 1 && needs.plan.outputs.trial == 'false'
+      - if: matrix.parts == 1 && !matrix.rejecting && needs.plan.outputs.trial == 'false'
         uses: actions/upload-artifact@v6
         with:
           name: engine-${{ matrix.engine }}

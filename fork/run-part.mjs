@@ -1,5 +1,5 @@
 // Runs one engine on one part of test262 with the unchanged runner:
-//   node fork/run-part.mjs <engine> <every, or a group of fork/sample.mjs> [part] [parts] [tests of each edition at least]
+//   node fork/run-part.mjs <engine> <every, or a group of fork/sample.mjs, or rejecting for the tests of fork/to-the-end.mjs> [part] [parts] [tests of each edition at least]
 // The folder .test262-fyi must hold test262, and the js2 executable to run js2.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { watchMemory } from './memory.mjs';
 import sample, { GROUPS, keep, restoreImported, sampleEditions, sampleGroup } from './sample.mjs';
+import { isRejecting, sayEnds } from './to-the-end.mjs';
 import { OUR_LIMIT, addTimes, startTimes, takeAtLimit } from './times.mjs';
 
 const [ engine, every, part = 0, parts = 1, perEdition = 0 ] = process.argv.slice(2);
@@ -23,6 +24,7 @@ const MOST_AGAIN = 10;
 const runOnce = async (tests, env) => {
   console.log(`${engine}: ${tests} tests, part ${+part + 1} of ${parts}`);
   const imported = restoreImported();
+  sayEnds('test262/test');
   const [ code ] = await once(spawn('node', [ join(root, 'runner/index.js'), engine ], { stdio: 'inherit', env: { ...process.env, FYI_TIME_LIMIT: OUR_LIMIT, ...env } }), 'exit');
   if (code !== 0) process.exit(code ?? 1);
   const result = read(results);
@@ -62,6 +64,8 @@ if (engine === 'js2' && +every === 1) {
   const rest = await run(sample(1, +part, +parts, sampled), { FYI_KEEP_WARM: 1 });
   timed = Object.keys(first.passes);
   writeTogether(first, rest);
+} else if (every === 'rejecting') {
+  await run(keep(isRejecting));
 } else if (GROUPS[every]) {
   // only whether they pass: the times come from the sample
   await run(sampleGroup(every, +part, +parts), { FYI_KEEP_WARM: 1 });
